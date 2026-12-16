@@ -24,7 +24,7 @@ def migrate(db):
             "CREATE TABLE IF NOT EXISTS schema_versions(v INTEGER PRIMARY KEY, checksum TEXT, applied INTEGER)"
         )
         for v in (2, 3, 4, 5):
-            body = Path(__file__).with_name(f"{v:03}.sql").read_text()
+            body = Path(__file__).with_name(f"{v:03}.sql").read_text(encoding="utf-8")
             checksum = digest(body.encode())
             row = c.execute(
                 "SELECT checksum FROM schema_versions WHERE v=?", (v,)
@@ -694,9 +694,14 @@ class Accounts:
             require(u["role"] != "user", 403, "denied")
             if not s:
                 rid = secret()
+                command = {
+                    k: v
+                    for k, v in d.items()
+                    if k not in ("password", "otp", "id_from_bot")
+                }
                 c.execute(
                     "INSERT INTO admin_requests VALUES(?,?,?,?)",
-                    (rid, uid, json.dumps(d), now + 300),
+                    (rid, uid, json.dumps(command), now + 300),
                 )
                 return {"url": self.origin + "/admin#" + rid}
             if op == "admin/preview" or "id_from_bot" in d:

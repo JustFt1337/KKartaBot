@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 import pyotp
 from aiohttp.test_utils import TestClient, TestServer
@@ -111,13 +112,14 @@ class Core(unittest.TestCase):
         path = self.db.path.with_name("legacy.sqlite")
         guard_legacy_database(path, {})
         self.assertFalse(path.exists())
-        with sqlite3.connect(path) as c:
+        with closing(sqlite3.connect(path)) as c:
             c.execute("CREATE TABLE pilot(binding TEXT)")
             c.execute("INSERT INTO pilot VALUES('old-binding')")
+            c.commit()
         with self.assertRaises(Error):
             guard_legacy_database(path, {})
         guard_legacy_database(path, {"KK_ALLOW_PILOT_MIGRATION": "1"})
-        with sqlite3.connect(path) as c:
+        with closing(sqlite3.connect(path)) as c:
             self.assertEqual(c.execute("SELECT binding FROM pilot").fetchone()[0],
                              "old-binding")
             self.assertIsNone(c.execute("SELECT name FROM sqlite_master WHERE name='schema_versions'").fetchone())
@@ -219,7 +221,14 @@ class Core(unittest.TestCase):
         self.a.mfa[uid] = pyotp.random_base32()
         self.a.bootstrap_owner(uid)
         self.call("login", login="konturnayakarta", password=self.pw)
-        rid = self.a.bot("77", "admin", dict(action="health"))["url"].split("#")[1]
+        rid = self.a.bot(
+            "77", "admin", dict(action="health", password="must-not-persist")
+        )["url"].split("#")[1]
+        with self.db.tx() as c:
+            stored = c.execute(
+                "SELECT command FROM admin_requests WHERE id=?", (rid,)
+            ).fetchone()[0]
+        self.assertNotIn("must-not-persist", stored)
         self.assertEqual(
             self.call("admin/preview", id=rid)["command"]["action"], "health"
         )
@@ -237,6 +246,40 @@ class Core(unittest.TestCase):
 
 
 class Http(unittest.IsolatedAsyncioTestCase):
+    async def test_chunked_json_body(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = AccountStats(Path(tmp) / "test")
+            a = Accounts(db, MemoryMail())
+            app = application(db, Local(), False)
+            install(app, a)
+            async with TestClient(TestServer(app)) as client:
+
+                async def body():
+                    yield b"{"
+                    yield b"}"
+
+                res = await client.post(
+                    "/kk/v1/pair",
+                    data=body(),
+                    chunked=True,
+                    headers={"Content-Type": "application/json"},
+                )
+                self.assertEqual(res.status, 200)
+                self.assertEqual(len((await res.json())["user_code"]), 10)
+
+                async def oversized():
+                    yield b'{"padding":"'
+                    yield b"x" * 17000
+                    yield b'"}'
+
+                res = await client.post(
+                    "/kk/v1/pair",
+                    data=oversized(),
+                    chunked=True,
+                    headers={"Content-Type": "application/json"},
+                )
+                self.assertEqual(res.status, 413)
+
     async def test_browser(self):
         with tempfile.TemporaryDirectory() as tmp:
             db = AccountStats(Path(tmp) / "test")

@@ -27,3 +27,28 @@ Linux, Python 3.12, зависимости из requirements.txt. Команды
   Roblox Studio и реальное системное защищённое хранилище. Реальная игровая
   телеметрия не включена: Statistics принимает только разрешённые
   синтетические отчёты и помечает их.
+
+## Phase A.4 · безопасность, backup/restore и native preview
+
+- `tests.test_account_backup` на изолированной базе проверяет: online backup с
+  незачекпойнченным WAL, integrity/foreign key/schema checksum, отказ restore
+  при удерживаемом process-lock, восстановление на существующий и новый файл.
+  Сравниваются строки users, identities, credentials, web_sessions, licenses,
+  profiles, devices, badges, license_keys, activations, audit, pilot и latest.
+- Дополнительно проверены: chunked POST в кабинете (включая 413 на >16 КБ),
+  буферизация тела Worker с отклонением несовпадающего Content-Length,
+  отмена pending Statistics-задачи при смене generation лицензии, отсутствие
+  password/otp в сохранённой Telegram-заявке, лимит `/health` 120 запросов на
+  IP в минуту.
+- `pip-audit -r requirements.txt` — без известных уязвимостей после обновления
+  Pillow 12.3.0 → 13.0.0. Bandit: high=0; его четыре B608 и B310 — внутренние
+  фиксированные имена таблиц и константный build-time URL; B606 — штатный
+  `os.execvp` после сброса привилегий в entrypoint.
+- Native Roblox Studio 0.750 preview проверен на месте из
+  `KartaPreview.rbxlx`: браузерное подтверждение, Home/KK Account, состояния
+  доступа из Scenario-атрибутов. Это offline preview, не сетевой клиент.
+- Не проверены: production Bothost/Cloudflare/Resend/Telegram, сетевой
+  Roblox-исполнитель и реальное vault-хранилище. Локальный Windows-прогон
+  `unittest` (70 тестов) имеет две POSIX-only ошибки:
+  `test_auto_edge_secret` (`O_DIRECTORY`) и `test_auto_pilot_bootstrap`
+  (права файла), и не является заменой Linux CI.

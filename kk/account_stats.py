@@ -153,7 +153,10 @@ class AccountStats(Store):
               SELECT o.job FROM job_origin o
               LEFT JOIN devices d ON d.did=o.did
               LEFT JOIN licenses l ON l.uid=d.uid
-              WHERE d.did IS NULL OR d.expires<=? OR l.uid IS NULL OR l.ends<=?)""",
+              LEFT JOIN profiles p ON p.uid=d.uid AND p.pid=d.pid
+              WHERE d.did IS NULL OR d.expires<=? OR l.uid IS NULL OR l.ends<=?
+              OR l.status!='active' OR d.generation!=l.generation
+              OR p.pid IS NULL OR d.profile_rev!=p.rev)""",
             (self.now(), self.now()),
         )
 

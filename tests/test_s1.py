@@ -107,6 +107,12 @@ class Cases(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.status, 200)
         self.assertEqual(response.headers["Cache-Control"], "no-store")
 
+    async def test_health_rate_limit(self):
+        c = await self.client()
+        for _ in range(120):
+            self.assertEqual((await c.get("/health")).status, 200)
+        self.assertEqual((await c.get("/health")).status, 429)
+
     def test_same_end_after_consent_toggle(self):
         self.submit()
         j = self.db.take()[0]
