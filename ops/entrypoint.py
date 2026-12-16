@@ -17,7 +17,7 @@ def prepare_storage(path, uid, gid):
     # Never recursively chown the host volume or follow symlinks.
     os.chown(root, uid, gid)
     os.chmod(root, 0o700)
-    for suffix in ("", "-wal", "-shm", "-journal", ".lock", ".pilot.json"):
+    for suffix in ("", "-wal", "-shm", "-journal", ".lock", ".pilot.json", ".edge-secret"):
         file = Path(str(path) + suffix)
         try:
             info = file.lstat()
