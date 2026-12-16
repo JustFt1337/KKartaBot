@@ -602,6 +602,17 @@ const created = t("Создано", "Created");
 const nameLabel = t("Название", "Name");
 const profileLabel = t("Профиль", "Profile");
 const signOut = () => go("/login");
+const featureLabels = {
+  stats: "Statistics",
+  diagnostics: "Disconnect Diagnostics",
+  dashboard: "Dashboard",
+  cloud_publish: "Cloud Configs",
+  studio: "KK Studio",
+};
+const roleLabels = { owner: "Owner", admin: "Admin", moderator: "Moderator", user: t("Пользователь", "Member") };
+const featureName = (key) => featureLabels[key] || key;
+const smallNote = (text) => el("small", { class: "muted" }, text);
+const roleChip = (role) => el("span", { class: "role-chip role-" + role }, roleLabels[role] || roleLabels.user);
 function cabinet() {
   const u = user,
     l = u.license;
@@ -653,13 +664,23 @@ function cabinet() {
         tag("KK ID · " + u.kkid),
         el("h1", {}, u.display || u.username),
         p("@" + u.username),
-        u.badges.length ? tag(u.badges.join(" / ")) : null,
+        el("div", { class: "identity-chips" },
+          roleChip(u.role),
+          ...u.badges.map((badge) => el("span", { class: "member-chip" }, badge)),
+        ),
       ),
       card(
         sections.license[0],
-        info(t("Статус", "Status"), status),
-        info(t("Срок действия", "Validity"), licenseTerm),
+        el("div", { class: "row" }, p(t("Статус", "Status")),
+          el("span", { class: "license-state state-" + l.status }, status)),
+        el("div", { class: "row" }, p(t("Срок действия", "Validity")),
+          el("strong", { class: l.ends === null && l.status !== "none" ? "lifetime" : "" }, licenseTerm)),
         info(sections.profiles[0], slots),
+        el("div", { class: "slot-track", role: "progressbar",
+          "aria-label": t("Использованные профили", "Profiles in use"),
+          "aria-valuemin": 0, "aria-valuemax": Math.max(l.slots, 1),
+          "aria-valuenow": Math.min(active.length, Math.max(l.slots, 1)) },
+          el("div", { class: "slot-fill", style: "width:" + (l.slots ? Math.min(100, active.length / l.slots * 100) : 0) + "%" })),
         row(
           link("/license", t("Подробнее", "Details")),
           l.status === "active"
@@ -681,7 +702,14 @@ function cabinet() {
         status,
         info(t("Срок действия", "Validity"), licenseTerm),
         info(sections.profiles[0], slots),
-        info(t("Возможности", "Features"), l.features.join(", ")),
+        el("div", { class: "stack feature-summary" },
+          p(t("Доступные права", "Entitlements")),
+          l.features.length
+            ? el("div", { class: "identity-chips" }, ...l.features.map((f) =>
+              el("span", { class: "member-chip" }, featureName(f))))
+            : p("—"),
+          smallNote(t("Права на будущие функции не означают, что они уже запущены.", "Entitlements to upcoming features do not mean they are live yet.")),
+        ),
         profileLink,
       ),
       link("/activate", activate, "button primary"),
@@ -1091,7 +1119,7 @@ function admin(pane) {
   );
   const box = block(),
     output = block();
-  pane.append(card("KK Admin", choice, box), output);
+  pane.append(card("KK Admin", roleChip(user.role), choice, box), output);
   const authFields = () => [
     pass(),
     field("otp", "TOTP", "text", "", {
@@ -1113,7 +1141,15 @@ function admin(pane) {
               "Full keys are displayed only once.",
             ),
           ),
-          el("pre", {}, result.keys.join("\n")),
+          el("pre", { class: "generated-keys" }, result.keys.join("\n")),
+          button(t("Копировать ключи", "Copy keys"), async () => {
+            try {
+              await navigator.clipboard.writeText(result.keys.join("\n"));
+              notify(t("Ключи скопированы", "Keys copied"));
+            } catch {
+              notify(t("Выделите ключи и скопируйте вручную.", "Select and copy the keys manually."), true);
+            }
+          }),
           link("/admin", t("Закрыть", "Close")),
         ),
       );
@@ -1134,6 +1170,13 @@ function admin(pane) {
       .filter(Boolean)
       .map((k) => {
         if (k === "enabled") return check(k, t("Включить", "Enable"));
+        if (k === "features")
+          return el("fieldset", { class: "feature-picker" },
+            el("legend", {}, t("Доступные права", "Entitlements")),
+            ...Object.entries(featureLabels).map(([id, label]) =>
+              check("feature_" + id, label, id === "stats")),
+            smallNote(t("Выбирайте только необходимые права.", "Select only the needed entitlements.")),
+          );
         if (k === "role" || k === "condition")
           return select(
             k,
@@ -1148,8 +1191,9 @@ function admin(pane) {
             k,
             titles[k],
             "number",
-            { rev: 0, uses: 1, count: 1 }[k] ?? "",
-            { min: 0 },
+            { rev: 0, uses: 1, count: 1 }[k] ??
+              (action === "keys" ? { days: 30, slots: 1, valid: 30 }[k] ?? "" : ""),
+            { min: ["valid", "count", "uses"].includes(k) ? 1 : 0 },
           );
         return field(k, titles[k], "text", k === "features" ? "stats" : "", {
           required: k !== "comment",
@@ -1166,8 +1210,10 @@ function admin(pane) {
     box.replaceChildren(
       form(
         (d) => {
-          if (d.features)
-            d.features = d.features.split(",").map((s) => s.trim());
+          if (fields[action].split(" ").includes("features")) {
+            d.features = Object.keys(featureLabels).filter((id) => d["feature_" + id] === true);
+            for (const id of Object.keys(featureLabels)) delete d["feature_" + id];
+          }
           return api("admin", {
             action,
             request_id: crypto.randomUUID(),
