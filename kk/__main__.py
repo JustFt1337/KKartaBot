@@ -1,6 +1,8 @@
 import asyncio
 import fcntl
 import os
+import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 from aiogram import Bot
@@ -33,12 +35,46 @@ def runtime_mode(env):
     return mode
 
 
+def account_runtime(env, mode):
+    from .accounts import validate_public_origin
+
+    public_origin = env.get("KK_PUBLIC_ORIGIN")
+    require(mode == "local" or public_origin, 422, "public_origin_required")
+    origin = validate_public_origin(public_origin or "https://kk.michaelswarm.site")
+    edge = env.get("KK_EDGE_SECRET")
+    require(not edge or len(edge) >= 32, 403, "edge_too_short")
+    require(mode == "local" or edge, 403, "edge_required")
+    require(
+        edge or env.get("KK_BIND", "127.0.0.1") in ("localhost", "127.0.0.1", "::1"),
+        403, "local_bind",
+    )
+    smtp = [bool(env.get("KK_SMTP_" + k)) for k in ("HOST", "FROM", "USER", "PASSWORD")]
+    require(not any(smtp) or all(smtp), 422, "incomplete_smtp_config")
+    # MemoryMail is an isolated test transport, not real registration.
+    require(mode == "local" or all(smtp), 422, "smtp_required")
+    return origin, edge, all(smtp)
+
+
+def guard_legacy_database(path, env):
+    """Do not implicitly migrate the active S1 pilot during staging."""
+    if env.get("KK_ALLOW_PILOT_MIGRATION") == "1" or not path.exists():
+        return
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as c:
+        tables = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if "pilot" in tables and "schema_versions" not in tables:
+            require(
+                not c.execute("SELECT 1 FROM pilot WHERE binding<>'' LIMIT 1").fetchone(),
+                403, "explicit_pilot_migration_required",
+            )
+
+
 def main():
     os.umask(0o077)
     env = os.environ
     mode = runtime_mode(env)
     token = configured_token(env)
     phase = env.get("KK_ACCOUNTS") == "1"
+    account_config = account_runtime(env, mode) if phase else None
     require(
         not token
         or env.get("KK_BOT_USERNAME", "").lower().lstrip("@").startswith("kkarta"),
@@ -58,21 +94,13 @@ def main():
         from .accounts import Accounts
         from .cabinet import SMTP, MemoryMail, install
 
-        public_origin = env.get("KK_PUBLIC_ORIGIN")
-        require(mode == "local" or public_origin, 422, "public_origin_required")
-        edge = env.get("KK_EDGE_SECRET")
-        require(mode == "local" or (edge and len(edge) >= 32), 403, "edge_required")
-        require(
-            edge
-            or env.get("KK_BIND", "127.0.0.1") in ("localhost", "127.0.0.1", "::1"),
-            403,
-            "local_bind",
-        )
-        mail = SMTP(env) if env.get("KK_SMTP_HOST") else MemoryMail()
+        public_origin, edge, smtp = account_config
+        guard_legacy_database(path, env)
+        mail = SMTP(env) if smtp else MemoryMail()
         db = AccountStats(path)
         accounts = Accounts(
             db, mail,
-            origin=public_origin or "https://kk.michaelswarm.site",
+            origin=public_origin,
             mfa=json.loads(env.get("KK_MFA", "{}")),
             bot_username=env.get("KK_BOT_USERNAME", "KKarta_app").lstrip("@"),
         )
