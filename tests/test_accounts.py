@@ -166,3 +166,114 @@ class Http(unittest.IsolatedAsyncioTestCase):
                         json={"login": "atlas", "password": "wrong"},
                     )
                     self.assertEqual(res.status, 401 if i < 5 else 429)
+
+
+class Integration(unittest.TestCase):
+    def test_from_email_through_telegram_to_classic_and_revocation(self):
+        from kk.protocol import decode, wire
+
+        with tempfile.TemporaryDirectory() as tmp:
+            now = 1800000000
+            db = AccountStats(Path(tmp) / "account.sqlite", clock=lambda: now)
+            a = Accounts(db, MemoryMail())
+
+            def register(name):
+                browser, password = secret(), secret()
+                a.request(
+                    browser,
+                    "register/start",
+                    dict(username=name, email=name + "@example.org", consent=True),
+                )
+                token = a.mail.messages[-1][1].split("#")[1]
+                cookie = a.request(
+                    browser, "register/finish", dict(token=token, password=password)
+                )["_cookie"]
+                return cookie, password
+
+            owner, step = register("owner")
+            with db.tx() as c:
+                uid = c.execute(
+                    "SELECT uid FROM users WHERE username='owner'"
+                ).fetchone()[0]
+            a.mfa[uid] = pyotp.random_base32()
+            a.bootstrap_owner(uid)
+            owner = a.request(owner, "login", dict(login="owner", password=step))[
+                "_cookie"
+            ]
+            cookie, pw = register("player")
+            req = a.request(cookie, "telegram/link/start", dict(password=pw))
+            a.bot(
+                "123",
+                "confirm",
+                dict(code=req["code"], request_id=req["url"].split("=")[1]),
+            )
+            cookie = a.request(
+                cookie, "telegram/link/finish", dict(secret=req["secret"], confirm=True)
+            )["_cookie"]
+            otp = pyotp.TOTP(a.mfa[uid]).at(now)
+            key = a.request(
+                owner,
+                "admin",
+                dict(
+                    action="keys",
+                    reason="support",
+                    days=0,
+                    slots=1,
+                    features=["stats"],
+                    password=step,
+                    otp=otp,
+                    confirm=True,
+                ),
+            )["keys"][0]
+            a.request(cookie, "activate", dict(key=key))
+            pid = a.request(cookie, "profiles", dict(name="Aurora"))["pid"]
+            prefs = a.request(
+                cookie, "stats/configure", dict(pid=pid, upload=True, auto=True)
+            )
+            pair = a.request("", "pair", {})
+            a.request(
+                cookie,
+                "pair/decision",
+                dict(pid=pid, approve=True, user_code=pair["user_code"], password=pw),
+            )
+            device = a.request("", "pair/poll", dict(device_code=pair["device_code"]))[
+                "token"
+            ]
+            self.assertEqual(
+                a.request("", "device", dict(token=device))["profile"], "Aurora"
+            )
+            with self.assertRaises(Error):
+                a.request(device, "me", {})
+            raw = wire("partial", now, prefs["rev"])
+            self.assertEqual(db.accept(db.token(device), raw, decode(raw)), "queued")
+            self.assertIsNotNone(a.bot("123", "stats", dict(pid=pid))["summary"])
+            now += 30
+            a.request(
+                owner,
+                "admin",
+                dict(
+                    action="block",
+                    target="player",
+                    reason="support",
+                    password=step,
+                    otp=pyotp.TOTP(a.mfa[uid]).at(now),
+                    confirm=True,
+                ),
+            )
+            self.assertIsNone(db.take())
+            with self.assertRaises(Error):
+                db.token(device)
+            with self.assertRaises(Error):
+                a.request(cookie, "me", {})
+            with db.tx() as c:
+                dump = "".join(c.iterdump())
+                for value in (
+                    pw,
+                    step,
+                    device,
+                    cookie,
+                    owner,
+                    key,
+                    pair["device_code"],
+                ):
+                    self.assertNotIn(value, dump)
