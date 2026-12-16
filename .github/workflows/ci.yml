@@ -42,6 +42,7 @@ jobs:
               test "$(sudo stat -c %u "$storage/kk.sqlite")" = 10001
               test "$(sudo stat -c %a "$storage")" = 700
               test "$(docker exec kk-ci python -c "print(open('/proc/1/status').read().split('Uid:')[1].split()[0])")" = 10001
+              docker exec --user kk kk-ci python -c "from pathlib import Path; import os; from kk_classic.local_art import expected_pack; from kk_classic.art import raster; from kk_classic.preview import build; p=os.environ['KK_CLASSIC_ART']; assert len(expected_pack()) == 41; assert all(raster(p,k,38) is not None for k in expected_pack()); with_art=build().png; os.environ['KK_CLASSIC_ART']=''; without_art=build().png; assert with_art and without_art and with_art != without_art; print('Classic assets verified: 41; report changes with assets')"
               exit 0
             fi
             sleep 1
