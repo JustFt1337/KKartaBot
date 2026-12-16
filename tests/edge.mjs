@@ -36,3 +36,15 @@ const response = await worker.fetch(request(), env);
 assert.equal(response.status, 200);
 assert.equal(response.headers.get("set-cookie"), "ok");
 assert.equal(response.headers.get("cache-control"), "no-store");
+
+assert.equal((await worker.fetch(request(), {...env, KK_ENABLED: 1})).status, 200);
+assert.equal((await worker.fetch(request(), {...env, KK_ENABLED: "0"})).status, 404);
+assert.equal((await worker.fetch(request(), {...env, KK_EDGE_SECRET: "short"})).status, 404);
+global.fetch = async (target) => {
+  assert.equal(target.href, env.KK_ORIGIN + "/");
+  return new Response("page");
+};
+assert.equal(await (await worker.fetch(new Request(env.KK_PUBLIC_ORIGIN + "/?utm_source=chatgpt.com"), env)).text(), "page");
+assert.equal((await worker.fetch(new Request(env.KK_PUBLIC_ORIGIN + "/?token=forbidden"), env)).status, 404);
+global.fetch = async () => { throw new Error("test"); };
+assert.equal((await worker.fetch(new Request(env.KK_PUBLIC_ORIGIN + "/"), env)).status, 502);
