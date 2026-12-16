@@ -57,6 +57,40 @@ class Cases(unittest.IsolatedAsyncioTestCase):
         self.addAsyncCleanup(c.close)
         return c
 
+    def test_explicit_runtime_mode(self):
+        from kk.__main__ import runtime_mode
+
+        self.assertEqual(runtime_mode({"KK_MODE": "local"}), "local")
+        self.assertEqual(runtime_mode({"KK_MODE": "telegram", "KK_BOT_TOKEN": "dummy"}), "telegram")
+        for env in ({}, {"KK_MODE": "telegram"}, {"KK_MODE": "local", "KK_BOT_TOKEN": "dummy"}):
+            with self.assertRaises(Error):
+                runtime_mode(env)
+
+    async def test_polling_readiness(self):
+        ready = False
+        c = TestClient(TestServer(application(self.db, self.t, False, readiness=lambda: ready)))
+        await c.start_server()
+        self.addAsyncCleanup(c.close)
+        self.assertEqual((await c.get("/health")).status, 503)
+        ready = True
+        response = await c.get("/health")
+        self.assertEqual(response.status, 200)
+        self.assertEqual(response.headers["Cache-Control"], "no-store")
+
+    def test_same_end_after_consent_toggle(self):
+        self.submit()
+        j = self.db.take()[0]
+        self.db.take(j["id"])
+        self.db.update(self.a, 2, DEFAULT)
+        self.db.update(self.a, 3, self.p)
+        raw = wire("session", NOW, 4)
+        self.assertEqual(self.db.accept(self.a, raw, decode(raw)), "queued")
+        self.db.complete(j["id"], "sent", "stale")
+        latest = self.db.latest(self.a)
+        self.assertEqual(latest["status"], "queued")
+        self.assertIsNone(latest["file_id"])
+        self.assertEqual(latest["summary"]["net"], 397200000000000)
+
     async def test_api(self):
         c = await self.client()
         h = {"Authorization": "Bearer test1", "Content-Type": "application/json"}
