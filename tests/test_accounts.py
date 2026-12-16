@@ -183,6 +183,32 @@ class Core(unittest.TestCase):
         with self.assertRaises(Error):
             self.call("me")
 
+    def test_owner_identity_bootstrap(self):
+        u = self.register()
+        seed = pyotp.random_base32()
+        kkid = str(u["kkid"])
+        with self.assertRaises(Error):
+            self.a.configure_owner(kkid, "77", seed)
+        self.tg("link")
+        with self.assertRaises(Error):
+            self.a.configure_owner(kkid, "78", seed)
+        with self.assertRaises(Error):
+            self.a.configure_owner(kkid, "77", "bad")
+        self.assertEqual(self.call("me")["role"], "user")
+        self.a.configure_owner(kkid, "77", seed)
+        with self.assertRaises(Error):
+            self.call("me")
+        self.call("login", login="atlas", password=self.pw)
+        self.assertEqual(self.call("me")["role"], "owner")
+        # A fresh process restores MFA from operator configuration.
+        self.a = Accounts(self.db, self.mail)
+        self.a.configure_owner(kkid, "77", seed)
+        with self.assertRaises(Error):
+            self.a.configure_owner(kkid, "78", seed)
+        self.assertEqual(self.call("me")["role"], "owner")
+        self.assertEqual(self.call("admin", action="health", confirm=True,
+            password=self.pw, otp=pyotp.TOTP(seed).at(self.now))["accounts"], 1)
+
     def test_mfa(self):
         self.register()
         self.tg("link")
