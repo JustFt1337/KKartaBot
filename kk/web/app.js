@@ -229,12 +229,12 @@ const pass = (name = "password", fresh = false) =>
   field(
     name,
     fresh
-      ? t("Новый пароль · от 15 символов", "New password · 15+ characters")
+      ? t("Новый пароль · от 8 символов", "New password · 8+ characters")
       : t("Пароль", "Password"),
     "password",
     "",
     fresh
-      ? { minlength: 15, maxlength: 128, autocomplete: "new-password" }
+      ? { minlength: 8, maxlength: 128, autocomplete: "new-password" }
       : {},
   );
 const check = (name, title, value = false, required = false) =>
