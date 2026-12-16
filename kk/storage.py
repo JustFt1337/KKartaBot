@@ -206,8 +206,9 @@ class Store:
     def finish(self, c, j, status, file_id=None):
         if j["scene"] not in ALERTS:
             c.execute(
-                "UPDATE latest SET status=?,file_id=? WHERE profile=? AND end=?",
-                (status, file_id, j["profile"], j["end"]),
+                "UPDATE latest SET status=?,file_id=? WHERE profile=? AND end=? AND status=?",
+                (status, file_id, j["profile"], j["end"],
+                 "sending" if j["state"] == "sending" else "queued"),
             )
         c.execute("DELETE FROM jobs WHERE id=?", (j["id"],))
 
