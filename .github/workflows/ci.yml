@@ -28,13 +28,22 @@ jobs:
         shell: bash
         run: |
           set -eu
+          storage="$(mktemp -d)"
+          sudo chown root:root "$storage"
+          sudo chmod 755 "$storage"
           docker run -d --name kk-ci -p 127.0.0.1:18080:8080 \
+            -v "$storage:/app/data" \
             -e KK_MODE=local -e KK_TEST_SECRET="s1_$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')" \
             -e KK_SUBJECT=ci-owner -e KK_PROFILE=ci-profile -e KK_TEST_CHAT=1 \
             -e KK_UNTIL="$(($(date +%s)+3600))" kkarta:ci
-          trap 'docker logs kk-ci; docker rm -f kk-ci' EXIT
+          trap 'docker logs kk-ci; docker rm -f kk-ci; sudo rm -rf "$storage"' EXIT
           for i in {1..30}; do
-            if curl -fs http://127.0.0.1:18080/health; then exit 0; fi
+            if curl -fs http://127.0.0.1:18080/health; then
+              test "$(sudo stat -c %u "$storage/kk.sqlite")" = 10001
+              test "$(sudo stat -c %a "$storage")" = 700
+              test "$(docker exec kk-ci python -c "print(open('/proc/1/status').read().split('Uid:')[1].split()[0])")" = 10001
+              exit 0
+            fi
             sleep 1
           done
           exit 1
