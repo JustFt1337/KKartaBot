@@ -58,6 +58,8 @@ def main():
         from .accounts import Accounts
         from .cabinet import SMTP, MemoryMail, install
 
+        public_origin = env.get("KK_PUBLIC_ORIGIN")
+        require(mode == "local" or public_origin, 422, "public_origin_required")
         edge = env.get("KK_EDGE_SECRET")
         require(mode == "local" or (edge and len(edge) >= 32), 403, "edge_required")
         require(
@@ -68,7 +70,12 @@ def main():
         )
         mail = SMTP(env) if env.get("KK_SMTP_HOST") else MemoryMail()
         db = AccountStats(path)
-        accounts = Accounts(db, mail, mfa=json.loads(env.get("KK_MFA", "{}")))
+        accounts = Accounts(
+            db, mail,
+            origin=public_origin or "https://kk.michaelswarm.site",
+            mfa=json.loads(env.get("KK_MFA", "{}")),
+            bot_username=env.get("KK_BOT_USERNAME", "KKarta_app").lstrip("@"),
+        )
         if env.get("KK_INIT_OWNER_UID"):
             accounts.bootstrap_owner(env["KK_INIT_OWNER_UID"])
     else:
