@@ -109,7 +109,14 @@ def main():
             mfa=json.loads(env.get("KK_MFA", "{}")),
             bot_username=env.get("KK_BOT_USERNAME", "KKarta_app").lstrip("@"),
         )
-        if env.get("KK_INIT_OWNER_UID"):
+        owner = [env.get(k) for k in (
+            "KK_OWNER_KKID", "KK_OWNER_TELEGRAM", "KK_OWNER_TOTP_SEED"
+        )]
+        require(not any(owner) or all(owner), 422, "incomplete_owner_config")
+        require(not (any(owner) and env.get("KK_INIT_OWNER_UID")), 422, "conflicting_owner_config")
+        if all(owner):
+            accounts.configure_owner(*owner)
+        elif env.get("KK_INIT_OWNER_UID"):
             accounts.bootstrap_owner(env["KK_INIT_OWNER_UID"])
     else:
         chat = int(env["KK_TEST_CHAT"])
