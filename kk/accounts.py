@@ -188,10 +188,15 @@ class Accounts:
                 value = d["new_password"] if op == "password" else password
                 require(
                     type(value) == str
-                    and 15 <= len(value) <= 128
+                    and 8 <= len(value) <= 128
                     and len(set(value)) >= 6
                     and value.lower()
-                    not in ("123456789012345", "password123456789", "qwertyuiopasdfgh"),
+                    not in (
+                        "123456789012345", "password123456789", "qwertyuiopasdfgh",
+                        "12345678", "123456789", "1234567890", "password",
+                        "password1", "password123", "qwerty123", "qwertyui",
+                        "qwertyuiop", "abc12345", "iloveyou", "1q2w3e4r",
+                    ),
                     422,
                     "weak_password",
                 )
