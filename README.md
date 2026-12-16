@@ -1,6 +1,6 @@
 # KKartaBot · Standalone Foundation / S1
 
-Закрытый пилот Konturnaya Karta. Один процесс Python, отдельная SQLite, один временный допуск на конфигурацию запуска. Для локального транспорта явно выбрать KK_MODE=local без токена; для Telegram — KK_MODE=telegram и отдельный токен @KKarta_app. Устройство принимает участие только в испытании синтетических сцен. Никаких запросов к MichaelSwarm, игровому клиенту, его ключам или рабочим БД.
+Закрытый пилот Konturnaya Karta. Один процесс Python, отдельная SQLite, один временный допуск на конфигурацию запуска. Для локального транспорта явно выбрать KK_MODE=local без токена; для Telegram — KK_MODE=telegram и отдельный токен @KKarta_app (Bothost передаёт BOT_TOKEN; при ручном запуске допустим KK_BOT_TOKEN). Устройство принимает участие только в испытании синтетических сцен. Никаких запросов к MichaelSwarm, игровому клиенту, его ключам или рабочим БД.
 
 [Интерфейс](docs/KKartaBot-UI.png) · [Контракт](docs/Statistics-S1.openapi.json) · [Classic](docs/kk-classic/README.md) · [Матрица и переход](docs/PORT.md) · [Эксплуатация](docs/OPS.md) · [Результаты](docs/TESTS.md) · [Архитектура #41](https://github.com/JustFt1337/KonturnayaKarta/pull/41)
 
