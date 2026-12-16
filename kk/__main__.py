@@ -74,7 +74,6 @@ def main():
     mode = runtime_mode(env)
     token = configured_token(env)
     phase = env.get("KK_ACCOUNTS") == "1"
-    account_config = account_runtime(env, mode) if phase else None
     require(
         not token
         or env.get("KK_BOT_USERNAME", "").lower().lstrip("@").startswith("kkarta"),
@@ -94,8 +93,14 @@ def main():
         from .accounts import Accounts
         from .cabinet import SMTP, MemoryMail, install
 
-        public_origin, edge, smtp = account_config
+        from .edge_secret import resolve_edge
+
         guard_legacy_database(path, env)
+        resolved = resolve_edge(env, path, create=True)
+        config = dict(env)
+        if resolved:
+            config["KK_EDGE_SECRET"] = resolved
+        public_origin, edge, smtp = account_runtime(config, mode)
         mail = SMTP(env) if smtp else MemoryMail()
         db = AccountStats(path)
         accounts = Accounts(
