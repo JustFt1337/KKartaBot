@@ -1,0 +1,263 @@
+"""Same-origin aiohttp cabinet. Only the authenticated edge may speak for a browser."""
+
+import asyncio
+import hmac
+import json
+import queue
+import re
+import smtplib
+import sqlite3
+import ssl
+import threading
+import time
+from collections import deque
+from email.message import EmailMessage
+from pathlib import Path
+
+from aiohttp import web
+
+from .accounts import hashed, secret
+from .protocol import Error, require
+
+COOKIE = "__Host-kk"
+PAGES = [
+    "/",
+    "/login",
+    "/register",
+    "/verify",
+    "/recover",
+    "/account",
+    "/license",
+    "/activate",
+    "/profiles",
+    "/devices",
+    "/pair",
+    "/security",
+    "/stats",
+    "/settings",
+    "/admin",
+    "/terms",
+    "/privacy",
+]
+WEB = Path(__file__).with_name("web")
+HEADERS = {
+    "Cache-Control": "no-store",
+    "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'",
+    "Strict-Transport-Security": "max-age=31536000",
+}
+
+
+class MemoryMail:
+    """Bounded test mailbox. No HTTP, disk or console exposure."""
+
+    def __init__(self):
+        self.messages = deque(maxlen=50)
+
+    def __call__(self, address, url):
+        self.messages.append((address, url))
+
+
+class SMTP:
+    def __init__(self, env):
+        self.sender, self.host, self.user, self.password = (
+            env["KK_SMTP_" + k] for k in ("FROM", "HOST", "USER", "PASSWORD")
+        )
+        self.jobs = queue.Queue(64)
+        self.failed = 0
+        threading.Thread(target=self.worker, daemon=True).start()
+
+    def __call__(self, address, url):
+        try:
+            self.jobs.put_nowait((address, url))
+        except queue.Full:
+            raise Error(503, "mail_busy") from None
+
+    def worker(self):
+        while True:
+            address, url = self.jobs.get()
+            try:
+                msg = EmailMessage()
+                msg["From"], msg["To"], msg["Subject"] = (
+                    self.sender,
+                    address,
+                    "KARTA · KK Account",
+                )
+                msg.set_content(
+                    "Подтвердите запрос в течение 15 минут. Если вы не отправляли запрос, проигнорируйте письмо.\nConfirm within 15 minutes. Ignore this email if you did not request it.\n\n"
+                    + url
+                )
+                with smtplib.SMTP_SSL(
+                    self.host, 465, timeout=10, context=ssl.create_default_context()
+                ) as server:
+                    server.login(self.user, self.password)
+                    server.send_message(msg)
+            except Exception:
+                self.failed += 1
+            finally:
+                self.jobs.task_done()
+
+
+class Limits:
+    def __init__(self):
+        self.windows = {}
+
+    def check(self, key, count, span=60):
+        now = time.monotonic()
+        if len(self.windows) >= 10000:
+            self.windows = {k: v for k, v in self.windows.items() if v[0] > now}
+            require(len(self.windows) < 10000, 429, "rate")
+        end, n = self.windows.get(key, (0, 0))
+        if now >= end:
+            end, n = now + span, 0
+        require(n < count, 429, "rate")
+        self.windows[key] = end, n + 1
+
+
+def install(app, accounts, edge=None):
+    limits = Limits()
+    slots = asyncio.Semaphore(8)
+
+    @web.middleware
+    async def protect(req, handler):
+        if (
+            req.path != "/health"
+            and edge
+            and not hmac.compare_digest(
+                req.headers.get("X-KK-Edge", "").encode(), edge.encode()
+            )
+        ):
+            return web.Response(status=404)
+        try:
+            res = await handler(req)
+        except Error as e:
+            res = web.json_response({"error": e.reason}, status=e.status)
+        except sqlite3.IntegrityError:
+            res = web.json_response({"error": "conflict"}, status=409)
+        except (
+            ValueError,
+            TypeError,
+            KeyError,
+            AttributeError,
+            OverflowError,
+            RecursionError,
+        ):
+            res = web.json_response({"error": "invalid"}, status=422)
+        except (sqlite3.Error, TimeoutError):
+            res = web.json_response({"error": "busy"}, status=503)
+        except web.HTTPException:
+            raise
+        except Exception:
+            # Never include untrusted payloads, headers or query strings in tracebacks.
+            res = web.json_response({"error": "unavailable"}, status=500)
+        res.headers.update(HEADERS)
+        if res.status == 429:
+            res.headers.setdefault("Retry-After", "60")
+        return res
+
+    app.middlewares.append(protect)
+
+    async def page(req):
+        name = req.path[1:] if req.path in ("/style.css", "/app.js") else "index.html"
+        return web.Response(
+            body=(WEB / name).read_bytes(),
+            content_type={
+                "index.html": "text/html",
+                "style.css": "text/css",
+                "app.js": "text/javascript",
+            }[name],
+            charset="utf-8",
+        )
+
+    async def handle(req):
+        op = req.match_info.get("op", "csrf")
+        cookie = req.cookies.get(COOKIE, "")
+        ip = req.headers.get("X-KK-IP") if edge else req.remote
+        limits.check(("ip", ip), 180)
+
+        def csrf(key):
+            return hashed("csrf:" + key)
+
+        remember = False
+        if req.method == "GET":
+            key = cookie if re.fullmatch("[A-Za-z0-9_-]{43}", cookie) else secret()
+            result = {"csrf": csrf(key)}
+            if key == cookie:
+                key = None
+        else:
+            require(
+                req.content_type == "application/json"
+                and "Content-Encoding" not in req.headers,
+                415,
+                "media",
+            )
+            require(
+                req.content_length is not None and 0 < req.content_length <= 16384,
+                413,
+                "size",
+            )
+            if op not in ("pair", "pair/poll", "device", "device/logout"):
+                require(
+                    cookie
+                    and req.headers.get("Origin") == accounts.origin
+                    and req.headers.get("X-CSRF") == csrf(cookie),
+                    403,
+                    "csrf",
+                )
+            async with asyncio.timeout(8):
+                d = json.loads(await req.read())
+            require(type(d) == dict)
+            if op in ("device", "device/logout"):
+                auth = req.headers.get("Authorization", "")
+                require(auth.startswith("Bearer "), 401, "device")
+                d["token"] = auth[7:]
+            if op == "login":
+                limits.check(("login", ip, hashed(d["login"].strip().lower())), 5, 900)
+                remember = d.get("remember") is True
+            if op in ("recover/start", "register/start"):
+                limits.check(("mail", hashed(d["email"].strip().lower())), 3, 3600)
+                limits.check(("send", ip), 20, 3600)
+            if op in (
+                "pair/inspect",
+                "pair/decision",
+                "activate",
+                "admin",
+                "pilot/import",
+            ):
+                limits.check((op, hashed(cookie)), 5, 300)
+            if op in ("pair", "telegram/login/start", "telegram/link/start"):
+                limits.check((op, ip), 10)
+            if op in (
+                "password",
+                "deletion",
+                "logout-all",
+                "telegram/unlink",
+                "telegram/link/start",
+            ):
+                limits.check(("step_up", hashed(cookie)), 5, 900)
+            if "password" in d:
+                limits.check(("hash", ip), 20)
+            require(not slots.locked(), 503, "busy")
+            async with slots:
+                result = await asyncio.to_thread(accounts.request, cookie, op, d)
+            key = result.pop("_cookie", None)
+            if key:
+                result["csrf"] = csrf(key)
+        res = web.json_response(result)
+        if key:
+            res.set_cookie(
+                COOKIE,
+                key,
+                secure=True,
+                httponly=True,
+                samesite="Lax",
+                path="/",
+                max_age=604800 if remember else None,
+            )
+        return res
+
+    for path in PAGES + ["/style.css", "/app.js"]:
+        app.router.add_get(path, page)
+    app.router.add_get("/kk/v1/csrf", handle, allow_head=False)
+    app.router.add_post("/kk/v1/{op:.+}", handle)
