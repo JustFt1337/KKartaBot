@@ -8,12 +8,16 @@ import time
 from aiohttp import ClientSession
 
 from .protocol import ALERTS, SCENES, wire
+from .bootstrap import pilot_config
 
 
 async def run(scene, hourly):
     base = "http://127.0.0.1:" + str(int(os.getenv("PORT", "8080"))) + "/kk/stats"
+    secret = os.getenv("KK_TEST_SECRET")
+    if not secret:
+        secret = pilot_config(os.environ, os.getenv("KK_DB", "data/kk.sqlite"), "telegram")["secret"]
     headers = {
-        "Authorization": "Bearer " + os.environ["KK_TEST_SECRET"],
+        "Authorization": "Bearer " + secret,
         "Content-Type": "application/json",
     }
     async with ClientSession(headers=headers) as client:
