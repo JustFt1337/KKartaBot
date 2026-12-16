@@ -7,6 +7,7 @@ import sys
 from contextlib import closing
 
 from .storage import DEFAULT, digest
+from .bootstrap import pilot_config
 
 
 def backup(src, dst):
@@ -73,4 +74,7 @@ if __name__ == "__main__":
     if command == "backup":
         backup(path, sys.argv[2])
     else:
-        action(path, os.environ["KK_PROFILE"], command)
+        profile = os.getenv("KK_PROFILE")
+        if not profile:
+            profile = pilot_config(os.environ, path, "telegram")["profile"]
+        action(path, profile, command)
