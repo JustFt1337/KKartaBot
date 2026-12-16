@@ -57,6 +57,28 @@ class Cases(unittest.IsolatedAsyncioTestCase):
         self.addAsyncCleanup(c.close)
         return c
 
+    def test_auto_pilot_bootstrap(self):
+        from kk.bootstrap import pilot_config, pilot_path
+
+        path = Path(self.tmp.name) / "fresh.sqlite"
+        env = {"KK_TEST_CHAT": "123", "KK_BOT_USERNAME": "KKarta_app"}
+        p = pilot_config(env, path, "telegram", create=True, now=NOW)
+        self.assertTrue(p["secret"].startswith("KK-"))
+        self.assertGreaterEqual(len(p["secret"]), 46)
+        self.assertEqual(p["until"], NOW + 7 * 86400)
+        self.assertEqual(pilot_path(path).stat().st_mode & 0o777, 0o600)
+        self.assertEqual(p, pilot_config(env, path, "telegram", now=NOW + 1))
+        with self.assertRaises(Error):
+            pilot_config(dict(env, KK_TEST_CHAT="124"), path, "telegram", now=NOW)
+        with self.assertRaises(Error):
+            pilot_config(env, path, "telegram", create=True, now=p["until"])
+        with self.assertRaises(Error):
+            pilot_config(dict(env, KK_TEST_SECRET="partial"), path, "telegram", now=NOW)
+        path.touch()
+        pilot_path(path).unlink()
+        with self.assertRaises(Error):
+            pilot_config(env, path, "telegram", create=True, now=NOW)
+
     def test_explicit_runtime_mode(self):
         from kk.__main__ import configured_token, runtime_mode
 
