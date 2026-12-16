@@ -676,11 +676,10 @@ function cabinet() {
         el("div", { class: "row" }, p(t("Срок действия", "Validity")),
           el("strong", { class: l.ends === null && l.status !== "none" ? "lifetime" : "" }, licenseTerm)),
         info(sections.profiles[0], slots),
-        el("div", { class: "slot-track", role: "progressbar",
+        el("progress", { class: "slot-track",
           "aria-label": t("Использованные профили", "Profiles in use"),
-          "aria-valuemin": 0, "aria-valuemax": Math.max(l.slots, 1),
-          "aria-valuenow": Math.min(active.length, Math.max(l.slots, 1)) },
-          el("div", { class: "slot-fill", style: "width:" + (l.slots ? Math.min(100, active.length / l.slots * 100) : 0) + "%" })),
+          max: Math.max(l.slots, 1),
+          value: Math.min(active.length, Math.max(l.slots, 1)) }),
         row(
           link("/license", t("Подробнее", "Details")),
           l.status === "active"
