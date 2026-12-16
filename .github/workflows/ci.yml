@@ -1,0 +1,40 @@
+name: KKartaBot CI
+on:
+  push:
+    branches: [main, feature/standalone-s1]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y fonts-liberation fonts-dejavu-core tzdata
+      - run: python -m pip install -r requirements.txt && python -m pip check
+      - run: python -m unittest -v kk_classic.checks kk_classic.fidelity_checks tests.test_s1 tests.test_schema
+      - run: bash ops/smoke.sh
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t kkarta:ci .
+      - name: Smoke test container without Telegram
+        shell: bash
+        run: |
+          set -eu
+          docker run -d --name kk-ci -p 127.0.0.1:18080:8080 \
+            -e KK_MODE=local -e KK_TEST_SECRET="s1_$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')" \
+            -e KK_SUBJECT=ci-owner -e KK_PROFILE=ci-profile -e KK_TEST_CHAT=1 \
+            -e KK_UNTIL="$(($(date +%s)+3600))" kkarta:ci
+          trap 'docker logs kk-ci; docker rm -f kk-ci' EXIT
+          for i in {1..30}; do
+            if curl -fs http://127.0.0.1:18080/health; then exit 0; fi
+            sleep 1
+          done
+          exit 1
