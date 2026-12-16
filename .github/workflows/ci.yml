@@ -50,3 +50,30 @@ jobs:
             sleep 1
           done
           exit 1
+      - name: Smoke test Phase A on isolated persistent storage
+        shell: bash
+        run: |
+          set -eu
+          storage="$(mktemp -d)"
+          sudo chown root:root "$storage"
+          sudo chmod 755 "$storage"
+          edge="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+          trap 'docker logs kk-account-ci; docker rm -f kk-account-ci; sudo rm -rf "$storage"' EXIT
+          docker run -d --name kk-account-ci -p 127.0.0.1:18081:8080 \
+            -v "$storage:/app/data" -e KK_MODE=local -e KK_ACCOUNTS=1 \
+            -e KK_PUBLIC_ORIGIN=https://kk-stage.example.org \
+            -e KK_BOT_USERNAME=KKarta_stage_bot -e KK_EDGE_SECRET="$edge" kkarta:ci
+          ready=0
+          for i in {1..30}; do
+            if curl -fs http://127.0.0.1:18081/health; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18081/account)" = 404
+          curl -fs -H "X-KK-Edge: $edge" http://127.0.0.1:18081/account >/dev/null
+          curl -fs -D "$RUNNER_TEMP/kk-headers" -H "X-KK-Edge: $edge" http://127.0.0.1:18081/kk/v1/csrf >/dev/null
+          grep -qi 'set-cookie: __Host-kk=' "$RUNNER_TEMP/kk-headers"
+          grep -qi 'httponly' "$RUNNER_TEMP/kk-headers"
+          grep -qi 'secure' "$RUNNER_TEMP/kk-headers"
+          rm -f "$RUNNER_TEMP/kk-headers"
+          docker exec --user kk kk-account-ci python -c "import sqlite3; c=sqlite3.connect('/app/data/kk.sqlite'); assert c.execute('SELECT v FROM schema_versions ORDER BY v').fetchall()==[(2,),(3,),(4,)]; assert c.execute('PRAGMA integrity_check').fetchone()==('ok',)"
