@@ -517,7 +517,7 @@ function auth() {
           field("username", t("Имя пользователя", "Username"), "text", "", {
             autocomplete: "username",
             pattern: "[a-zA-Z0-9_]{3,30}",
-            placeholder: "Atlas_01",
+            placeholder: "KonturnayaKarta",
           }),
           email,
           details(
