@@ -58,11 +58,19 @@ class Cases(unittest.IsolatedAsyncioTestCase):
         return c
 
     def test_explicit_runtime_mode(self):
-        from kk.__main__ import runtime_mode
+        from kk.__main__ import configured_token, runtime_mode
 
         self.assertEqual(runtime_mode({"KK_MODE": "local"}), "local")
         self.assertEqual(runtime_mode({"KK_MODE": "telegram", "KK_BOT_TOKEN": "dummy"}), "telegram")
-        for env in ({}, {"KK_MODE": "telegram"}, {"KK_MODE": "local", "KK_BOT_TOKEN": "dummy"}):
+        self.assertEqual(runtime_mode({"KK_MODE": "telegram", "BOT_TOKEN": "dummy"}), "telegram")
+        self.assertEqual(configured_token({"BOT_TOKEN": "dummy"}), "dummy")
+        for env in (
+            {},
+            {"KK_MODE": "telegram"},
+            {"KK_MODE": "local", "KK_BOT_TOKEN": "dummy"},
+            {"KK_MODE": "local", "BOT_TOKEN": "dummy"},
+            {"KK_MODE": "telegram", "BOT_TOKEN": "a", "KK_BOT_TOKEN": "b"},
+        ):
             with self.assertRaises(Error):
                 runtime_mode(env)
 
