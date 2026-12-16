@@ -14,11 +14,20 @@ from .protocol import require
 from .storage import Grant, Store, digest
 
 
+def runtime_mode(env):
+    mode = env.get("KK_MODE")
+    token = env.get("KK_BOT_TOKEN")
+    require(mode in ("local", "telegram"), 422, "explicit_mode_required")
+    require(bool(token) == (mode == "telegram"), 422, "mode_token_mismatch")
+    return mode
+
+
 def main():
     os.umask(0o077)
     env = os.environ
     secret = env["KK_TEST_SECRET"]
     require(secret.startswith("s1_") and len(secret) >= 40)
+    mode = runtime_mode(env)
     token = env.get("KK_BOT_TOKEN")
     chat = int(env["KK_TEST_CHAT"])
     require(chat > 0)
@@ -46,10 +55,16 @@ def main():
     db = Store(path, [g])
     bot = Bot(token) if token else None
     transport = Telegram(bot) if bot else Local()
-    app = application(db, transport)
+    polling_task = None
+
+    def polling_ok():
+        return mode == "local" or (polling_task is not None and not polling_task.done())
+
+    app = application(db, transport, readiness=polling_ok)
     if bot:
 
         async def poll(app):
+            nonlocal polling_task
             try:
                 require(
                     (await bot.get_me()).username.lower()
@@ -57,14 +72,14 @@ def main():
                     403,
                     "wrong_bot",
                 )
-                task = asyncio.create_task(
+                polling_task = asyncio.create_task(
                     dispatcher(db, transport).start_polling(
                         bot, handle_signals=False, close_bot_session=False
                     )
                 )
                 yield
-                task.cancel()
-                await asyncio.gather(task, return_exceptions=True)
+                polling_task.cancel()
+                await asyncio.gather(polling_task, return_exceptions=True)
             finally:
                 await bot.session.close()
 
