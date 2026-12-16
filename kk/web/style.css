@@ -376,3 +376,116 @@ details[open] summary {
     transition: none !important;
   }
 }
+.match {
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+  text-align: center;
+  border: 1px solid var(--line);
+  background: var(--field);
+  border-radius: 15px;
+}
+.match strong {
+  font:
+    700 clamp(19px, 4vw, 27px)/1.25 ui-monospace,
+    monospace;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  white-space: pre;
+}
+.stack[hidden] {
+  display: none;
+}
+.pass input {
+  padding-right: 60px;
+}
+input:focus,
+select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px #d9b8ff12;
+}
+input:not([type="checkbox"]),
+select {
+  transition:
+    box-shadow 0.16s,
+    border-color 0.16s,
+    background 0.16s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  button:disabled::before {
+    content: "";
+    width: 13px;
+    height: 13px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: turn 0.8s linear infinite;
+  }
+  @keyframes turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  #status:not(:empty) {
+    animation: appear 0.18s ease-out;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  input:not([type="checkbox"]),
+  select {
+    transition: none;
+  }
+}
+.pair-flow {
+  max-width: 920px;
+  margin: 6vh auto 0;
+}
+.pair-flow > a {
+  display: inline-flex;
+  margin-top: 26px;
+}
+.pair-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 7%;
+}
+.pair-grid .match {
+  padding: 28px 20px;
+  gap: 16px;
+  background: #282036;
+}
+.pair-grid .match strong {
+  font-size: clamp(20px, 3vw, 30px);
+}
+.pair-grid .match p {
+  font-size: 14px;
+}
+.pair-grid label[hidden] {
+  display: none;
+}
+@media (max-width: 800px) {
+  .pair-flow {
+    margin-top: 0;
+    max-width: 480px;
+  }
+  .pair-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .pair-grid .stack {
+    gap: 12px;
+  }
+  .pair-grid .match {
+    padding: 18px 12px;
+    gap: 10px;
+  }
+  .pair-grid p {
+    font-size: 14px;
+  }
+}
