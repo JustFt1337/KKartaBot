@@ -3,6 +3,7 @@
 import asyncio
 import hmac
 import json
+import logging
 import queue
 import re
 import smtplib
@@ -93,8 +94,9 @@ class SMTP:
                 ) as server:
                     server.login(self.user, self.password)
                     server.send_message(msg)
-            except Exception:
+            except Exception as exc:
                 self.failed += 1
+                logging.error("KK smtp delivery failed type=%s", type(exc).__name__)
             finally:
                 self.jobs.task_done()
 
@@ -148,8 +150,9 @@ def install(app, accounts, edge=None):
             res = web.json_response({"error": "busy"}, status=503)
         except web.HTTPException:
             raise
-        except Exception:
+        except Exception as exc:
             # Never include untrusted payloads, headers or query strings in tracebacks.
+            logging.error("KK cabinet unhandled type=%s", type(exc).__name__)
             res = web.json_response({"error": "unavailable"}, status=500)
         res.headers.update(HEADERS)
         if res.status == 429:
@@ -192,21 +195,29 @@ def install(app, accounts, edge=None):
                 415,
                 "media",
             )
-            require(
-                req.content_length is not None and 0 < req.content_length <= 16384,
-                413,
-                "size",
-            )
+            max_body = 16384
+            if req.content_length is not None:
+                require(0 < req.content_length <= max_body, 413, "size")
             if op not in ("pair", "pair/poll", "device", "device/logout"):
                 require(
                     cookie
                     and req.headers.get("Origin") == accounts.origin
-                    and req.headers.get("X-CSRF") == csrf(cookie),
+                    and hmac.compare_digest(
+                        req.headers.get("X-CSRF", "").encode(), csrf(cookie).encode()
+                    ),
                     403,
                     "csrf",
                 )
             async with asyncio.timeout(8):
-                d = json.loads(await req.read())
+                # The Worker buffers and forwards a fixed-length body, but
+                # accepting bounded chunked bodies keeps the origin safe
+                # behind any conforming HTTPS reverse proxy.
+                buf = bytearray()
+                async for chunk in req.content.iter_chunked(4096):
+                    require(len(buf) + len(chunk) <= max_body, 413, "size")
+                    buf.extend(chunk)
+                require(buf, 413, "size")
+                d = json.loads(buf)
             require(type(d) == dict)
             if op in ("device", "device/logout"):
                 auth = req.headers.get("Authorization", "")
@@ -222,10 +233,13 @@ def install(app, accounts, edge=None):
                 "pair/inspect",
                 "pair/decision",
                 "activate",
-                "admin",
                 "pilot/import",
             ):
                 limits.check((op, hashed(cookie)), 5, 300)
+            if op == "admin":
+                limits.check(("admin", hashed(cookie)), 30, 300)
+            if op in ("profiles", "profiles/edit", "profiles/delete", "assign"):
+                limits.check((op, hashed(cookie)), 30, 300)
             if op in ("pair", "telegram/login/start", "telegram/link/start"):
                 limits.check((op, ip), 10)
             if op in (

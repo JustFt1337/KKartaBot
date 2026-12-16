@@ -9,6 +9,11 @@ lang.textContent = en ? "RU" : "EN";
 document.documentElement.lang = en ? "en" : "ru";
 lang.onclick = () => {
   localStorage.setItem("kk-lang", en ? "ru" : "en");
+  if (pendingCode) {
+    location.replace("/pair#" + pendingCode);
+    location.reload();
+    return;
+  }
   if (token) {
     en = !en;
     lang.textContent = en ? "RU" : "EN";
@@ -17,6 +22,11 @@ lang.onclick = () => {
   } else location.reload();
 };
 let route = location.pathname.slice(1) || "home";
+let pendingCode =
+  location.pathname === "/pair" && /^#[A-Z2-7]{10}$/.test(location.hash)
+    ? location.hash.slice(1)
+    : "";
+let pairTicket = null;
 const token = ["verify", "recover"].includes(route)
   ? location.hash.slice(1)
   : "";
@@ -54,8 +64,22 @@ const details = (title, ...children) =>
 function records(value) {
   const labels = {
     username: t("Пользователь", "Username"),
+    uid: "UID",
+    kkid: "KK ID",
     role: t("Роль", "Role"),
     state: t("Состояние", "State"),
+    status: t("Статус", "Status"),
+    badge: t("Значок", "Badge"),
+    batch: t("Партия", "Batch"),
+    comment: t("Комментарий", "Comment"),
+    days: t("Дни", "Days"),
+    count: t("Количество", "Count"),
+    used: t("Занято", "Used"),
+    activated: t("Активировано", "Activated"),
+    uses: t("Активаций", "Activations"),
+    expires: t("До", "Expires"),
+    last_seen: t("Последняя связь", "Last seen"),
+    mask: t("Маска", "Mask"),
     accounts: t("Аккаунты", "Accounts"),
     queue: t("Очередь", "Queue"),
     database: t("База данных", "Database"),
@@ -212,6 +236,12 @@ function field(name, title, type = "text", value = "", opts = {}) {
       () => {
         input.type = input.type === "password" ? "text" : "password";
         show.setAttribute("aria-pressed", input.type === "text");
+        show.setAttribute(
+          "aria-label",
+          input.type === "text"
+            ? t("Скрыть пароль", "Hide password")
+            : t("Показать пароль", "Show password"),
+        );
       },
     );
     show.setAttribute("aria-label", t("Показать пароль", "Show password"));
@@ -278,6 +308,71 @@ async function api(op, data = {}) {
   return result;
 }
 function errorText(e) {
+  const messages = {
+    expired: t(
+      "Код устарел или запрос отменён. Получите новый код в KARTA.",
+      "Code expired or cancelled. Request a new code in KARTA.",
+    ),
+    limit: t(
+      "Последнее место уже занято. Выберите профиль.",
+      "The last slot was taken. Choose a profile.",
+    ),
+    confirm_password: t(
+      "Подтвердите пароль ещё раз.",
+      "Confirm your password again.",
+    ),
+    blocked: t("Аккаунт заблокирован.", "Account blocked."),
+    account_suspended: t("Аккаунт заблокирован.", "Account suspended."),
+    no_license: t(
+      "Нет активной лицензии. Активируйте ключ.",
+      "No active license. Activate a key.",
+    ),
+    license_expired: t("Срок лицензии истёк.", "License expired."),
+    license_revoked: t("Лицензия отозвана.", "License revoked."),
+    feature: t(
+      "Эта функция не входит в вашу лицензию.",
+      "This feature is not included in your license.",
+    ),
+    profile: t("Профиль отключён или не найден.", "Profile is inactive or missing."),
+    device_revoked: t(
+      "Устройство отозвано. Подключите его заново.",
+      "Device revoked. Connect it again.",
+    ),
+    device_expired: t(
+      "Сессия устройства истекла. Подключите его заново.",
+      "Device session expired. Connect it again.",
+    ),
+    existing_license: t(
+      "Лицензия уже существует. Подтвердите замену явно.",
+      "A license already exists. Explicitly confirm replacement.",
+    ),
+    revision: t(
+      "Лицензия изменилась. Обновите данные.",
+      "The license changed. Refresh it.",
+    ),
+    sending: t(
+      "Отчёт ещё отправляется. Повторите позже.",
+      "A report is still being sent. Try again later.",
+    ),
+    mfa: t("Неверный код TOTP.", "Invalid TOTP code."),
+    otp_used: t("Этот код уже использован. Возьмите следующий.", "This code was already used. Use the next one."),
+    permission: t("Недостаточно прав.", "Permission denied."),
+    protected: t("Этот аккаунт защищён.", "This account is protected."),
+    confirm: t("Подтвердите действие.", "Confirm the action."),
+    invalid_credentials: t(
+      "Неверное имя, почта или пароль.",
+      "Incorrect username, email or password.",
+    ),
+    duplicate: t(
+      "Название или Roblox ID уже используются.",
+      "Name or Roblox ID already in use.",
+    ),
+    user_code: t(
+      "Введите 10 символов с экрана KARTA.",
+      "Enter the 10 characters from KARTA.",
+    ),
+  };
+  if (Object.hasOwn(messages, e.message)) return messages[e.message];
   if (!e.status)
     return t(
       "Сервер недоступен. Проверьте соединение и повторите.",
@@ -380,7 +475,7 @@ function telegram(linking) {
                 () => finish(true),
                 confirmText,
                 [],
-                () => go(),
+                () => (pendingCode ? refresh() : go()),
               ),
             );
           else
@@ -473,7 +568,7 @@ function auth() {
           field("username", t("Имя пользователя", "Username"), "text", "", {
             autocomplete: "username",
             pattern: "[a-zA-Z0-9_]{3,30}",
-            placeholder: "Atlas_01",
+            placeholder: "KonturnayaKarta",
           }),
           email,
           details(
@@ -514,12 +609,12 @@ function auth() {
   } else {
     heading(
       route === "pair"
-        ? t("Войдите для подключения", "Sign in to connect")
+        ? t("Вход в KARTA", "Sign in to KARTA")
         : t("С возвращением", "Welcome back"),
     );
     panel.append(
       form(
-        "login",
+        (d) => api("login", pendingCode ? { ...d, user_code: pendingCode } : d),
         sign,
         [
           field(
@@ -530,9 +625,17 @@ function auth() {
             { autocomplete: "username" },
           ),
           pass(),
-          check("remember", t("Запомнить устройство", "Remember this device")),
+          check(
+            "remember",
+            t("Запомнить этот браузер", "Remember this browser"),
+          ),
         ],
-        () =>
+        async (result) => {
+          if (pendingCode) {
+            pairTicket = result.pair_ticket;
+            await refresh();
+            return;
+          }
           go(
             [
               "pair",
@@ -544,7 +647,8 @@ function auth() {
             ].includes(route)
               ? "/" + route
               : "/account",
-          ),
+          );
+        },
       ),
       telegram(false),
       row(link("/recover", forgot), link("/register", register)),
@@ -557,12 +661,23 @@ function auth() {
       "div",
       { class: "hero" },
       tag("Konturnaya Karta"),
-      el("h1", {}, t("Один аккаунт для KARTA", "One account for KARTA")),
+      el(
+        "h1",
+        {},
+        route === "pair"
+          ? t("Подключите устройство", "Connect your device")
+          : t("Один аккаунт для KARTA", "One account for KARTA"),
+      ),
       p(
-        t(
-          "Управляйте профилями, подключайте устройства и проверяйте последний отчёт.",
-          "Manage profiles, connect devices and review your latest report.",
-        ),
+        route === "pair"
+          ? t(
+              "Войдите в KK Account, сверьте код с экраном KARTA и выберите игровой профиль.",
+              "Sign in to KK Account, match the code in KARTA and choose a game profile.",
+            )
+          : t(
+              "Управляйте профилями, подключайте устройства и проверяйте последний отчёт.",
+              "Manage profiles, connect devices and review your latest report.",
+            ),
       ),
       terrain(),
     ),
@@ -613,6 +728,252 @@ const roleLabels = { owner: "Owner", admin: "Admin", moderator: "Moderator", use
 const featureName = (key) => featureLabels[key] || key;
 const smallNote = (text) => el("small", { class: "muted" }, text);
 const roleChip = (role) => el("span", { class: "role-chip role-" + role }, roleLabels[role] || roleLabels.user);
+function connectDevice(pane) {
+  const title = t("Подключить устройство", "Connect device");
+  const manage = () =>
+    row(
+      link("/profiles", sections.profiles[0]),
+      link("/license", sections.license[0]),
+    );
+  const prompt = () => {
+    pairTicket = null;
+    pendingCode = "";
+    pane.replaceChildren(
+      card(
+        title,
+        p(
+          t(
+            "Выберите «Код устройства» в KARTA и введите код с экрана.",
+            "Choose Device Code in KARTA and enter the code shown there.",
+          ),
+        ),
+        form(
+          async (d) => inspect(d.user_code),
+          t("Проверить код", "Check code"),
+          [
+            field("user_code", t("Код устройства", "Device code"), "text", "", {
+              autocomplete: "off",
+              maxlength: 11,
+              placeholder: "XXXXX-XXXXX",
+              autocapitalize: "characters",
+            }),
+          ],
+          () => {},
+        ),
+      ),
+    );
+  };
+  async function inspect(code) {
+    code = code.trim().toUpperCase().replaceAll("-", "");
+    const r = await api("pair/inspect", { user_code: code });
+    if (!pane.isConnected) return;
+    if (code !== pendingCode) pairTicket = null;
+    pendingCode = code;
+    const comparison = el(
+      "div",
+      { class: "match" },
+      tag(t("Сверьте код в KARTA", "Match the code in KARTA")),
+      el("strong", {}, code.slice(0, 5) + "  " + code.slice(5)),
+      p(
+        t(
+          "Подтверждайте только своё устройство. Если код отличается, отклоните запрос.",
+          "Approve only your own device. Decline if the code differs.",
+        ),
+      ),
+    );
+    if (!r.profiles.length && !r.free) {
+      pane.replaceChildren(
+        card(
+          title,
+          comparison,
+          p(
+            t(
+              "Нет доступных профилей или свободных мест.",
+              "No active profiles or free slots.",
+            ),
+          ),
+          manage(),
+        ),
+      );
+      return;
+    }
+    const options = r.profiles.map((x) => [x.pid, x.name]);
+    if (r.free)
+      options.push(["new", t("+ Создать профиль", "+ Create profile")]);
+    const profile = select("pid", profileLabel, options);
+    const selector = profile.querySelector("select");
+    if (options.length === 1 && selector.value === "new") profile.hidden = true;
+    const extra = block();
+    function draw() {
+      extra.replaceChildren();
+      if (selector.value === "new")
+        extra.append(
+          field(
+            "new_profile",
+            t("Название профиля", "Profile name"),
+            "text",
+            "",
+            { maxlength: 48, placeholder: "Aurora" },
+          ),
+          field(
+            "roblox",
+            t("Roblox ID · необязательно", "Roblox ID · optional"),
+            "text",
+            "",
+            {
+              required: false,
+              inputmode: "numeric",
+              pattern: "[1-9][0-9]{0,19}",
+            },
+          ),
+        );
+      extra.hidden = !extra.childNodes.length;
+    }
+    selector.onchange = draw;
+    draw();
+    const password = block();
+    if (!pairTicket) password.append(pass());
+    else password.hidden = true;
+    async function decide(d, approve) {
+      const choice =
+        d.pid === "new"
+          ? { new_profile: d.new_profile, roblox: d.roblox }
+          : { pid: d.pid };
+      try {
+        await api("pair/decision", {
+          user_code: code,
+          approve,
+          ...(approve ? { ...choice, name: d.name } : {}),
+          ...(pairTicket
+            ? { pair_ticket: pairTicket }
+            : { password: d.password }),
+        });
+      } catch (e) {
+        if (e.message === "confirm_password") {
+          pairTicket = null;
+          password.hidden = false;
+          password.replaceChildren(pass());
+        }
+        if (e.message === "limit") await inspect(code);
+        throw e;
+      }
+      pendingCode = "";
+      pairTicket = null;
+      pane.replaceChildren(
+        card(
+          approve
+            ? t("Устройство подтверждено", "Device approved")
+            : t("Запрос отклонён", "Request declined"),
+          p(
+            approve
+              ? t(
+                  "Вернитесь в KARTA. Подключение продолжится автоматически.",
+                  "Return to KARTA. Connection continues automatically.",
+                )
+              : t("Доступ не выдан.", "No access granted."),
+          ),
+          link("/devices", sections.devices[0], "button primary"),
+        ),
+      );
+    }
+    const confirm = form(
+      (d) => decide(d, true),
+      t("Подключить", "Connect"),
+      [
+        profile,
+        extra,
+        field("name", t("Название устройства", "Device name"), "text", r.name, {
+          maxlength: 48,
+        }),
+        password,
+      ],
+      () => {},
+    );
+    const decline = button(
+      t("Отклонить", "Decline"),
+      async () => {
+        if (busy) return;
+        const input = password.querySelector("input");
+        if (input && !input.reportValidity()) return;
+        busy = decline.disabled = true;
+        try {
+          await decide({ password: input?.value }, false);
+        } catch (e) {
+          notify(errorText(e), true);
+        } finally {
+          busy = decline.disabled = false;
+        }
+      },
+      "danger",
+    );
+    const context = block(
+      tag("@" + user.username + "  /  KK " + user.kkid),
+      comparison,
+      row(
+        tag(
+          r.free
+            ? t("Свободных мест · ", "Free slots · ") + r.free
+            : t("Все места заняты", "All slots used"),
+        ),
+        link("/license", sections.license[0]),
+      ),
+      p(
+        r.free
+          ? t(
+              "Новый профиль займёт одно место в лицензии.",
+              "Creating a profile uses one license slot.",
+            )
+          : t(
+              "Выберите существующий профиль. Дополнительное место не потребуется.",
+              "Choose an existing profile. No extra slot is needed.",
+            ),
+      ),
+      p(
+        r.scopes.length
+          ? t(
+              "Устройство сможет читать настройки и отправлять статистику и уведомления.",
+              "The device can read settings and send statistics and alerts.",
+            )
+          : t(
+              "Только подключение аккаунта. Statistics недоступна.",
+              "Account connection only. Statistics unavailable.",
+            ),
+      ),
+    );
+    pane.replaceChildren(
+      el("div", { class: "pair-grid" }, context, card(title, confirm, decline)),
+    );
+  }
+  if (user.license.status !== "active") {
+    pane.replaceChildren(
+      card(
+        title,
+        p(
+          t(
+            "Для подключения нужна действующая лицензия.",
+            "An active license is required to connect.",
+          ),
+        ),
+        link("/license", sections.license[0], "button primary"),
+      ),
+    );
+  } else if (pendingCode) {
+    pane.replaceChildren(
+      card(title, p(t("Проверяем устройство…", "Checking device…"))),
+    );
+    inspect(pendingCode).catch((e) => {
+      pane.replaceChildren(
+        card(
+          title,
+          p(errorText(e)),
+          button(t("Ввести код", "Enter code"), prompt),
+          manage(),
+        ),
+      );
+    });
+  } else prompt();
+}
+
 function cabinet() {
   const u = user,
     l = u.license;
@@ -799,6 +1160,72 @@ function cabinet() {
           ),
         ]),
       ),
+      ...u.profiles.map((x) =>
+        card(
+          x.name + (x.active ? "  ·  " + t("активен", "active") : ""),
+          details(
+            t("Переименовать профиль", "Rename profile"),
+            form(
+              (d) =>
+                api("profiles/edit", {
+                  pid: x.pid,
+                  name: d.name,
+                  roblox: d.roblox,
+                }),
+              save,
+              [
+                field(
+                  "name",
+                  t("Название профиля", "Profile name"),
+                  "text",
+                  x.name,
+                ),
+                field(
+                  "roblox",
+                  t(
+                    "Заявленный Roblox ID · необязательно",
+                    "Claimed Roblox ID · optional",
+                  ),
+                  "text",
+                  x.roblox || "",
+                  {
+                    required: false,
+                    inputmode: "numeric",
+                    pattern: "[1-9][0-9]{0,19}",
+                  },
+                ),
+              ],
+            ),
+          ),
+          details(
+            t("Удалить профиль", "Delete profile"),
+            form(
+              (d) =>
+                api("profiles/delete", {
+                  pid: x.pid,
+                  confirm: d.confirm === true,
+                }),
+              t("Удалить профиль", "Delete profile"),
+              [
+                p(
+                  t(
+                    "Устройства профиля будут отключены, его последний отчёт и настройки удалены. Действие необратимо.",
+                    "The profile's devices are disconnected and its latest report and settings are removed. This cannot be undone.",
+                  ),
+                ),
+                check(
+                  "confirm",
+                  t("Подтверждаю удаление", "Confirm deletion"),
+                  false,
+                  true,
+                ),
+              ],
+              null,
+              "danger",
+            ),
+          ),
+        ),
+      ),
     );
   } else if (page === "devices") {
     pane.append(link("/pair", connect, "button primary"));
@@ -823,74 +1250,13 @@ function cabinet() {
         ),
       );
   } else if (page === "pair") {
-    if (!active.length)
-      pane.append(
-        p(t("Сначала активируйте профиль.", "Activate a profile first.")),
-        profileLink,
-      );
-    else
-      pane.append(
-        card(
-          "KARTA",
-          form(
-            async (d) => ({ ...(await api("pair/inspect", d)), ...d }),
-            t("Проверить код", "Check code"),
-            [
-              field(
-                "user_code",
-                t("Код с вашего устройства", "Code from your device"),
-              ),
-            ],
-            (r) => {
-              pane.replaceChildren(
-                card(
-                  r.name,
-                  tag(r.user_code),
-                  p(
-                    t(
-                      "Сверьте код на своём устройстве. Права подключения",
-                      "Match the code on your device. Requested access",
-                    ) +
-                      " · " +
-                      r.scopes.join(", "),
-                  ),
-                  form(
-                    (d) =>
-                      api("pair/decision", {
-                        ...d,
-                        user_code: r.user_code,
-                        approve: true,
-                      }),
-                    confirmText,
-                    [
-                      select(
-                        "pid",
-                        profileLabel,
-                        active.map((x) => [x.pid, x.name]),
-                      ),
-                      field("name", nameLabel, "text", r.name),
-                      pass(),
-                    ],
-                    () => go("/devices"),
-                  ),
-                  form(
-                    (d) =>
-                      api("pair/decision", {
-                        ...d,
-                        user_code: r.user_code,
-                        approve: false,
-                      }),
-                    t("Отклонить", "Decline"),
-                    [pass()],
-                    () => go("/devices"),
-                    "danger",
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      );
+    connectDevice(pane);
+    return el(
+      "div",
+      { class: "pair-flow" },
+      pane,
+      link("/account", t("Вернуться в кабинет", "Back to account")),
+    );
   } else if (page === "security") {
     pane.append(
       card(
@@ -1044,9 +1410,49 @@ function cabinet() {
   } else if (page === "admin" && role) admin(pane);
   return el("div", { class: "cabinet" }, nav, pane);
 }
+const licensePresets = {
+  beta_tester: {
+    label: "Beta Tester",
+    days: 30,
+    slots: 3,
+    uses: 1,
+    valid: 30,
+    features: ["stats", "diagnostics"],
+    badge: "Beta Tester",
+  },
+  standard: {
+    label: "Standard",
+    days: 30,
+    slots: 1,
+    uses: 1,
+    valid: 30,
+    features: [],
+    badge: "",
+  },
+  lifetime: {
+    label: "Lifetime",
+    days: 0,
+    slots: 1,
+    uses: 1,
+    valid: 30,
+    features: [],
+    badge: "",
+  },
+  custom: { label: "Custom" },
+};
+const csvCell = (value) => '"' + String(value ?? "").replaceAll('"', '""') + '"';
+function downloadText(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const link = el("a", { href: url, download: name });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 function admin(pane) {
   const labels = {
     search: t("Найти пользователя", "Search users"),
+    overview: t("Закрытая бета", "Closed beta overview"),
     health: t("Состояние сервиса", "Service health"),
     audit: t("Журнал действий", "Audit log"),
     block: t("Заблокировать", "Block"),
@@ -1070,17 +1476,18 @@ function admin(pane) {
   };
   const fields = {
     search: "target",
+    overview: "",
     health: "",
     audit: "",
     block: "target",
     unblock: "target",
-    grant: "target days slots features comment rev",
+    grant: "target days slots features badge comment rev replace",
     extend: "target days rev",
     revoke: "target rev",
     restore: "target rev days features",
     limit: "target slots rev",
     features: "target features rev",
-    keys: "days slots features count uses valid comment",
+    keys: "days slots features count uses valid comment badge",
     list_keys: "",
     revoke_key: "id",
     trial: "enabled days slots features condition",
@@ -1092,7 +1499,7 @@ function admin(pane) {
     role: "target role",
   };
   const titles = {
-    target: t("Пользователь", "Username"),
+    target: t("Имя, KK ID или UID", "Username, KK ID or UID"),
     days: t("Дни · 0 для бессрочной выдачи", "Days · 0 for lifetime grants"),
     slots: labels.limit,
     count: t("Количество", "Count"),
@@ -1101,6 +1508,7 @@ function admin(pane) {
     rev: t("Ревизия", "Revision"),
     comment: t("Комментарий", "Comment"),
     badge: t("Значок", "Badge"),
+    replace: t("Явно заменить существующую лицензию", "Explicitly replace the existing license"),
     features: t("Права через запятую", "Comma-separated features"),
     pid: "Profile ID",
     did: "Device ID",
@@ -1127,31 +1535,201 @@ function admin(pane) {
     }),
     check("confirm", t("Подтверждаю действие", "Confirm action"), false, true),
   ];
+  let selected = null,
+    selectedKey = null;
+  function quick(action, target = null, key = null) {
+    selected = target;
+    selectedKey = key;
+    const picker = choice.querySelector("select");
+    picker.disabled = false;
+    picker.value = action;
+    rebuild();
+    box.scrollIntoView({ block: "nearest" });
+  }
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      notify(t("Скопировано", "Copied"));
+    } catch {
+      notify(
+        t(
+          "Скопируйте выделенный текст вручную.",
+          "Select the text and copy it manually.",
+        ),
+        true,
+      );
+    }
+  }
+  function userActions(u) {
+    if (!u.uid || !["owner", "admin"].includes(user.role)) return null;
+    const items = [[labels.grant, "grant"]];
+    const status = u.license?.status || "none";
+    if (status === "active") {
+      items.push([labels.extend, "extend"]);
+      items.push([labels.limit, "limit"]);
+      items.push([labels.revoke, "revoke"]);
+    } else if (status === "revoked") {
+      items.push([labels.restore, "restore"]);
+    }
+    items.push([labels.badge, "badge"]);
+    items.push([u.state === "blocked" ? labels.unblock : labels.block,
+      u.state === "blocked" ? "unblock" : "block"]);
+    return row(
+      ...items.map(([text, action]) =>
+        button(text, () => quick(action, u)),
+      ),
+    );
+  }
+  function userCards(users) {
+    if (!users.length) return card(t("Аккаунты", "Accounts"), p(t("Нет записей", "No entries")));
+    return block(
+      ...users.map((u) => {
+        const data = { ...u };
+        return card(
+          (u.username || "—") +
+            (u.kkid ? "  ·  KK " + u.kkid : ""),
+          records(data),
+          userActions(u),
+        );
+      }),
+    );
+  }
+  function overviewCard(result) {
+    return block(
+      card(t("Закрытая бета", "Closed beta"), records(result.counts)),
+      userCards(result.testers || []),
+      link("/admin", t("Закрыть", "Close")),
+    );
+  }
+  function keyBatchCard(result) {
+    const meta = {
+      badge: result.badge || "—",
+      days: result.days,
+      slots: result.slots,
+      activations: result.uses,
+      activation_window_days: result.valid,
+      batch: result.batch,
+      comment: result.comment || "",
+    };
+    const list = el("div", { class: "stack" });
+    for (const key of result.keys) {
+      list.append(
+        row(
+          el("code", {}, key),
+          button(t("Копировать", "Copy"), () => copyText(key)),
+        ),
+      );
+    }
+    const text = result.keys.join("\n");
+    const csv = [
+      "license_key,badge,days,slots,activations,activation_window_days,comment,batch",
+      ...result.keys.map((key) =>
+        [
+          key,
+          result.badge,
+          result.days,
+          result.slots,
+          result.uses,
+          result.valid,
+          result.comment,
+          result.batch,
+        ]
+          .map(csvCell)
+          .join(","),
+      ),
+    ].join("\n");
+    return card(
+      t("Сохраните ключи сейчас", "Save these keys now"),
+      p(
+        t(
+          "Полные ключи показываются один раз. В базе и журнале остаются только SHA-256 и последние 4 символа.",
+          "Full keys are displayed only once. The database and audit log keep only SHA-256 and the last four characters.",
+        ),
+      ),
+      records(meta),
+      list,
+      row(
+        button(t("Копировать все", "Copy all"), () => copyText(text)),
+        button(t("Скачать TXT", "Download TXT"), () =>
+          downloadText("KK-beta-keys.txt", text + "\n", "text/plain"),
+        ),
+        button(t("Скачать CSV", "Download CSV"), () =>
+          downloadText("KK-beta-keys.csv", csv + "\n", "text/csv"),
+        ),
+      ),
+      link("/admin", t("Следующее действие", "Next action")),
+    );
+  }
+  function keyList(keys) {
+    if (!keys.length)
+      return card(t("Ключи", "Keys"), p(t("Нет записей", "No entries")));
+    const wrap = block();
+    for (const key of keys) {
+      const summary = {
+        mask: key.mask,
+        status: key.status,
+        badge: key.badge || "—",
+        batch: key.batch,
+        comment: key.comment,
+        days: key.days,
+        slots: key.slots,
+        activations: key.activated + " / " + key.uses,
+        expires: key.expires,
+      };
+      const children = [records(summary)];
+      if (key.history?.length) {
+        children.push(
+          details(
+            t("Активации", "Activations"),
+            records(
+              key.history.map((x) => ({
+                at: x.at,
+                account: x.account
+                  ? [x.account.username, "KK " + x.account.kkid, x.account.uid].join(" · ")
+                  : x.subject,
+              })),
+            ),
+          ),
+        );
+      }
+      children.push(
+        smallNote(
+          t(
+            "Отзыв ключа запрещает новые активации. Выданную лицензию отзывайте через действия с аккаунтом.",
+            "Revoking a key blocks future activations. Revoke an issued license through account actions.",
+          ),
+        ),
+      );
+      if (!key.revoked)
+        children.push(
+          button(t("Отозвать ключ", "Revoke key"), () =>
+            quick("revoke_key", null, key),
+          ),
+        );
+      wrap.append(card(key.mask, ...children));
+    }
+    return block(wrap, link("/admin", t("Следующее действие", "Next action")));
+  }
   function done(result) {
     box.replaceChildren();
     choice.querySelector("select").disabled = true;
     if (result.keys?.length && typeof result.keys[0] === "string") {
+      output.replaceChildren(keyBatchCard(result));
+      return;
+    }
+    if (result.users) {
       output.replaceChildren(
-        card(
-          t("Сохраните ключи сейчас", "Save these keys now"),
-          p(
-            t(
-              "Полные ключи показываются один раз.",
-              "Full keys are displayed only once.",
-            ),
-          ),
-          el("pre", { class: "generated-keys" }, result.keys.join("\n")),
-          button(t("Копировать ключи", "Copy keys"), async () => {
-            try {
-              await navigator.clipboard.writeText(result.keys.join("\n"));
-              notify(t("Ключи скопированы", "Keys copied"));
-            } catch {
-              notify(t("Выделите ключи и скопируйте вручную.", "Select and copy the keys manually."), true);
-            }
-          }),
-          link("/admin", t("Закрыть", "Close")),
-        ),
+        userCards(result.users),
+        link("/admin", t("Следующее действие", "Next action")),
       );
+      return;
+    }
+    if (result.testers) {
+      output.replaceChildren(overviewCard(result));
+      return;
+    }
+    if (result.keys) {
+      output.replaceChildren(keyList(result.keys));
       return;
     }
     output.replaceChildren(
@@ -1164,16 +1742,38 @@ function admin(pane) {
   }
   function rebuild() {
     const action = choice.querySelector("select").value;
+    const readOnly = ["health", "audit", "search", "list_keys", "overview"].includes(action);
+    const presetAction = ["keys", "grant"].includes(action);
+    const numeric = {
+      rev: selected?.license?.rev ?? 0,
+      uses: 1,
+      count: 1,
+      days: ["keys", "grant", "extend", "restore"].includes(action) ? 30 : "",
+      slots:
+        action === "limit"
+          ? selected?.license?.slots ?? 1
+          : presetAction
+            ? 1
+            : "",
+      valid: action === "keys" ? 30 : "",
+    };
     const inputs = fields[action]
       .split(" ")
       .filter(Boolean)
       .map((k) => {
         if (k === "enabled") return check(k, t("Включить", "Enable"));
+        if (k === "replace")
+          return check(
+            k,
+            titles[k],
+            false,
+            !!(selected?.license && selected.license.status !== "none"),
+          );
         if (k === "features")
           return el("fieldset", { class: "feature-picker" },
             el("legend", {}, t("Доступные права", "Entitlements")),
             ...Object.entries(featureLabels).map(([id, label]) =>
-              check("feature_" + id, label, id === "stats")),
+              check("feature_" + id, label, false)),
             smallNote(t("Выбирайте только необходимые права.", "Select only the needed entitlements.")),
           );
         if (k === "role" || k === "condition")
@@ -1190,49 +1790,95 @@ function admin(pane) {
             k,
             titles[k],
             "number",
-            { rev: 0, uses: 1, count: 1 }[k] ??
-              (action === "keys" ? { days: 30, slots: 1, valid: 30 }[k] ?? "" : ""),
+            numeric[k],
             { min: ["valid", "count", "uses"].includes(k) ? 1 : 0 },
           );
-        return field(k, titles[k], "text", k === "features" ? "stats" : "", {
-          required: k !== "comment",
+        const defaults = {
+          target: selected?.uid || "",
+          id: selectedKey?.id || "",
+        };
+        return field(k, titles[k], "text", defaults[k] ?? "", {
+          required: !["comment", "badge"].includes(k),
         });
       });
-    if (!["health", "audit", "search", "list_keys"].includes(action))
-      inputs.push(
+    const parts = [];
+    if (presetAction)
+      parts.push(
+        select(
+          "preset",
+          t("Пресет", "Preset"),
+          Object.entries(licensePresets).map(([id, preset]) => [
+            id,
+            preset.label,
+            id === "beta_tester",
+          ]),
+        ),
+      );
+    parts.push(...inputs);
+    if (!readOnly)
+      parts.push(
         select(
           "reason",
           t("Причина", "Reason"),
           ["support", "security", "correction", "policy"].map((v) => [v, v]),
         ),
       );
-    box.replaceChildren(
-      form(
-        (d) => {
-          if (fields[action].split(" ").includes("features")) {
-            d.features = Object.keys(featureLabels).filter((id) => d["feature_" + id] === true);
-            for (const id of Object.keys(featureLabels)) delete d["feature_" + id];
-          }
-          return api("admin", {
-            action,
-            request_id: crypto.randomUUID(),
-            ...d,
-          });
-        },
-        labels[action],
-        [...inputs, ...authFields()],
-        done,
-      ),
+    const f = form(
+      (d) => {
+        delete d.preset;
+        if (fields[action].split(" ").includes("features")) {
+          d.features = Object.keys(featureLabels).filter(
+            (id) => d["feature_" + id] === true,
+          );
+          for (const id of Object.keys(featureLabels)) delete d["feature_" + id];
+        }
+        return api("admin", {
+          action,
+          request_id: crypto.randomUUID(),
+          ...d,
+        });
+      },
+      labels[action],
+      [...parts, ...authFields()],
+      done,
     );
+    box.replaceChildren(f);
+    const presetPicker = f.querySelector('select[name="preset"]');
+    if (presetPicker) {
+      const apply = (value) => {
+        const preset = licensePresets[value];
+        if (!preset || value === "custom") return;
+        for (const [key, entry] of Object.entries(preset)) {
+          if (["label", "features", "badge"].includes(key)) continue;
+          const input = f.elements.namedItem(key);
+          if (input) input.value = entry;
+        }
+        const badge = f.elements.namedItem("badge");
+        if (badge) badge.value = preset.badge || "";
+        for (const id of Object.keys(featureLabels)) {
+          const input = f.elements.namedItem("feature_" + id);
+          if (input) input.checked = preset.features.includes(id);
+        }
+        const comment = f.elements.namedItem("comment");
+        if (comment) comment.value = preset.label;
+      };
+      presetPicker.onchange = () => apply(presetPicker.value);
+      apply(presetPicker.value);
+    }
   }
-  choice.onchange = rebuild;
+  choice.onchange = () => {
+    selected = null;
+    selectedKey = null;
+    rebuild();
+  };
   rebuild();
   const id = sessionStorage.getItem("kk-command");
   if (id) {
     sessionStorage.removeItem("kk-command");
     api("admin/preview", { id })
       .then((r) => {
-        pane.replaceChildren(
+        choice.querySelector("select").disabled = true;
+        box.replaceChildren(
           card(
             "Telegram · KK Admin",
             records(r.command),
@@ -1243,8 +1889,8 @@ function admin(pane) {
               done,
             ),
           ),
-          output,
         );
+        output.replaceChildren();
       })
       .catch((e) => notify(errorText(e), true));
   }

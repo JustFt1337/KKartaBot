@@ -23,8 +23,8 @@ def migrate(db):
         c.execute(
             "CREATE TABLE IF NOT EXISTS schema_versions(v INTEGER PRIMARY KEY, checksum TEXT, applied INTEGER)"
         )
-        for v in (2, 3, 4):
-            body = Path(__file__).with_name(f"{v:03}.sql").read_text()
+        for v in (2, 3, 4, 5):
+            body = Path(__file__).with_name(f"{v:03}.sql").read_text(encoding="utf-8")
             checksum = digest(body.encode())
             row = c.execute(
                 "SELECT checksum FROM schema_versions WHERE v=?", (v,)
@@ -159,6 +159,7 @@ class Accounts:
                 "owner",
             )
             c.execute("INSERT INTO initialization VALUES('owner',?)", (self.db.now(),))
+            c.execute("INSERT OR IGNORE INTO badges VALUES(?,'Founder')", (uid,))
             c.execute("DELETE FROM web_sessions WHERE uid=?", (uid,))
 
     def configure_owner(self, kkid, telegram, seed):
@@ -187,6 +188,7 @@ class Accounts:
                 require(row["role"] == "user", 403, "owner")
                 c.execute("UPDATE users SET role='owner' WHERE uid=?", (uid,))
                 c.execute("INSERT INTO initialization VALUES('owner',?)", (self.db.now(),))
+                c.execute("INSERT OR IGNORE INTO badges VALUES(?,'Founder')", (uid,))
                 c.execute("DELETE FROM web_sessions WHERE uid=?", (uid,))
                 c.execute(
                     "INSERT INTO audit VALUES(?,?,?,?,?,?,?,?)",
@@ -253,9 +255,10 @@ class Accounts:
             "logout-all",
             "deletion",
             "admin",
-            "pair/decision",
             "pilot/import",
         ):
+            proof = self.passwords(browser, op, d)
+        elif op == "pair/decision" and "pair_ticket" not in d:
             proof = self.passwords(browser, op, d)
         with self.db.tx() as c:
             now = self.db.now()
@@ -276,7 +279,34 @@ class Accounts:
                     403,
                     "blocked",
                 )
-                return issue(c, uid, browser, now, d.get("remember") is True)
+                result = issue(c, uid, browser, now, d.get("remember") is True)
+                # Reuse this password check only for the chosen pending device.
+                # This never approves a device or replaces an explicit decision.
+                if "user_code" in d:
+                    from .rights import pairing_code
+
+                    code = pairing_code(d)
+                    if get(
+                        c,
+                        "SELECT 1 FROM pairs WHERE code=? AND uid IS NULL AND expires>?",
+                        code,
+                        now,
+                    ):
+                        ticket = secret()
+                        c.execute(
+                            "INSERT INTO challenges(id,purpose,secret,uid,browser,code,expires) VALUES(?,?,?,?,?,?,?)",
+                            (
+                                secret(),
+                                "pair",
+                                hashed(ticket),
+                                uid,
+                                hashed(result["_cookie"]),
+                                code,
+                                now + 300,
+                            ),
+                        )
+                        result["pair_ticket"] = ticket
+                return result
             if s:
                 require(
                     get(c, "SELECT 1 FROM users WHERE uid=? AND state!='blocked'", uid),
@@ -303,6 +333,18 @@ class Accounts:
 
                 return dispatch(c, None, op, d, now)
             require(uid, 401, "unauthorized")
+            if op == "pair/decision" and "pair_ticket" in d:
+                from .rights import pairing_code
+
+                require(
+                    c.execute(
+                        "DELETE FROM challenges WHERE purpose='pair' AND secret=? AND uid=? AND browser=? AND code=? AND expires>?",
+                        (hashed(d["pair_ticket"]), uid, browser, pairing_code(d), now),
+                    ).rowcount
+                    == 1,
+                    403,
+                    "confirm_password",
+                )
             return self.member(c, uid, op, d, now, s, proof)
 
     def email(self, c, uid, browser, op, d, now, proof):
@@ -652,9 +694,14 @@ class Accounts:
             require(u["role"] != "user", 403, "denied")
             if not s:
                 rid = secret()
+                command = {
+                    k: v
+                    for k, v in d.items()
+                    if k not in ("password", "otp", "id_from_bot")
+                }
                 c.execute(
                     "INSERT INTO admin_requests VALUES(?,?,?,?)",
-                    (rid, uid, json.dumps(d), now + 300),
+                    (rid, uid, json.dumps(command), now + 300),
                 )
                 return {"url": self.origin + "/admin#" + rid}
             if op == "admin/preview" or "id_from_bot" in d:
@@ -684,13 +731,20 @@ class Accounts:
                     c, "SELECT count(*) FROM identities WHERE kind='telegram'"
                 )[0]
                 result["active_devices"] = get(
-                    c, "SELECT count(*) FROM devices WHERE expires>?", now
+                    c,
+                    """SELECT count(*) FROM devices d JOIN licenses l USING(uid)
+                    JOIN profiles p USING(uid,pid)
+                    WHERE d.expires>? AND d.generation=l.generation
+                    AND d.profile_rev=p.rev""",
+                    now,
                 )[0]
             return result
         require(
             op
             in (
                 "profiles",
+                "profiles/edit",
+                "profiles/delete",
                 "assign",
                 "revoke",
                 "activate",

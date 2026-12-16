@@ -19,11 +19,13 @@ const request = () =>
       Cookie: "unrelated=123; __Host-kk=" + "a".repeat(43),
     },
   });
-global.fetch = async (target, { headers }) => {
+global.fetch = async (target, { headers, body }) => {
   assert.equal(target.href, env.KK_ORIGIN + "/kk/v1/login");
   assert.equal(headers.get("x-kk-edge"), env.KK_EDGE_SECRET);
   assert.equal(headers.get("x-kk-ip"), "192.0.2.1");
   assert.equal(headers.get("cookie"), "__Host-kk=" + "a".repeat(43));
+  assert.equal(body.constructor, Uint8Array);
+  assert.equal(body.byteLength, 2);
   return new Response("{}", {
     headers: { "set-cookie": "ok", "cache-control": "public" },
   });
@@ -36,7 +38,6 @@ const response = await worker.fetch(request(), env);
 assert.equal(response.status, 200);
 assert.equal(response.headers.get("set-cookie"), "ok");
 assert.equal(response.headers.get("cache-control"), "no-store");
-
 assert.equal((await worker.fetch(request(), {...env, KK_ENABLED: 1})).status, 200);
 assert.equal((await worker.fetch(request(), {...env, KK_ENABLED: "0"})).status, 404);
 assert.equal((await worker.fetch(request(), {...env, KK_EDGE_SECRET: "short"})).status, 404);
@@ -48,3 +49,67 @@ assert.equal(await (await worker.fetch(new Request(env.KK_PUBLIC_ORIGIN + "/?utm
 assert.equal((await worker.fetch(new Request(env.KK_PUBLIC_ORIGIN + "/?token=forbidden"), env)).status, 404);
 global.fetch = async () => { throw new Error("test"); };
 assert.equal((await worker.fetch(new Request(env.KK_PUBLIC_ORIGIN + "/"), env)).status, 502);
+global.fetch = async (target) => {
+  assert.equal(target.href, env.KK_ORIGIN + "/health");
+  return new Response('{"status":"ok"}', { headers: { "content-type": "application/json" } });
+};
+assert.equal(
+  (await worker.fetch(new Request(env.KK_PUBLIC_ORIGIN + "/health"), env)).status,
+  200,
+);
+for (const action of ["profiles/edit", "profiles/delete"]) {
+  const target = env.KK_PUBLIC_ORIGIN + "/kk/v1/" + action;
+  global.fetch = async (next) => {
+    assert.equal(next.href, env.KK_ORIGIN + "/kk/v1/" + action);
+    return new Response("{}");
+  };
+  assert.equal(
+    (
+      await worker.fetch(
+        new Request(target, {
+          method: "POST",
+          body: "{}",
+          headers: { "Content-Length": "2" },
+        }),
+        env,
+      )
+    ).status,
+    200,
+  );
+}
+
+// A browser may use chunked transfer encoding; the Worker buffers a bounded
+// body and still forwards an exact byte sequence. No client Content-Length is
+// trusted.
+const stream = new ReadableStream({
+  start(controller) {
+    controller.enqueue(new TextEncoder().encode("{"));
+    controller.enqueue(new TextEncoder().encode("}"));
+    controller.close();
+  },
+});
+const streamed = new Request(url, {
+  method: "POST",
+  body: stream,
+  duplex: "half",
+  headers: { Origin: env.KK_PUBLIC_ORIGIN },
+});
+global.fetch = async (target, { body }) => {
+  assert.equal(target.href, env.KK_ORIGIN + "/kk/v1/login");
+  assert.equal(body.constructor, Uint8Array);
+  assert.equal(body.byteLength, 2);
+  return new Response("{}");
+};
+assert.equal((await worker.fetch(streamed, env)).status, 200);
+
+// A declared length that does not match the actual stream is rejected before
+// the backend is contacted.
+global.fetch = async () => {
+  throw new Error("mismatched body reached backend");
+};
+const mismatched = new Request(url, {
+  method: "POST",
+  body: "{}",
+  headers: { "Content-Length": "3" },
+});
+assert.equal((await worker.fetch(mismatched, env)).status, 413);

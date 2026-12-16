@@ -1,4 +1,5 @@
-> [Phase A · отдельная сборка KK Account, проверка и переход](docs/PHASE_A.md). По умолчанию действует пилот S1.
+> [Phase A · отдельная сборка KK Account, проверка и переход](docs/PHASE_A.md) ·
+> [Phase A.2 + A.3 · закрытая бета](docs/BETA.md). По умолчанию действует пилот S1.
 
 # KKartaBot · Standalone Foundation / S1
 

@@ -1,5 +1,4 @@
 import asyncio
-import fcntl
 import os
 import sqlite3
 from contextlib import closing
@@ -13,6 +12,7 @@ from .bootstrap import pilot_config
 from .bot import dispatcher
 from .pipeline import Local, Telegram
 from .protocol import require
+from .runtime_lock import acquire_lock
 from .storage import Grant, Store, digest
 
 
@@ -83,8 +83,10 @@ def main():
     path = Path(env.get("KK_DB", "data/kk.sqlite"))
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     # Lock for the full lifetime of the only process permitted to recover jobs.
-    lock = open(str(path) + ".lock", "a")
-    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    try:
+        lock = acquire_lock(str(path) + ".lock")
+    except OSError:
+        raise SystemExit("Database is already locked by another KK process") from None
     if phase:
         import json
 

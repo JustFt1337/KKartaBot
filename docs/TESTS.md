@@ -8,3 +8,47 @@ Linux, Python 3.12, зависимости из requirements.txt. Команды
 - На контрольном запуске медиана полного пути 1,583 с, CPU суммарно 7,880 с, пик процесса 212,83 MiB, максимальная измеренная задержка сверх 20 мс heartbeat 11,66 мс. Показатели включают импорты тестовой среды в RSS. Повторно измерить на целевом тарифе. Запас памяти проверять и с одновременным тестовым отчётом.
 - Компактный session 113788 байт против 362275 байт развёрнутого образца S0.1, reference 108861, partial 1147. В S1 также передаётся имя сцены и меняется ID. Тестируется отсутствие потерь значений, времени и null. Уменьшение размера не обязано повторяться на другом распределении.
 - Не проверены реальный BotFather, Telegram file_id, сборка Docker в среде Bothost, маршрутизация Worker, DNS, оборудование, восстановление реальных лицензий и одновременная работа с будущим серверным Diagnostics. В этой версии нет активного маршрута Diagnostics. Существующий бот не изменён.
+
+## Phase A.2 + A.3 · локальная проверка
+
+- `tests.test_beta_e2e` проходит через настоящие aiohttp-обработчики кабинета,
+  SQLite и Classic-рендерер локально: регистрация с MemoryMail, bootstrap
+  владельца, пакет из 10 Beta Tester ключей, активация, значок, создание и
+  переименование профилей, лимит мест, pairing, device token, загрузка
+  Statistics, последний отчёт, state активаций, отзыв устройства, отзыв и
+  восстановление лицензии, прямая выдача по KK ID/uid и изоляция второго
+  аккаунта. Почта остаётся in-process, Telegram не участвует.
+- Сетевой Luau Device-адаптер отдельно проверен в реальном HTTPS-обмене с
+  локальным стендом на loopback. Владелец стенда открывает pairing по своему
+  CSRF-сеансу; адаптер получает токен, читает KK Account, выходит и получает
+  отказ для отозванного токена. Это локальная проверка транспорта, не
+  production.
+- Не проверены живой Resend SMTP, живой Telegram, Cloudflare/Bothost, native
+  Roblox Studio и реальное системное защищённое хранилище. Реальная игровая
+  телеметрия не включена: Statistics принимает только разрешённые
+  синтетические отчёты и помечает их.
+
+## Phase A.4 · безопасность, backup/restore и native preview
+
+- `tests.test_account_backup` на изолированной базе проверяет: online backup с
+  незачекпойнченным WAL, integrity/foreign key/schema checksum, отказ restore
+  при удерживаемом process-lock, восстановление на существующий и новый файл.
+  Сравниваются строки users, identities, credentials, web_sessions, licenses,
+  profiles, devices, badges, license_keys, activations, audit, pilot и latest.
+- Дополнительно проверены: chunked POST в кабинете (включая 413 на >16 КБ),
+  буферизация тела Worker с отклонением несовпадающего Content-Length,
+  отмена pending Statistics-задачи при смене generation лицензии, отсутствие
+  password/otp в сохранённой Telegram-заявке, лимит `/health` 120 запросов на
+  IP в минуту.
+- `pip-audit -r requirements.txt` — без известных уязвимостей после обновления
+  Pillow 12.3.0 → 13.0.0. Bandit: high=0; его четыре B608 и B310 — внутренние
+  фиксированные имена таблиц и константный build-time URL; B606 — штатный
+  `os.execvp` после сброса привилегий в entrypoint.
+- Native Roblox Studio 0.750 preview проверен на месте из
+  `KartaPreview.rbxlx`: браузерное подтверждение, Home/KK Account, состояния
+  доступа из Scenario-атрибутов. Это offline preview, не сетевой клиент.
+- Не проверены: production Bothost/Cloudflare/Resend/Telegram, сетевой
+  Roblox-исполнитель и реальное vault-хранилище. Локальный Windows-прогон
+  `unittest` (70 тестов) имеет две POSIX-only ошибки:
+  `test_auto_edge_secret` (`O_DIRECTORY`) и `test_auto_pilot_bootstrap`
+  (права файла), и не является заменой Linux CI.

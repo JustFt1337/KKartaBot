@@ -122,6 +122,15 @@ class AccountStatistics(unittest.TestCase):
                 snapshot(c, "u", "p", self.now)
         self.assertIsNone(self.db.take(job["id"]))
 
+    def test_generation_change_cancels_pending_job(self):
+        self.assertEqual(self.submit(), "queued")
+        with self.db.tx() as c:
+            c.execute(
+                "UPDATE licenses SET generation=generation+1 WHERE uid='u'"
+            )
+            self.db.clean(c)
+            self.assertFalse(c.execute("SELECT 1 FROM jobs").fetchone())
+
     def test_expiry_cancels_delayed_job(self):
         self.submit()
         with self.db.tx() as c:

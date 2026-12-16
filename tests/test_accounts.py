@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 import pyotp
 from aiohttp.test_utils import TestClient, TestServer
@@ -29,7 +30,7 @@ class Core(unittest.TestCase):
 
     def register(self):
         self.call(
-            "register/start", username="Atlas", email="Test@example.org", consent=True
+            "register/start", username="KonturnayaKarta", email="Test@example.org", consent=True
         )
         token = self.mail.messages[-1][1].split("#")[1]
         self.call("register/finish", token=token, password=self.pw)
@@ -49,7 +50,7 @@ class Core(unittest.TestCase):
         self.call(op, secret=r["secret"], confirm=True)
 
     def test_password_minimum_eight(self):
-        self.call("register/start", username="Atlas", email="test@example.org", consent=True)
+        self.call("register/start", username="KonturnayaKarta", email="test@example.org", consent=True)
         token = self.mail.messages[-1][1].split("#")[1]
         for password in ("Ab3!xyz", "12345678", "password", "qwerty123"):
             with self.assertRaises(Error) as err:
@@ -57,17 +58,17 @@ class Core(unittest.TestCase):
             self.assertEqual(err.exception.reason, "weak_password")
         self.call("register/finish", token=token, password="Ab3!xyZ9")
         self.call("logout")
-        self.call("login", login="atlas", password="Ab3!xyZ9")
+        self.call("login", login="konturnayakarta", password="Ab3!xyZ9")
         with self.assertRaises(Error):
             self.call("password", password="Ab3!xyZ9", new_password="Ab3!xyz")
         self.call("password", password="Ab3!xyZ9", new_password="N7!sD2qX")
-        self.call("login", login="atlas", password="N7!sD2qX")
+        self.call("login", login="konturnayakarta", password="N7!sD2qX")
         self.call("recover/start", email="test@example.org")
         token = self.mail.messages[-1][1].split("#")[1]
         with self.assertRaises(Error):
             self.call("recover/finish", token=token, password="Ab3!xyz")
         self.call("recover/finish", token=token, password="Q9!mK4rV")
-        self.call("login", login="atlas", password="Q9!mK4rV")
+        self.call("login", login="konturnayakarta", password="Q9!mK4rV")
 
     def test_auto_edge_secret(self):
         from kk.edge_secret import resolve_edge, secret_path
@@ -111,13 +112,14 @@ class Core(unittest.TestCase):
         path = self.db.path.with_name("legacy.sqlite")
         guard_legacy_database(path, {})
         self.assertFalse(path.exists())
-        with sqlite3.connect(path) as c:
+        with closing(sqlite3.connect(path)) as c:
             c.execute("CREATE TABLE pilot(binding TEXT)")
             c.execute("INSERT INTO pilot VALUES('old-binding')")
+            c.commit()
         with self.assertRaises(Error):
             guard_legacy_database(path, {})
         guard_legacy_database(path, {"KK_ALLOW_PILOT_MIGRATION": "1"})
-        with sqlite3.connect(path) as c:
+        with closing(sqlite3.connect(path)) as c:
             self.assertEqual(c.execute("SELECT binding FROM pilot").fetchone()[0],
                              "old-binding")
             self.assertIsNone(c.execute("SELECT name FROM sqlite_master WHERE name='schema_versions'").fetchone())
@@ -163,7 +165,7 @@ class Core(unittest.TestCase):
         with self.assertRaises(Error):
             self.a.request(old, "me", {})
         with self.assertRaises(Error):
-            self.call("login", login="atlas", password=self.pw)
+            self.call("login", login="konturnayakarta", password=self.pw)
         self.call("login", login=u["email"], password=new)
         self.assertIsNone(self.call("me")["telegram"])
         self.call("deletion", confirm=True, password=new)
@@ -174,7 +176,7 @@ class Core(unittest.TestCase):
         self.register()
         first = self.cookie
         self.cookie = secret()
-        self.call("login", login="atlas", password=self.pw)
+        self.call("login", login="konturnayakarta", password=self.pw)
         sid = next(x["sid"] for x in self.call("me")["sessions"] if not x["current"])
         self.call("sessions/revoke", sid=sid)
         with self.assertRaises(Error):
@@ -198,8 +200,10 @@ class Core(unittest.TestCase):
         self.a.configure_owner(kkid, "77", seed)
         with self.assertRaises(Error):
             self.call("me")
-        self.call("login", login="atlas", password=self.pw)
-        self.assertEqual(self.call("me")["role"], "owner")
+        self.call("login", login="konturnayakarta", password=self.pw)
+        me = self.call("me")
+        self.assertEqual(me["role"], "owner")
+        self.assertIn("Founder", me["badges"])
         # A fresh process restores MFA from operator configuration.
         self.a = Accounts(self.db, self.mail)
         self.a.configure_owner(kkid, "77", seed)
@@ -216,8 +220,15 @@ class Core(unittest.TestCase):
             uid = c.execute("SELECT uid FROM users").fetchone()[0]
         self.a.mfa[uid] = pyotp.random_base32()
         self.a.bootstrap_owner(uid)
-        self.call("login", login="atlas", password=self.pw)
-        rid = self.a.bot("77", "admin", dict(action="health"))["url"].split("#")[1]
+        self.call("login", login="konturnayakarta", password=self.pw)
+        rid = self.a.bot(
+            "77", "admin", dict(action="health", password="must-not-persist")
+        )["url"].split("#")[1]
+        with self.db.tx() as c:
+            stored = c.execute(
+                "SELECT command FROM admin_requests WHERE id=?", (rid,)
+            ).fetchone()[0]
+        self.assertNotIn("must-not-persist", stored)
         self.assertEqual(
             self.call("admin/preview", id=rid)["command"]["action"], "health"
         )
@@ -235,6 +246,40 @@ class Core(unittest.TestCase):
 
 
 class Http(unittest.IsolatedAsyncioTestCase):
+    async def test_chunked_json_body(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = AccountStats(Path(tmp) / "test")
+            a = Accounts(db, MemoryMail())
+            app = application(db, Local(), False)
+            install(app, a)
+            async with TestClient(TestServer(app)) as client:
+
+                async def body():
+                    yield b"{"
+                    yield b"}"
+
+                res = await client.post(
+                    "/kk/v1/pair",
+                    data=body(),
+                    chunked=True,
+                    headers={"Content-Type": "application/json"},
+                )
+                self.assertEqual(res.status, 200)
+                self.assertEqual(len((await res.json())["user_code"]), 10)
+
+                async def oversized():
+                    yield b'{"padding":"'
+                    yield b"x" * 17000
+                    yield b'"}'
+
+                res = await client.post(
+                    "/kk/v1/pair",
+                    data=oversized(),
+                    chunked=True,
+                    headers={"Content-Type": "application/json"},
+                )
+                self.assertEqual(res.status, 413)
+
     async def test_browser(self):
         with tempfile.TemporaryDirectory() as tmp:
             db = AccountStats(Path(tmp) / "test")
@@ -249,7 +294,7 @@ class Http(unittest.IsolatedAsyncioTestCase):
                     "Cookie": COOKIE + "=" + res.cookies[COOKIE].value,
                     "X-CSRF": (await res.json())["csrf"],
                 }
-                data = dict(email="atlas@example.net", username="atlas", consent=True)
+                data = dict(email="konturnayakarta@example.net", username="KonturnayaKarta", consent=True)
                 path = "/kk/v1/register/start"
                 self.assertEqual(
                     (await client.post(path, headers=headers, json=data)).status, 403
@@ -272,12 +317,12 @@ class Http(unittest.IsolatedAsyncioTestCase):
                     }
                 )
                 res = await client.post("/kk/v1/me", headers=headers, json={})
-                self.assertEqual((await res.json())["username"], "atlas")
+                self.assertEqual((await res.json())["username"], "KonturnayaKarta")
                 for i in range(6):
                     res = await client.post(
                         "/kk/v1/login",
                         headers=headers,
-                        json={"login": "atlas", "password": "wrong"},
+                        json={"login": "konturnayakarta", "password": "wrong"},
                     )
                     self.assertEqual(res.status, 401 if i < 5 else 429)
 

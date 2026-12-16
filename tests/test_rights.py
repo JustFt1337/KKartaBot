@@ -33,6 +33,18 @@ class Rights(unittest.TestCase):
             "root", "admin", action=action, confirm=True, reason="support", **d
         )
 
+    def admin_payload(self, action, **d):
+        # `call` already owns the actor uid keyword; this helper exercises the
+        # immutable-recipient API field with the same dispatch entry point.
+        with self.db.tx() as c:
+            return dispatch(
+                c,
+                "root",
+                "admin",
+                dict(action=action, confirm=True, reason="support", **d),
+                self.now,
+            )
+
     def grant(self, days=1, slots=1):
         self.admin(
             "grant", target="a", days=days, slots=slots, features=["stats"], rev=0
@@ -101,8 +113,27 @@ class Rights(unittest.TestCase):
         self.now += DAY
         self.call(None, "device", token=y)
         self.admin("revoke", target="a", rev=2)
+        with self.assertRaises(Error) as revoked:
+            self.call(None, "device", token=y)
+        self.assertEqual(revoked.exception.reason, "license_revoked")
         self.admin("restore", target="a", rev=3)
         self.assertRaises(Error, self.call, None, "device", token=y)
+
+    def test_expired_license_extension_and_reconnect(self):
+        self.grant(days=1)
+        pid = self.call("a", "profiles", name="expiring")["pid"]
+        token = self.connect(pid)
+        self.now += DAY + 1
+        with self.assertRaises(Error) as expired:
+            self.call(None, "device", token=token)
+        self.assertEqual(expired.exception.reason, "license_expired")
+        self.assertEqual(
+            self.call("a", "me")["license"]["status"], "expired"
+        )
+        self.admin("extend", target="a", days=1, rev=1)
+        data = self.call(None, "device", token=token)
+        self.assertEqual(data["profile"], "expiring")
+        self.assertEqual(len(self.call("a", "me")["profiles"]), 1)
 
     def test_roles(self):
         self.assertRaises(
@@ -135,3 +166,313 @@ class Rights(unittest.TestCase):
         self.assertEqual(self.call("a", "me")["license"]["status"], "expired")
         self.assertRaises(Error, self.call, "a", "trial")
         self.assertRaises(Error, self.call, "a", "profiles", name="x")
+
+    def test_pair_create_last_slot(self):
+        self.grant()
+        attempts = {name: self.call(None, "pair") for name in ("a", "b")}
+
+        def decide(name):
+            self.call(
+                "a",
+                "pair/decision",
+                approve=True,
+                user_code=attempts[name]["user_code"],
+                new_profile=name,
+            )
+
+        winner = self.race(decide)
+        loser = attempts["a" if winner == "b" else "b"]
+        choices = self.call("a", "pair/inspect", user_code=loser["user_code"])
+        self.assertEqual(choices["free"], 0)
+        self.assertEqual(len(choices["profiles"]), 1)
+        self.call(
+            "a",
+            "pair/decision",
+            user_code=loser["user_code"],
+            pid=choices["profiles"][0]["pid"],
+            approve=True,
+        )
+        for attempt in attempts.values():
+            device = self.call(None, "pair/poll", device_code=attempt["device_code"])
+            info = self.call(None, "device", **device)
+            self.assertEqual(info["used"], 1)
+            self.assertEqual(info["role"], "user")
+
+    def test_pair_expiry_cancellation_and_no_hidden_creation(self):
+        self.grant()
+        challenge = self.call(None, "pair")
+        data = dict(
+            user_code=challenge["user_code"], approve=True, new_profile="partial"
+        )
+        with self.assertRaises(Error):
+            self.call("a", "pair/decision", **data, name=" ")
+        self.assertEqual(self.call("a", "me")["profiles"], [])
+        self.call(None, "pair/poll", device_code=challenge["device_code"], cancel=True)
+        with self.assertRaises(Error):
+            self.call("a", "pair/decision", **data)
+        self.now += DAY
+        pair = self.call(None, "pair")
+        with self.assertRaises(Error):
+            self.call(
+                "a",
+                "pair/decision",
+                user_code=pair["user_code"],
+                approve=True,
+                new_profile="blocked",
+            )
+        self.assertEqual(self.call("a", "me")["profiles"], [])
+
+    def test_scoped_login_confirmation(self):
+        from kk.accounts import Accounts, secret
+        from kk.cabinet import MemoryMail
+
+        account = Accounts(self.db, MemoryMail())
+        self.grant()
+        password = secret()
+        with self.db.tx() as c:
+            c.execute(
+                "INSERT INTO credentials VALUES(?,?)", ("a", account.ph.hash(password))
+            )
+        pair = self.call(None, "pair")
+        other = self.call(None, "pair")
+
+        def login(code):
+            return account.request(
+                secret(), "login", dict(login="a", password=password, user_code=code)
+            )
+
+        auth = login(pair["user_code"])
+        other_session = login(pair["user_code"])
+        decision = dict(
+            pair_ticket=auth["pair_ticket"],
+            approve=True,
+            user_code=pair["user_code"],
+            new_profile="one",
+        )
+
+        def approve(session, **changes):
+            return account.request(
+                session["_cookie"], "pair/decision", decision | changes
+            )
+
+        with self.assertRaises(Error):
+            approve(other_session)
+        with self.assertRaises(Error):
+            approve(auth, user_code=other["user_code"])
+        with self.assertRaises(Error):
+            approve(auth, pair_ticket=secret())
+        self.assertEqual(self.call("a", "me")["profiles"], [])
+        approve(auth)
+        with self.assertRaises(Error):
+            approve(auth)
+        with self.db.tx() as c:
+            dump = "".join(c.iterdump())
+            for value in (
+                pair["device_code"],
+                auth["pair_ticket"],
+                other_session["pair_ticket"],
+                password,
+            ):
+                self.assertNotIn(value, dump)
+        expiring = login(other["user_code"])
+        self.now += 300
+        with self.assertRaises(Error) as err:
+            approve(
+                expiring,
+                pair_ticket=expiring["pair_ticket"],
+                user_code=other["user_code"],
+            )
+        self.assertEqual(err.exception.reason, "confirm_password")
+
+    def test_missing_stats_feature(self):
+        self.admin("grant", target="a", days=1, slots=1, features=[], rev=0)
+        pair = self.call(None, "pair")
+        preview = self.call("a", "pair/inspect", user_code=pair["user_code"])
+        self.assertEqual(preview["scopes"], [])
+        pid = self.call("a", "profiles", name="A")["pid"]
+        token = self.connect(pid)
+        self.assertEqual(
+            self.call(None, "device", token=token)["license"]["features"], []
+        )
+        from kk.account_stats import AccountStats
+
+        self.assertRaises(
+            Error, AccountStats(self.db.path, clock=lambda: self.now).token, token
+        )
+
+    def test_beta_preset_batch_badge_and_overview(self):
+        from kk.rights import PRESETS
+
+        preset = PRESETS["beta_tester"]
+        self.assertEqual(
+            (preset["days"], preset["slots"], preset["uses"], preset["badge"]),
+            (30, 3, 1, "Beta Tester"),
+        )
+        self.assertEqual(preset["features"], ["stats", "diagnostics"])
+        result = self.admin(
+            "keys",
+            count=10,
+            days=preset["days"],
+            slots=preset["slots"],
+            uses=preset["uses"],
+            valid=preset["valid"],
+            features=preset["features"],
+            badge=preset["badge"],
+            comment="Closed beta batch",
+        )
+        self.assertEqual(len(result["keys"]), 10)
+        self.assertEqual(len(set(result["keys"])), 10)
+        self.assertEqual(result["badge"], "Beta Tester")
+        self.assertTrue(result["batch"])
+        with self.db.tx() as c:
+            dump = "".join(c.iterdump())
+            for key in result["keys"]:
+                self.assertNotIn(key, dump)
+        self.call("a", "activate", key=result["keys"][0])
+        me = self.call("a", "me")
+        self.assertIn("Beta Tester", me["badges"])
+        self.assertEqual(me["license"]["slots"], 3)
+        self.assertEqual(me["license"]["features"], ["diagnostics", "stats"])
+        listing = self.admin("list_keys")["keys"]
+        used = next(
+            x
+            for x in listing
+            if x["batch"] == result["batch"] and x["activated"]
+        )
+        self.assertEqual(used["status"], "used")
+        self.assertEqual(used["activated"], 1)
+        self.assertEqual(used["history"][0]["account"]["username"], "a")
+        self.assertEqual(
+            self.admin("search", target="a")["users"][0]["uid"], "a"
+        )
+        overview = self.admin("overview")
+        self.assertEqual(overview["counts"]["active_licenses"], 1)
+        self.assertIn("Beta Tester", overview["testers"][0]["badges"])
+
+    def test_direct_grant_uid_kkid_replace_and_revoke(self):
+        with self.db.tx() as c:
+            c.execute("UPDATE users SET kkid=987654321 WHERE uid='a'")
+        found = self.admin("search", target="987654321")["users"][0]
+        self.assertEqual(found["uid"], "a")
+        self.admin_payload(
+            "grant",
+            uid=found["uid"],
+            days=10,
+            slots=1,
+            features=["stats"],
+            badge="Beta Tester",
+            comment="Direct closed-beta grant",
+            rev=0,
+        )
+        me = self.call("a", "me")
+        self.assertEqual(me["license"]["ends"], self.now + 10 * DAY)
+        self.assertIn("Beta Tester", me["badges"])
+        with self.assertRaises(Error) as err:
+            self.admin(
+                "grant",
+                target="a",
+                days=30,
+                slots=3,
+                features=["stats", "diagnostics"],
+                rev=1,
+            )
+        self.assertEqual(err.exception.reason, "existing_license")
+        pid = self.call("a", "profiles", name="Aurora")["pid"]
+        token = self.connect(pid)
+        self.admin_payload(
+            "grant",
+            uid="a",
+            days=30,
+            slots=3,
+            features=["stats", "diagnostics"],
+            badge="Beta Tester",
+            comment="Replacement",
+            rev=1,
+            replace=True,
+        )
+        self.assertEqual(self.call("a", "me")["license"]["slots"], 3)
+        self.assertRaises(Error, self.call, None, "device", token=token)
+        self.admin_payload("extend", uid="a", days=5, rev=2)
+        self.assertEqual(
+            self.call("a", "me")["license"]["ends"],
+            self.now + 35 * DAY,
+        )
+        self.admin_payload("limit", uid="a", slots=2, rev=3)
+        self.admin_payload("revoke", uid="a", rev=4)
+        self.assertEqual(
+            self.call("a", "me")["license"]["status"], "revoked"
+        )
+
+    def test_profile_edit_delete_and_isolation(self):
+        self.grant(slots=2)
+        pid = self.call("a", "profiles", name="Aurora", roblox="123")["pid"]
+        self.call("a", "profiles/edit", pid=pid, name="Nova", roblox="456")
+        profile = self.call("a", "me")["profiles"][0]
+        self.assertEqual((profile["name"], profile["roblox"]), ("Nova", "456"))
+        with self.assertRaises(Error):
+            self.call("a", "profiles/edit", pid=pid, name="x", roblox="not-a-number")
+        with self.assertRaises(Error):
+            self.call("b", "profiles/edit", pid=pid, name="stolen")
+        token = self.connect(pid)
+        self.call("a", "profiles/delete", pid=pid, confirm=True)
+        self.assertEqual(self.call("a", "me")["profiles"], [])
+        self.assertRaises(Error, self.call, None, "device", token=token)
+        self.call("a", "profiles", name="Nova")
+        self.assertEqual(self.call("a", "me")["profiles"][0]["name"], "Nova")
+
+    def test_migration_005_preserves_owner_license_data(self):
+        import sqlite3
+        from tempfile import TemporaryDirectory
+
+        from kk.accounts import migrate
+        from kk.storage import Store, digest
+
+        with TemporaryDirectory() as folder:
+            db = Store(Path(folder) / "upgrade.sqlite", [], clock=lambda: self.now)
+            with db.tx() as c:
+                c.execute(
+                    "CREATE TABLE schema_versions(v INTEGER PRIMARY KEY, checksum TEXT, applied INTEGER)"
+                )
+                for v in (2, 3, 4):
+                    body = Path(f"kk/{v:03}.sql").read_text()
+                    sql = ""
+                    for char in body:
+                        sql += char
+                        if char == ";" and sqlite3.complete_statement(sql):
+                            c.execute(sql)
+                            sql = ""
+                    self.assertFalse(sql.strip())
+                    c.execute(
+                        "INSERT INTO schema_versions VALUES(?,?,?)",
+                        (v, digest(body.encode()), self.now),
+                    )
+                c.execute(
+                    "INSERT INTO users(uid,kkid,username,state,role,created) VALUES(?,?,?,'active','owner',?)",
+                    ("owner", 900000000, "owner", self.now),
+                )
+                c.execute(
+                    """INSERT INTO license_keys(id,digest,mask,days,slots,features,
+                    uses,expires,revoked,comment) VALUES('k','d','KK-…-AAAA',30,3,
+                    '["stats"]',1,?,0,'legacy')""",
+                    (self.now + 86400,),
+                )
+            migrate(db)
+            with db.tx() as c:
+                self.assertEqual(
+                    [r[0] for r in c.execute("SELECT v FROM schema_versions ORDER BY v")],
+                    [2, 3, 4, 5],
+                )
+                self.assertEqual(
+                    c.execute("SELECT badge FROM badges WHERE uid='owner'").fetchone()[0],
+                    "Founder",
+                )
+                self.assertEqual(
+                    c.execute(
+                        "SELECT badge,batch FROM license_keys WHERE id='k'"
+                    ).fetchone()[:],
+                    ("", ""),
+                )
+                self.assertEqual(
+                    c.execute("SELECT username FROM users WHERE uid='owner'").fetchone()[0],
+                    "owner",
+                )

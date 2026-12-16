@@ -101,6 +101,20 @@ class AccountBot(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(Error):
             proposal("search jane password")
 
+    def test_beta_keys_shortcut(self):
+        command = proposal("beta_keys 10")
+        self.assertEqual(command["action"], "keys")
+        self.assertEqual(command["count"], 10)
+        self.assertEqual(command["days"], 30)
+        self.assertEqual(command["slots"], 3)
+        self.assertEqual(command["uses"], 1)
+        self.assertEqual(command["badge"], "Beta Tester")
+        self.assertEqual(command["features"], ["stats", "diagnostics"])
+        for invalid in ("beta_keys", "beta_keys 0", "beta_keys 101", "beta_keys x"):
+            with self.assertRaises(Error):
+                proposal(invalid)
+        self.assertEqual(proposal("badge jane Early_Access").get("badge"), "Early Access")
+
     async def test_stats_delete_confirmation(self):
         ui = Cabinet(self.accounts, self.sender, 456)
         self.accounts.bot.side_effect = [self.me, dict(DEFAULT, upload=True, rev=2)]

@@ -8,11 +8,31 @@ import json
 import re
 import secrets
 
-from .protocol import require
+from .protocol import Error, require
 
 DAY = 86400
 FEATURES = {"stats", "diagnostics", "dashboard", "cloud_publish", "studio"}
 SCOPES = ["settings:read", "stats:write", "alerts:write"]
+# Closed-beta presets are editable templates for the existing license model.
+# They do not add a role or an entitlement outside FEATURES.
+PRESETS = {
+    "beta_tester": dict(
+        label="Beta Tester", days=30, slots=3, uses=1, valid=30,
+        features=["stats", "diagnostics"], badge="Beta Tester",
+    ),
+    "standard": dict(
+        label="Standard", days=30, slots=1, uses=1, valid=30,
+        features=[], badge="",
+    ),
+    "lifetime": dict(
+        label="Lifetime", days=0, slots=1, uses=1, valid=30,
+        features=[], badge="",
+    ),
+    "custom": dict(
+        label="Custom", days=30, slots=1, uses=1, valid=30,
+        features=[], badge="",
+    ),
+}
 
 
 def ident():
@@ -48,13 +68,28 @@ def features(d):
     return json.dumps(sorted(set(values)))
 
 
+def badge(d, key="badge"):
+    """Badges are display labels only; they never grant server authority."""
+    value = d.get(key, "")
+    if value in (None, ""):
+        return ""
+    require(
+        isinstance(value, str)
+        and 0 < len(value.strip()) <= 32
+        and value.strip().isprintable(),
+        422,
+        "badge",
+    )
+    return value.strip()
+
+
 def one(c, sql, *params):
     return c.execute(sql, params).fetchone()
 
 
 def account(c, uid):
     user = one(c, "SELECT * FROM users WHERE uid=?", uid)
-    require(user and user["state"] == "active", 403, "inactive")
+    require(user and user["state"] == "active", 403, "account_suspended")
     return user
 
 
@@ -77,10 +112,15 @@ def authorize(c, uid, pid, now, feature="stats"):
     account(c, uid)
     info = license_info(c, uid, now)
     require(
-        info["status"] == "active" and (feature is None or feature in info["features"]),
+        info["status"] == "active",
         403,
-        "license",
+        {
+            "none": "no_license",
+            "expired": "license_expired",
+            "revoked": "license_revoked",
+        }.get(info["status"], "license"),
     )
+    require(feature is None or feature in info["features"], 403, "feature")
     if pid is not None:
         require(
             one(
@@ -94,6 +134,15 @@ def authorize(c, uid, pid, now, feature="stats"):
 
 def revoke_all(c, uid):
     c.execute("DELETE FROM devices WHERE uid=?", (uid,))
+    c.execute("DELETE FROM pairs WHERE uid=?", (uid,))
+
+
+def invalidate(c, uid):
+    """End pending approvals and make issued device grants stale without
+    deleting their records. The license generation bump invalidates device
+    access; keeping the record lets the client report license/problem state
+    instead of pretending the device simply vanished.
+    """
     c.execute("DELETE FROM pairs WHERE uid=?", (uid,))
 
 
@@ -131,7 +180,10 @@ def snapshot(c, uid, now):
         devices=[
             dict(x)
             for x in c.execute(
-                "SELECT did,pid,name,created,seen,expires FROM devices WHERE uid=? ORDER BY created DESC",
+                """SELECT d.did,d.pid,d.name,d.created,d.seen,d.expires
+                FROM devices d JOIN licenses l USING(uid) JOIN profiles p USING(uid,pid)
+                WHERE d.uid=? AND d.generation=l.generation AND d.profile_rev=p.rev
+                ORDER BY d.created DESC""",
                 (uid,),
             )
         ],
@@ -142,6 +194,63 @@ def snapshot(c, uid, now):
 
 
 def profiles(c, uid, op, d, now):
+    if op in ("profiles/edit", "profiles/delete"):
+        account(c, uid)
+        pid = string(d, "pid", 64)
+        row = one(c, "SELECT * FROM profiles WHERE uid=? AND pid=?", uid, pid)
+        require(row, 404, "profile")
+        if op == "profiles/edit":
+            name = string(d, "name", 48) if "name" in d else row["name"]
+            if "roblox" in d:
+                roblox = d.get("roblox") or None
+                require(
+                    roblox is None
+                    or isinstance(roblox, str)
+                    and re.fullmatch("[1-9][0-9]{0,19}", roblox),
+                    422,
+                    "roblox",
+                )
+            else:
+                roblox = row["roblox"]
+            require(
+                not one(
+                    c,
+                    "SELECT 1 FROM profiles WHERE uid=? AND name=? COLLATE NOCASE AND pid<>?",
+                    uid,
+                    name,
+                    pid,
+                ),
+                409,
+                "duplicate",
+            )
+            if roblox is not None:
+                require(
+                    not one(
+                        c,
+                        "SELECT 1 FROM profiles WHERE uid=? AND roblox=? AND pid<>?",
+                        uid,
+                        roblox,
+                        pid,
+                    ),
+                    409,
+                    "duplicate",
+                )
+            c.execute(
+                "UPDATE profiles SET name=?,roblox=? WHERE uid=? AND pid=?",
+                (name, roblox, uid, pid),
+            )
+            return {}
+        require(d.get("confirm") is True, 403, "confirm")
+        # Never delete a profile while its report is in the external send step.
+        require(
+            not one(
+                c, "SELECT 1 FROM jobs WHERE profile=? AND state='sending'", pid
+            ),
+            409,
+            "sending",
+        )
+        c.execute("DELETE FROM profiles WHERE uid=? AND pid=?", (uid, pid))
+        return {}
     lic = authorize(c, uid, None, now, None)
     slots = lic["slots"]
     current = {
@@ -186,20 +295,45 @@ def profiles(c, uid, op, d, now):
 
 
 def device(c, token, now):
+    token_digest = digest(token)
     row = one(
         c,
         """SELECT d.* FROM devices d JOIN licenses l USING(uid)
       JOIN profiles p USING(uid,pid) WHERE d.digest=? AND d.expires>?
       AND (d.seen IS NOT NULL OR d.created>?) AND d.generation=l.generation AND d.profile_rev=p.rev""",
-        digest(token),
+        token_digest,
         now,
         now - 600,
     )
-    require(row, 401, "device")
+    if not row:
+        known = one(
+            c, "SELECT uid,expires,seen,created FROM devices WHERE digest=?", token_digest
+        )
+        if known and known["expires"] <= now:
+            raise Error(401, "device_expired")
+        if known:
+            account(c, known["uid"])
+            info = license_info(c, known["uid"], now)
+            require(
+                info["status"] == "active",
+                403,
+                {
+                    "none": "no_license",
+                    "expired": "license_expired",
+                    "revoked": "license_revoked",
+                }.get(info["status"], "license"),
+            )
+        raise Error(401, "device_revoked")
     authorize(c, row["uid"], row["pid"], now, None)
     c.execute("UPDATE devices SET seen=? WHERE did=?", (now, row["did"]))
     c.execute("UPDATE profiles SET seen=? WHERE pid=?", (now, row["pid"]))
     return row
+
+
+def pairing_code(d):
+    code = string(d, "user_code", 16).upper().replace("-", "")
+    require(re.fullmatch("[A-Z2-7]{10}", code), 422, "user_code")
+    return digest(code)
 
 
 def pairing(c, uid, op, d, now):
@@ -226,6 +360,9 @@ def pairing(c, uid, op, d, now):
         secret = digest(string(d, "device_code", 64))
         pair = one(c, "SELECT * FROM pairs WHERE secret=?", secret)
         require(pair, 410, "expired")
+        if d.get("cancel") is True:
+            c.execute("DELETE FROM pairs WHERE secret=?", (secret,))
+            return {"cancelled": True}
         if not pair["uid"]:
             require(pair["poll"] <= now, 429, "wait")
             c.execute("UPDATE pairs SET poll=? WHERE secret=?", (now + 5, secret))
@@ -251,14 +388,40 @@ def pairing(c, uid, op, d, now):
         c.execute("DELETE FROM pairs WHERE secret=?", (secret,))
         return {"token": token}
     account(c, uid)
-    code = digest(string(d, "user_code", 16).upper().replace("-", ""))
+    code = pairing_code(d)
     pair = one(c, "SELECT * FROM pairs WHERE code=? AND uid IS NULL", code)
     require(pair, 410, "expired")
     if op == "pair/inspect":
-        return {"name": pair["name"], "scopes": SCOPES}
+        lic = authorize(c, uid, None, now, None)
+        choices = [
+            dict(p)
+            for p in c.execute(
+                "SELECT pid,name FROM profiles WHERE uid=? AND active=1 ORDER BY assigned,pid",
+                (uid,),
+            )
+        ]
+        return dict(
+            name=pair["name"],
+            scopes=SCOPES if "stats" in lic["features"] else [],
+            profiles=choices,
+            free=max(0, lic["slots"] - len(choices)),
+            features=lic["features"],
+            expires=pair["expires"],
+        )
     require(op == "pair/decision" and type(d.get("approve")) is bool)
     if d["approve"]:
-        pid = string(d, "pid")
+        require(("new_profile" in d) != ("pid" in d), 422, "select_profile")
+        if "new_profile" in d:
+            # profiles() recounts assigned seats inside this same write transaction.
+            pid = profiles(
+                c,
+                uid,
+                "profiles",
+                {"name": d["new_profile"], "roblox": d.get("roblox")},
+                now,
+            )["pid"]
+        else:
+            pid = string(d, "pid")
         authorize(c, uid, pid, now, None)
         c.execute(
             "UPDATE pairs SET uid=?,pid=?,name=? WHERE code=?",
@@ -274,14 +437,18 @@ def key_batch(c, d, now):
     slots = number(d, "slots")
     grants = features(d)
     uses = number(d, "uses", 1, 10000, 1)
-    expires = now + number(d, "valid", 1, 36500, 30) * DAY
+    valid = number(d, "valid", 1, 36500, 30)
+    expires = now + valid * DAY
     comment = string(d, "comment", 200) if d.get("comment") else ""
+    marks = badge(d)
+    batch = ident()
     keys = []
     for _ in range(number(d, "count", 1, 100, 1)):
         raw = base64.b32encode(secrets.token_bytes(18)).decode()[:28]
         key = "KK-" + "-".join(raw[i : i + 4] for i in range(0, len(raw), 4))
         c.execute(
-            "INSERT INTO license_keys(id,digest,mask,days,slots,features,uses,expires,comment) VALUES(?,?,?,?,?,?,?,?,?)",
+            """INSERT INTO license_keys(id,digest,mask,days,slots,features,uses,expires,
+            comment,badge,batch) VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
             (
                 ident(),
                 digest(key),
@@ -292,10 +459,22 @@ def key_batch(c, d, now):
                 uses,
                 expires,
                 comment,
+                marks,
+                batch,
             ),
         )
         keys.append(key)
-    return {"keys": keys}
+    return {
+        "keys": keys,
+        "batch": batch,
+        "badge": marks,
+        "days": days,
+        "slots": slots,
+        "uses": uses,
+        "features": json.loads(grants),
+        "valid": valid,
+        "comment": comment,
+    }
 
 
 def trim(c, uid, slots):
@@ -306,7 +485,7 @@ def trim(c, uid, slots):
         suspend(c, uid, row[0])
 
 
-def issue(c, uid, source, d, now, comment=""):
+def issue(c, uid, source, d, now, comment="", replace=False):
     ends = now + d["days"] * DAY if d["days"] else None
     old = license_info(c, uid, now)
     if old["status"] == "none":
@@ -314,6 +493,25 @@ def issue(c, uid, source, d, now, comment=""):
             """INSERT INTO licenses(uid,license_id,status,issued,activated,ends,slots,features,source,comment)
           VALUES(?,?,'active',?,?,?,?,?,?,?)""",
             (uid, ident(), now, now, ends, d["slots"], d["features"], source, comment),
+        )
+    elif replace:
+        # An explicit administrator replacement is a new grant. Existing
+        # device sessions cannot silently inherit the replacement terms.
+        invalidate(c, uid)
+        trim(c, uid, d["slots"])
+        c.execute(
+            """UPDATE licenses SET status='active',issued=?,activated=?,ends=?,slots=?,
+          features=?,source=?,comment=?,rev=rev+1,generation=generation+1 WHERE uid=?""",
+            (
+                now,
+                now,
+                ends,
+                d["slots"],
+                d["features"],
+                source,
+                comment,
+                uid,
+            ),
         )
     else:
         require(source == "key" and old["status"] != "revoked", 409, "existing_license")
@@ -329,7 +527,7 @@ def issue(c, uid, source, d, now, comment=""):
                 ends = old["ends"] + d["days"] * DAY
         reduced = bool(set(old["features"]) - set(json.loads(d["features"])))
         if reduced:
-            revoke_all(c, uid)
+            invalidate(c, uid)
         trim(c, uid, d["slots"])
         c.execute(
             """UPDATE licenses SET ends=?,slots=?,features=?,source=?,comment=?,
@@ -382,6 +580,11 @@ def activate(c, uid, d, now):
     )
     issue(c, uid, "key", key, now, key["comment"])
     c.execute("INSERT INTO activations VALUES(?,?,?)", (key["id"], subject, now))
+    if key["badge"]:
+        c.execute(
+            "INSERT OR IGNORE INTO badges(uid,badge) VALUES(?,?)",
+            (uid, key["badge"]),
+        )
 
 
 def edit_license(c, uid, action, d, now):
@@ -401,7 +604,14 @@ def edit_license(c, uid, action, d, now):
             ),
             now,
             string(d, "comment", 200) if d.get("comment") else "",
+            replace=d.get("replace") is True,
         )
+        marks = badge(d)
+        if marks:
+            c.execute(
+                "INSERT OR IGNORE INTO badges(uid,badge) VALUES(?,?)",
+                (uid, marks),
+            )
         return
     require(old["status"] != "none", 404, "license")
     status = "revoked" if old["status"] == "revoked" else "active"
@@ -430,7 +640,7 @@ def edit_license(c, uid, action, d, now):
     else:
         require(False)
     if reset:
-        revoke_all(c, uid)
+        invalidate(c, uid)
     c.execute(
         """UPDATE licenses SET status=?,ends=?,slots=?,features=?,rev=rev+1,
       generation=generation+? WHERE uid=?""",
@@ -458,27 +668,142 @@ def audit_view(c, uid, now):
     )
 
 
+def lookup_user(c, d):
+    """Resolve an administrative recipient by immutable uid first.
+
+    `target` exists for the older Telegram/CLI proposals; the browser direct
+    grant uses the immutable uid returned by search, never a mutable label.
+    """
+    if "uid" in d:
+        uid = string(d, "uid", 64)
+        require(re.fullmatch("[A-Za-z0-9_-]{1,64}", uid), 422, "user")
+        user = one(c, "SELECT * FROM users WHERE uid=?", uid)
+        require(user, 404, "user")
+        return user
+    target = string(d, "target", 64)
+    user = one(
+        c, "SELECT * FROM users WHERE username=? COLLATE NOCASE", target
+    )
+    if not user and re.fullmatch("[1-9][0-9]{8}", target):
+        user = one(c, "SELECT * FROM users WHERE kkid=?", int(target))
+    if not user and re.fullmatch("[a-f0-9]{32}", target):
+        user = one(c, "SELECT * FROM users WHERE uid=?", target)
+    require(user, 404, "user")
+    return user
+
+
+def overview(c, now):
+    rows = c.execute(
+        """SELECT uid,username,kkid,state,role,created FROM users
+        WHERE state!='bootstrap' ORDER BY created DESC LIMIT 200"""
+    ).fetchall()
+    testers = []
+    expiring = 0
+    active_licenses = 0
+    for row in rows:
+        uid = row["uid"]
+        lic = license_info(c, uid, now)
+        marks = [
+            x[0] for x in c.execute("SELECT badge FROM badges WHERE uid=?", (uid,))
+        ]
+        if lic["status"] == "none" and "Beta Tester" not in marks:
+            continue
+        used, total = one(
+            c,
+            """SELECT coalesce(sum(active),0),count(*)
+            FROM profiles WHERE uid=?""",
+            uid,
+        )
+        devices = one(
+            c,
+            """SELECT count(*) FROM devices d JOIN licenses l USING(uid)
+            JOIN profiles p USING(uid,pid)
+            WHERE d.uid=? AND d.expires>?
+            AND (d.seen IS NOT NULL OR d.created>?)
+            AND d.generation=l.generation AND d.profile_rev=p.rev""",
+            uid,
+            now,
+            now - 600,
+        )[0]
+        last_seen = max(
+            filter(
+                None,
+                (
+                    one(
+                        c,
+                        "SELECT max(seen) FROM profiles WHERE uid=?",
+                        uid,
+                    )[0],
+                    one(
+                        c,
+                        "SELECT max(seen) FROM devices WHERE uid=?",
+                        uid,
+                    )[0],
+                ),
+            ),
+            default=None,
+        )
+        if lic["status"] == "active":
+            active_licenses += 1
+            if lic["ends"] is not None and lic["ends"] <= now + 7 * DAY:
+                expiring += 1
+        testers.append(
+            dict(
+                uid=uid,
+                username=row["username"],
+                kkid=row["kkid"],
+                state=row["state"],
+                role=row["role"],
+                badges=marks,
+                license=lic,
+                used=used,
+                profiles=total,
+                devices=devices,
+                last_seen=last_seen,
+            )
+        )
+    return {
+        "now": now,
+        "counts": {
+            "testers": len(testers),
+            "active_licenses": active_licenses,
+            "expiring_7d": expiring,
+            "profiles": sum(x["used"] for x in testers),
+            "devices": sum(x["devices"] for x in testers),
+            "keys": one(c, "SELECT count(*) FROM license_keys")[0],
+        },
+        "testers": testers,
+    }
+
+
 def admin(c, actor, d, now):
     role = actor["role"]
     action = string(d, "action")
     require(
-        role == "owner"
+        action == "overview" and role in ("owner", "admin")
+        or role == "owner"
         or one(c, "SELECT 1 FROM permissions WHERE role=? AND action=?", role, action),
         403,
         "permission",
     )
     if action == "search":
+        target = string(d, "target", 64)
         users = []
         for row in c.execute(
-            "SELECT uid,username,kkid,state,role FROM users WHERE instr(lower(username),lower(?))>0 LIMIT 20",
-            (string(d, "target"),),
+            """SELECT uid,username,kkid,state,role FROM users
+            WHERE instr(lower(username),lower(?))>0
+            OR CAST(kkid AS TEXT)=? OR uid=? LIMIT 20""",
+            (target, target, target),
         ):
             data = dict(row)
             uid = data.pop("uid")
             if role != "moderator":
                 data.update(snapshot(c, uid, now))
+                data["uid"] = uid
             users.append(data)
         return {"users": users}
+    if action == "overview":
+        return overview(c, now)
     if action == "health":
         return {
             "queue": one(c, "SELECT count(*) FROM jobs")[0],
@@ -496,17 +821,34 @@ def admin(c, actor, d, now):
             ]
         }
     if action == "list_keys":
+        accounts = {
+            digest(x["uid"]): dict(uid=x["uid"], username=x["username"], kkid=x["kkid"])
+            for x in c.execute("SELECT uid,username,kkid FROM users")
+        }
         keys = []
         for row in c.execute(
-            "SELECT id,mask,expires,revoked,uses,days,slots,features,comment FROM license_keys ORDER BY rowid DESC LIMIT 100"
+            """SELECT id,mask,expires,revoked,uses,days,slots,features,comment,
+            badge,batch FROM license_keys ORDER BY rowid DESC LIMIT 100"""
         ):
             details = [
-                dict(x)
+                dict(x, account=accounts.get(x["subject"]))
                 for x in c.execute(
                     "SELECT subject,at FROM activations WHERE id=?", (row["id"],)
                 )
             ]
-            keys.append(dict(row, activated=len(details), history=details))
+            data = dict(row, activated=len(details), history=details)
+            data["status"] = (
+                "revoked"
+                if data["revoked"]
+                else "expired"
+                if data["expires"] <= now
+                else "used"
+                if data["activated"] >= data["uses"]
+                else "partly_used"
+                if data["activated"]
+                else "unused"
+            )
+            keys.append(data)
         return {"keys": keys}
     require(d.get("confirm") is True, 403, "confirm")
     reason = string(d, "reason", 32)
@@ -562,12 +904,7 @@ def admin(c, actor, d, now):
         )
         after = dict(one(c, "SELECT * FROM trial_policy"))
     else:
-        user = one(
-            c,
-            "SELECT * FROM users WHERE username=? COLLATE NOCASE",
-            string(d, "target"),
-        )
-        require(user, 404, "user")
+        user = lookup_user(c, d)
         uid = user["uid"]
         require(
             uid != actor["uid"]
@@ -644,11 +981,12 @@ def dispatch(c, uid, op, d, now):
         user = account(c, uid)
         info = snapshot(c, uid, now)
         return dict(
-            **{k: user[k] for k in ("username", "display", "kkid", "avatar", "state")},
+            **{k: user[k] for k in ("username", "display", "kkid", "avatar", "state", "role")},
             license=info["license"],
             badges=info["badges"],
             used=sum(p["active"] for p in info["profiles"]),
             profile=next(p["name"] for p in info["profiles"] if p["pid"] == row["pid"]),
+            profile_id=row["pid"],
             device=row["name"],
             seen=now,
             expires=row["expires"],
@@ -658,7 +996,7 @@ def dispatch(c, uid, op, d, now):
         return snapshot(c, uid, now)
     if op == "admin":
         return admin(c, user, d, now)
-    if op in ("profiles", "assign"):
+    if op in ("profiles", "assign", "profiles/edit", "profiles/delete"):
         return profiles(c, uid, op, d, now)
     if op == "revoke":
         revoke(c, uid, string(d, "did"))

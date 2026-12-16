@@ -1,11 +1,11 @@
 // Separate disabled Worker for the Phase A staging origin. Never forward a client edge credential.
 const pages = new Set(
-  "/ /login /register /verify /recover /account /license /activate /profiles /devices /pair /security /stats /settings /admin /terms /privacy /style.css /app.js /kk/stats/registry /kk/stats/preferences /kk/v1/csrf".split(
+  "/ /health /login /register /verify /recover /account /license /activate /profiles /devices /pair /security /stats /settings /admin /terms /privacy /style.css /app.js /kk/stats/registry /kk/stats/preferences /kk/v1/csrf".split(
     " ",
   ),
 );
 const actions = new Set(
-  "login logout logout-all me sessions/revoke password deletion settings register/start register/finish recover/start recover/finish telegram/login/start telegram/login/finish telegram/link/start telegram/link/finish telegram/unlink profiles assign revoke activate trial pair pair/poll pair/inspect pair/decision device device/logout stats stats/configure admin admin/preview pilot/import".split(
+  "login logout logout-all me sessions/revoke password deletion settings register/start register/finish recover/start recover/finish telegram/login/start telegram/login/finish telegram/link/start telegram/link/finish telegram/unlink profiles profiles/edit profiles/delete assign revoke activate trial pair pair/poll pair/inspect pair/decision device device/logout stats stats/configure admin admin/preview pilot/import".split(
     " ",
   ),
 );
@@ -59,10 +59,42 @@ export default {
       return reject("invalid_backend_origin", 503);
     if (request.headers.has("content-encoding"))
       return new Response(null, { status: 415 });
+    let body;
     if (request.method === "POST") {
-      const size = Number(request.headers.get("content-length"));
-      if (!size || size > (path === "/kk/stats" ? 524288 : 16384))
+      const limit = path === "/kk/stats" ? 524288 : 16384;
+      const declaredHeader = request.headers.get("content-length");
+      const declared = declaredHeader === null ? null : Number(declaredHeader);
+      if (
+        declared !== null &&
+        (!Number.isInteger(declared) || declared <= 0 || declared > limit)
+      )
         return new Response(null, { status: 413 });
+      if (!request.body) return new Response(null, { status: 413 });
+      const reader = request.body.getReader();
+      const chunks = [];
+      let size = 0;
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          size += value.byteLength;
+          if (size > limit) {
+            await reader.cancel().catch(() => {});
+            return new Response(null, { status: 413 });
+          }
+          chunks.push(value);
+        }
+      } catch {
+        return reject("request_body_failed", 400);
+      }
+      if (size === 0 || (declared !== null && declared !== size))
+        return new Response(null, { status: 413 });
+      body = new Uint8Array(size);
+      let offset = 0;
+      for (const chunk of chunks) {
+        body.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
     }
     const headers = new Headers({
       "X-KK-Edge": env.KK_EDGE_SECRET,
@@ -79,7 +111,7 @@ export default {
       r = await fetch(new URL(path, origin), {
       method: request.method,
       headers,
-      body: request.body,
+      ...(body ? { body } : {}),
       redirect: "manual",
       cache: "no-store",
       });

@@ -28,6 +28,10 @@ def application(db, transport, background=True, readiness=None):
         headers = {"Cache-Control": "no-store"}
         try:
             if req.path == "/health":
+                allow(
+                    ("health", req.headers.get("X-KK-IP") or req.remote),
+                    120,
+                )
                 await asyncio.to_thread(db.health)
                 require(readiness is None or readiness(), 503, "polling_unavailable")
                 require(not background or (worker_task is not None and not worker_task.done()), 503, "worker_unavailable")
