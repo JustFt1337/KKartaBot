@@ -5,6 +5,7 @@ import re
 import secrets
 import sqlite3
 import threading
+from urllib.parse import urlsplit
 from contextlib import closing
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -109,9 +110,35 @@ def clean(c, now):
     )
 
 
+def validate_public_origin(origin):
+    try:
+        url = urlsplit(origin)
+        valid = (
+            url.scheme == "https"
+            and bool(url.hostname)
+            and not url.username
+            and not url.password
+            and not url.path
+            and not url.query
+            and not url.fragment
+            and origin == "https://" + url.netloc
+            and url.netloc == url.netloc.lower()
+            and re.fullmatch(r"[a-z0-9.-]+(?::[0-9]+)?", url.netloc)
+            and (url.port is None or 0 < url.port <= 65535)
+        )
+    except (ValueError, TypeError, AttributeError):
+        valid = False
+    require(valid, 422, "invalid_public_origin")
+    return origin
+
+
 class Accounts:
-    def __init__(self, db, mail, origin="https://kk.michaelswarm.site", mfa=None):
-        self.db, self.mail, self.origin, self.mfa = db, mail, origin, mfa or {}
+    def __init__(self, db, mail, origin="https://kk.michaelswarm.site", mfa=None,
+                 bot_username="KKarta_app"):
+        self.db, self.mail, self.mfa = db, mail, mfa or {}
+        self.origin = validate_public_origin(origin)
+        require(re.fullmatch(r"[A-Za-z0-9_]{5,32}", bot_username), 422, "invalid_bot_username")
+        self.bot_username = bot_username
         self.ph = PasswordHasher(
             time_cost=2, memory_cost=19456, parallelism=1, type=Type.ID
         )
@@ -355,7 +382,7 @@ class Accounts:
                 (rid, kind, hashed(key), uid, browser, code, now + 300),
             )
             return dict(
-                url="https://t.me/KKarta_app?start=" + rid, code=code, secret=key
+                url="https://t.me/" + self.bot_username + "?start=" + rid, code=code, secret=key
             )
         r = get(
             c,
