@@ -81,6 +81,14 @@ class Store:
         self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         with closing(self.connect()) as c:
             require(c.execute("pragma user_version").fetchone()[0] in (0, 1))
+            if grants:
+                require(
+                    not c.execute(
+                        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='job_origin'"
+                    ).fetchone(),
+                    403,
+                    "account_database",
+                )
             c.execute("pragma journal_mode=WAL")
             c.executescript(Path(__file__).with_name("001.sql").read_text())
         with self.tx() as c:
@@ -255,7 +263,7 @@ class Store:
                     "DELETE FROM jobs WHERE profile=? AND scene NOT IN ('bag_full','planter_ready') AND state!='sending'",
                     (pid,),
                 )
-            queued = (alert or p["auto"]) and not quiet(p, now)
+            queued = (alert or p["auto"]) and self.can_deliver(g) and not quiet(p, now)
             if queued:
                 require(
                     c.execute("SELECT count(*) FROM jobs").fetchone()[0] < self.limit
@@ -279,6 +287,7 @@ class Store:
                     "INSERT INTO jobs(profile,scene,end,rev,state,due,expires) VALUES(?,?,?,?,'queued',?,?)",
                     (pid, scene, end, rev, now, now + (300 if alert else 1800)),
                 )
+                self.bind_job(c, g)
             status = "queued" if queued else "suppressed"
             if not alert:
                 c.execute(
@@ -292,8 +301,17 @@ class Store:
             c.execute("UPDATE pilot SET last_seen=? WHERE profile=?", (now, pid))
             return status
 
+    def can_deliver(self, g):
+        return True
+
+    def bind_job(self, c, g):
+        """S1 grants are static. Account mode pins each job to its own device."""
+
+    def job_grant(self, c, j):
+        return self.grants.get(j["profile"])
+
     def check_job(self, c, j):
-        g = self.grants.get(j["profile"])
+        g = self.job_grant(c, j)
         require(g is not None, 403)
         r, p = self.auth(c, g)
         require(p["upload"] and j["rev"] == r["rev"] and not quiet(p, self.now()), 403)

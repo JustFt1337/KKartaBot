@@ -1,0 +1,694 @@
+"""KK identities. No transport may supply a uid or an administrative role."""
+
+import json
+import re
+import secrets
+import sqlite3
+import threading
+from contextlib import closing
+from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+import pyotp
+from argon2 import PasswordHasher, Type
+from argon2.exceptions import VerifyMismatchError
+
+from .protocol import Error, require
+from .storage import digest
+
+
+def migrate(db):
+    with db.tx() as c:
+        c.execute(
+            "CREATE TABLE IF NOT EXISTS schema_versions(v INTEGER PRIMARY KEY, checksum TEXT, applied INTEGER)"
+        )
+        for v in (2, 3, 4):
+            body = Path(__file__).with_name(f"{v:03}.sql").read_text()
+            checksum = digest(body.encode())
+            row = c.execute(
+                "SELECT checksum FROM schema_versions WHERE v=?", (v,)
+            ).fetchone()
+            if row:
+                require(row[0] == checksum, 503, "schema_checksum")
+                continue
+            sql = ""
+            for char in body:
+                sql += char
+                if char == ";" and sqlite3.complete_statement(sql):
+                    c.execute(sql)
+                    sql = ""
+            require(not sql.strip(), 503, "migration")
+            c.execute(
+                "INSERT INTO schema_versions VALUES(?,?,?)", (v, checksum, db.now())
+            )
+        require(
+            not c.execute("PRAGMA foreign_key_check").fetchone(), 503, "foreign_key"
+        )
+
+
+def secret():
+    return secrets.token_urlsafe(32)
+
+
+def hashed(value):
+    return digest(value.encode())
+
+
+def get(c, q, *args):
+    return c.execute(q, args).fetchone()
+
+
+def identity(c, kind, value):
+    r = get(c, "SELECT uid FROM identities WHERE kind=? AND value=?", kind, value)
+    return r and r[0]
+
+
+def new_user(c, now, state):
+    uid = secrets.token_hex(16)
+    c.execute(
+        "INSERT INTO users(uid,kkid,state,created) VALUES(?,?,?,?)",
+        (uid, 100000000 + secrets.randbelow(900000000), state, now),
+    )
+    return uid
+
+
+def session(c, browser, now):
+    return get(
+        c,
+        "SELECT * FROM web_sessions WHERE token=? AND expires>? AND seen>?",
+        browser,
+        now,
+        now - 43200,
+    )
+
+
+def issue(c, uid, browser, now, remember=False):
+    key = secret()
+    c.execute("DELETE FROM web_sessions WHERE token=?", (browser,))
+    c.execute(
+        "INSERT INTO web_sessions VALUES(?,?,?,?,?,?)",
+        (
+            secrets.token_hex(16),
+            uid,
+            hashed(key),
+            now,
+            now,
+            now + (604800 if remember else 43200),
+        ),
+    )
+    return {"_cookie": key}
+
+
+def clean(c, now):
+    c.execute("DELETE FROM web_sessions WHERE seen<=?", (now - 43200,))
+    for table in ("challenges", "admin_requests", "web_sessions"):
+        c.execute(f"DELETE FROM {table} WHERE expires<=?", (now,))
+    c.execute("DELETE FROM processed_updates WHERE created<?", (now - 172800,))
+    c.execute(
+        "DELETE FROM users WHERE state='bootstrap' AND created<=?", (now - 86400,)
+    )
+
+
+class Accounts:
+    def __init__(self, db, mail, origin="https://kk.michaelswarm.site", mfa=None):
+        self.db, self.mail, self.origin, self.mfa = db, mail, origin, mfa or {}
+        self.ph = PasswordHasher(
+            time_cost=2, memory_cost=19456, parallelism=1, type=Type.ID
+        )
+        self.dummy = self.ph.hash(secret())
+        self.slot = threading.BoundedSemaphore(1)
+
+    def bootstrap_owner(self, uid):
+        with self.db.tx() as c:
+            if get(c, "SELECT 1 FROM initialization WHERE name='owner'"):
+                return
+            require(
+                uid in self.mfa
+                and c.execute(
+                    "UPDATE users SET role='owner' WHERE uid=? AND state='active' AND role='user'",
+                    (uid,),
+                ).rowcount,
+                403,
+                "owner",
+            )
+            c.execute("INSERT INTO initialization VALUES('owner',?)", (self.db.now(),))
+            c.execute("DELETE FROM web_sessions WHERE uid=?", (uid,))
+
+    def passwords(self, browser, op, d):
+        """Argon2 outside the write lock. Re-check the credential version at commit."""
+        now = self.db.now()
+        uid = old = new = None
+        with closing(self.db.connect()) as c:
+            if op == "login":
+                name = d["login"].strip().lower()
+                r = get(c, "SELECT uid FROM users WHERE username=?", name)
+                uid = r[0] if r else identity(c, "email", name)
+            else:
+                s = session(c, browser, now)
+                uid = s and s["uid"]
+            r = get(c, "SELECT phc FROM credentials WHERE uid=?", uid)
+            old = r and r[0]
+        password = d["password"]
+        require(type(password) == str and len(password) <= 128)
+        with self.slot:
+            if op not in ("register/finish", "recover/finish"):
+                try:
+                    self.ph.verify(old or self.dummy, password)
+                except VerifyMismatchError:
+                    raise Error(401, "invalid_credentials") from None
+                require(old, 401, "invalid_credentials")
+            if op in ("register/finish", "recover/finish", "password"):
+                value = d["new_password"] if op == "password" else password
+                require(
+                    type(value) == str
+                    and 15 <= len(value) <= 128
+                    and len(set(value)) >= 6
+                    and value.lower()
+                    not in ("123456789012345", "password123456789", "qwertyuiopasdfgh"),
+                    422,
+                    "weak_password",
+                )
+                new = self.ph.hash(value)
+        return uid, old, new
+
+    def request(self, cookie, op, d):
+        browser = hashed(cookie)
+        proof = None
+        if op in (
+            "login",
+            "password",
+            "register/finish",
+            "recover/finish",
+            "telegram/link/start",
+            "telegram/unlink",
+            "logout-all",
+            "deletion",
+            "admin",
+            "pilot/import",
+        ):
+            proof = self.passwords(browser, op, d)
+        elif op == "pair/decision" and "pair_ticket" not in d:
+            proof = self.passwords(browser, op, d)
+        with self.db.tx() as c:
+            now = self.db.now()
+            clean(c, now)
+            s = session(c, browser, now)
+            uid = s and s["uid"]
+            if proof and proof[1]:
+                r = get(c, "SELECT phc FROM credentials WHERE uid=?", proof[0])
+                require(
+                    r and r[0] == proof[1] and (op == "login" or uid == proof[0]),
+                    401,
+                    "unauthorized",
+                )
+            if op == "login":
+                uid = proof[0]
+                require(
+                    get(c, "SELECT 1 FROM users WHERE uid=? AND state='active'", uid),
+                    403,
+                    "blocked",
+                )
+                result = issue(c, uid, browser, now, d.get("remember") is True)
+                # Reuse this password check only for the chosen pending device.
+                # This never approves a device or replaces an explicit decision.
+                if "user_code" in d:
+                    from .rights import pairing_code
+
+                    code = pairing_code(d)
+                    if get(
+                        c,
+                        "SELECT 1 FROM pairs WHERE code=? AND uid IS NULL AND expires>?",
+                        code,
+                        now,
+                    ):
+                        ticket = secret()
+                        c.execute(
+                            "INSERT INTO challenges(id,purpose,secret,uid,browser,code,expires) VALUES(?,?,?,?,?,?,?)",
+                            (
+                                secret(),
+                                "pair",
+                                hashed(ticket),
+                                uid,
+                                hashed(result["_cookie"]),
+                                code,
+                                now + 300,
+                            ),
+                        )
+                        result["pair_ticket"] = ticket
+                return result
+            if s:
+                require(
+                    get(c, "SELECT 1 FROM users WHERE uid=? AND state!='blocked'", uid),
+                    403,
+                    "blocked",
+                )
+                c.execute("UPDATE web_sessions SET seen=? WHERE sid=?", (now, s["sid"]))
+            if op in (
+                "register/start",
+                "recover/start",
+                "register/finish",
+                "recover/finish",
+            ):
+                return self.email(c, uid, browser, op, d, now, proof)
+            if op in (
+                "telegram/login/start",
+                "telegram/login/finish",
+                "telegram/link/start",
+                "telegram/link/finish",
+            ):
+                return self.telegram(c, uid, browser, op, d, now)
+            if op in ("pair", "pair/poll", "device", "device/logout"):
+                from .rights import dispatch
+
+                return dispatch(c, None, op, d, now)
+            require(uid, 401, "unauthorized")
+            if op == "pair/decision" and "pair_ticket" in d:
+                from .rights import pairing_code
+
+                require(
+                    c.execute(
+                        "DELETE FROM challenges WHERE purpose='pair' AND secret=? AND uid=? AND browser=? AND code=? AND expires>?",
+                        (hashed(d["pair_ticket"]), uid, browser, pairing_code(d), now),
+                    ).rowcount
+                    == 1,
+                    403,
+                    "confirm_password",
+                )
+            return self.member(c, uid, op, d, now, s, proof)
+
+    def email(self, c, uid, browser, op, d, now, proof):
+        purpose, stage = op.split("/")
+        if stage == "start":
+            email = d["email"].strip().lower()
+            require(
+                len(email) <= 254
+                and re.fullmatch(r"[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,63}", email),
+                422,
+                "email",
+            )
+            name = None
+            owner = identity(c, "email", email)
+            if purpose == "register":
+                require(
+                    not uid
+                    or get(
+                        c, "SELECT 1 FROM users WHERE uid=? AND state='bootstrap'", uid
+                    ),
+                    409,
+                    "already_registered",
+                )
+                name = d["username"].strip()
+                require(
+                    d.get("consent") is True
+                    and re.fullmatch("[a-zA-Z0-9_]{3,30}", name),
+                    422,
+                    "username",
+                )
+                require(
+                    not get(c, "SELECT 1 FROM users WHERE username=?", name),
+                    409,
+                    "username_taken",
+                )
+                if owner:
+                    self.mail(email, self.origin + "/login")
+                    return {}
+            else:
+                if not owner:
+                    return {}
+                uid = owner
+            token = secret()
+            c.execute(
+                "DELETE FROM challenges WHERE address=? AND purpose=?", (email, purpose)
+            )
+            c.execute(
+                "INSERT INTO challenges(id,purpose,secret,uid,browser,address,username,expires) VALUES(?,?,?,?,?,?,?,?)",
+                (
+                    secret(),
+                    purpose,
+                    hashed(token),
+                    uid,
+                    browser if purpose == "register" and uid else None,
+                    email,
+                    name,
+                    now + 900,
+                ),
+            )
+            self.mail(
+                email,
+                self.origin
+                + ("/verify#" if purpose == "register" else "/recover#")
+                + token,
+            )
+            return {}
+        r = get(
+            c,
+            "SELECT * FROM challenges WHERE secret=? AND purpose=? AND expires>?",
+            hashed(d["token"]),
+            purpose,
+            now,
+        )
+        require(r, 400, "expired")
+        owner = r["uid"]
+        if purpose == "register":
+            require(
+                (not owner and not uid)
+                or (owner and uid == owner and browser == r["browser"]),
+                403,
+                "original_browser",
+            )
+            owner = owner or new_user(c, now, "bootstrap")
+            require(
+                c.execute(
+                    "UPDATE users SET username=?,display=?,state='active' WHERE uid=? AND state='bootstrap'",
+                    (r["username"], r["username"], owner),
+                ).rowcount,
+                409,
+                "conflict",
+            )
+            c.execute(
+                "INSERT INTO identities VALUES(?,'email',?,?)",
+                (owner, r["address"], now),
+            )
+            c.execute("INSERT INTO credentials VALUES(?,?)", (owner, proof[2]))
+            c.execute("DELETE FROM challenges WHERE id=? OR uid=?", (r["id"], owner))
+            return issue(c, owner, browser, now)
+        require(owner == identity(c, "email", r["address"]), 403, "denied")
+        self.reset(c, owner, True)
+        c.execute("UPDATE credentials SET phc=? WHERE uid=?", (proof[2], owner))
+        return {"_cookie": secret()}
+
+    def telegram(self, c, uid, browser, op, d, now):
+        _, kind, stage = op.split("/")
+        if kind == "link":
+            require(
+                uid
+                and get(c, "SELECT 1 FROM users WHERE uid=? AND state='active'", uid),
+                401,
+                "unauthorized",
+            )
+        if stage == "start":
+            rid = secrets.token_urlsafe(16)
+            code = f"{secrets.randbelow(1000000):06}"
+            key = secret()
+            c.execute(
+                "INSERT INTO challenges(id,purpose,secret,uid,browser,code,expires) VALUES(?,?,?,?,?,?,?)",
+                (rid, kind, hashed(key), uid, browser, code, now + 300),
+            )
+            return dict(
+                url="https://t.me/KKarta_app?start=" + rid, code=code, secret=key
+            )
+        r = get(
+            c,
+            "SELECT * FROM challenges WHERE secret=? AND browser=? AND purpose=? AND expires>?",
+            hashed(d["secret"]),
+            browser,
+            kind,
+            now,
+        )
+        require(r, 400, "expired")
+        tg = r["telegram"]
+        if not tg:
+            return {"pending": True}
+        if d.get("confirm") is not True:
+            return {"telegram": tg}
+        require(r["uid"] == uid or kind == "login", 403, "denied")
+        if kind == "link":
+            c.execute("INSERT INTO identities VALUES(?,'telegram',?,?)", (uid, tg, now))
+        else:
+            uid = identity(c, "telegram", tg)
+            require(
+                uid
+                and uid == r["uid"]
+                and get(c, "SELECT 1 FROM users WHERE uid=? AND state!='blocked'", uid),
+                403,
+                "denied",
+            )
+        c.execute("DELETE FROM challenges WHERE id=?", (r["id"],))
+        return issue(c, uid, browser, now)
+
+    def bot(self, tg, op, d):
+        require(tg.isdigit() and int(tg) > 0)
+        with self.db.tx() as c:
+            now = self.db.now()
+            clean(c, now)
+            update = d.pop("_update_id", None)
+            if update is not None:
+                require(
+                    c.execute(
+                        "INSERT OR IGNORE INTO processed_updates VALUES(?,?)",
+                        (update, now),
+                    ).rowcount,
+                    409,
+                    "duplicate",
+                )
+            uid = identity(c, "telegram", tg)
+            if op == "create":
+                require(d.get("consent") is True)
+                if not uid:
+                    uid = new_user(c, now, "bootstrap")
+                    c.execute(
+                        "INSERT INTO identities VALUES(?,'telegram',?,?)",
+                        (uid, tg, now),
+                    )
+                op = "me"
+            if op in ("inspect", "confirm"):
+                r = get(
+                    c,
+                    "SELECT * FROM challenges WHERE id=? AND purpose IN ('login','link') AND telegram IS NULL AND expires>?",
+                    d["request_id"],
+                    now,
+                )
+                require(r, 400, "expired")
+                require(bool(uid) == (r["purpose"] == "login"), 409, "identity")
+                if op == "confirm":
+                    require(d["code"] == r["code"], 403, "code")
+                    c.execute(
+                        "UPDATE challenges SET telegram=?,uid=? WHERE id=?",
+                        (tg, uid or r["uid"], r["id"]),
+                    )
+                return dict(code=r["code"], purpose=r["purpose"])
+            require(uid, 401, "unauthorized")
+            if op == "cancel":
+                require(
+                    c.execute(
+                        "DELETE FROM users WHERE uid=? AND state='bootstrap'", (uid,)
+                    ).rowcount,
+                    403,
+                    "denied",
+                )
+                return {}
+            require(
+                op
+                in (
+                    "me",
+                    "admin",
+                    "language",
+                    "trial",
+                    "revoke",
+                    "stats",
+                    "stats/configure",
+                    "profiles",
+                    "assign",
+                ),
+                403,
+                "denied",
+            )
+            return self.member(c, uid, op, d, now, None, None)
+
+    def reset(self, c, uid, unlink=False):
+        from . import account_stats, rights
+
+        if unlink:
+            account_stats.unlink(c, uid)
+            c.execute("DELETE FROM identities WHERE uid=? AND kind='telegram'", (uid,))
+        rights.revoke_all(c, uid)
+        for table in ("web_sessions", "challenges", "admin_requests"):
+            c.execute(f"DELETE FROM {table} WHERE uid=?", (uid,))
+
+    def member(self, c, uid, op, d, now, s, proof):
+        from . import account_stats, rights
+
+        u = dict(get(c, "SELECT * FROM users WHERE uid=?", uid))
+        require(u["state"] != "blocked", 403, "blocked")
+        if op == "logout":
+            c.execute("DELETE FROM web_sessions WHERE sid=?", (s["sid"],))
+            return {"_cookie": secret()}
+        if op == "me":
+            del u["uid"]
+            u.update(email=None, telegram=None, sessions=[])
+            u.update(
+                dict(c.execute("SELECT kind,value FROM identities WHERE uid=?", (uid,)))
+            )
+            if s:
+                u["sessions"] = [
+                    dict(r, current=r["sid"] == s["sid"])
+                    for r in c.execute(
+                        "SELECT sid,created,seen FROM web_sessions WHERE uid=? AND seen>? ORDER BY seen DESC",
+                        (uid, now - 43200),
+                    )
+                ]
+            if u["state"] == "active":
+                u.update(rights.dispatch(c, uid, op, {}, now))
+            return u
+        require(u["state"] == "active", 403, "verify_email")
+        if op == "sessions/revoke":
+            require(
+                c.execute(
+                    "DELETE FROM web_sessions WHERE sid=? AND uid=?", (d["sid"], uid)
+                ).rowcount,
+                404,
+                "missing",
+            )
+            return {}
+        if op in ("password", "logout-all", "deletion", "telegram/unlink"):
+            self.reset(c, uid, op == "telegram/unlink")
+            if op == "password":
+                c.execute("UPDATE credentials SET phc=? WHERE uid=?", (proof[2], uid))
+            if op == "deletion":
+                require(d.get("confirm") is True and u["role"] == "user", 403, "denied")
+                account_stats.erase(c, uid)
+                c.execute("DELETE FROM users WHERE uid=?", (uid,))
+            return {"_cookie": secret()}
+        if op in ("settings", "language"):
+            require(d["lang"] in ("ru", "en"))
+            if op == "language":
+                c.execute("UPDATE users SET lang=? WHERE uid=?", (d["lang"], uid))
+                return {}
+            try:
+                ZoneInfo(d["tz"])
+            except (ZoneInfoNotFoundError, ValueError):
+                raise Error(422, "timezone") from None
+            require(
+                all(
+                    type(d.get(k, "")) == str and len(d.get(k, "")) <= n
+                    for k, n in (
+                        ("display", 48),
+                        ("bio", 300),
+                        ("avatar", 64),
+                        ("tz", 64),
+                    )
+                )
+            )
+            c.execute(
+                "UPDATE users SET display=?,avatar=?,lang=?,tz=?,bio=?,public=? WHERE uid=?",
+                (
+                    d["display"].strip() or u["username"],
+                    d.get("avatar", ""),
+                    d["lang"],
+                    d["tz"],
+                    d.get("bio", ""),
+                    d.get("public") is True,
+                    uid,
+                ),
+            )
+            return {}
+        if op == "stats":
+            return account_stats.snapshot(c, uid, d["pid"], now)
+        if op == "stats/configure":
+            return (
+                account_stats.configure(
+                    c,
+                    uid,
+                    d["pid"],
+                    now,
+                    d["upload"],
+                    d["auto"],
+                    **{
+                        k: d[k]
+                        for k in ("rev", "alerts", "quiet", "visible", "lang", "tz")
+                        if k in d
+                    },
+                )
+                or {}
+            )
+        if op == "pilot/import":
+            require(u["role"] == "owner" and d.get("confirm") is True, 403, "denied")
+            self.factor(c, uid, d, now)
+            account_stats.import_pilot(c, uid, d["pid"], now, d["source_pid"])
+            c.execute(
+                "INSERT INTO audit VALUES(?,?,?,?,?,?,?,?)",
+                (
+                    secrets.token_hex(16),
+                    uid,
+                    uid,
+                    "pilot_import",
+                    "migration",
+                    now,
+                    json.dumps({"profile": d["pid"]}),
+                    hashed(d["source_pid"]),
+                ),
+            )
+            return {}
+        if op in ("admin", "admin/preview"):
+            require(u["role"] != "user", 403, "denied")
+            if not s:
+                rid = secret()
+                c.execute(
+                    "INSERT INTO admin_requests VALUES(?,?,?,?)",
+                    (rid, uid, json.dumps(d), now + 300),
+                )
+                return {"url": self.origin + "/admin#" + rid}
+            if op == "admin/preview" or "id_from_bot" in d:
+                rid = d["id"] if op == "admin/preview" else d["id_from_bot"]
+                r = get(
+                    c,
+                    "SELECT command FROM admin_requests WHERE id=? AND uid=? AND expires>?",
+                    rid,
+                    uid,
+                    now,
+                )
+                require(r, 404, "expired")
+                command = json.loads(r[0])
+                if op == "admin/preview":
+                    return {"command": command}
+                c.execute("DELETE FROM admin_requests WHERE id=?", (rid,))
+            else:
+                command = {k: v for k, v in d.items() if k not in ("password", "otp")}
+            require(d.get("confirm") is True, 403, "confirm")
+            self.factor(c, uid, d, now)
+            command["confirm"] = True
+            result = rights.dispatch(c, uid, "admin", command, now)
+            if command["action"] == "health":
+                result["mail"] = type(self.mail).__name__
+                result["mail_failures"] = getattr(self.mail, "failed", 0)
+                result["telegram_links"] = get(
+                    c, "SELECT count(*) FROM identities WHERE kind='telegram'"
+                )[0]
+                result["active_devices"] = get(
+                    c, "SELECT count(*) FROM devices WHERE expires>?", now
+                )[0]
+            return result
+        require(
+            op
+            in (
+                "profiles",
+                "assign",
+                "revoke",
+                "activate",
+                "trial",
+                "pair/inspect",
+                "pair/decision",
+            ),
+            404,
+            "missing",
+        )
+        return rights.dispatch(c, uid, op, d, now)
+
+    def factor(self, c, uid, d, now):
+        seed = self.mfa.get(uid)
+        require(
+            seed
+            and type(d.get("otp")) == str
+            and pyotp.TOTP(seed).verify(d["otp"], for_time=now),
+            403,
+            "mfa",
+        )
+        step = now // 30
+        require(
+            c.execute(
+                "INSERT INTO mfa_used VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET step=excluded.step WHERE step<excluded.step",
+                (uid, step),
+            ).rowcount,
+            403,
+            "otp_used",
+        )

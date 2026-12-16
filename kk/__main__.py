@@ -7,8 +7,8 @@ from aiogram import Bot
 from aiohttp import web
 
 from .api import application
-from .bot import dispatcher
 from .bootstrap import pilot_config
+from .bot import dispatcher
 from .pipeline import Local, Telegram
 from .protocol import require
 from .storage import Grant, Store, digest
@@ -17,7 +17,11 @@ from .storage import Grant, Store, digest
 def configured_token(env):
     dedicated = env.get("KK_BOT_TOKEN")
     platform = env.get("BOT_TOKEN")
-    require(not (dedicated and platform) or dedicated == platform, 422, "conflicting_bot_tokens")
+    require(
+        not (dedicated and platform) or dedicated == platform,
+        422,
+        "conflicting_bot_tokens",
+    )
     return dedicated or platform
 
 
@@ -34,8 +38,7 @@ def main():
     env = os.environ
     mode = runtime_mode(env)
     token = configured_token(env)
-    chat = int(env["KK_TEST_CHAT"])
-    require(chat > 0)
+    phase = env.get("KK_ACCOUNTS") == "1"
     require(
         not token
         or env.get("KK_BOT_USERNAME", "").lower().lstrip("@").startswith("kkarta"),
@@ -47,11 +50,41 @@ def main():
     # Lock for the full lifetime of the only process permitted to recover jobs.
     lock = open(str(path) + ".lock", "a")
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    pilot = pilot_config(env, path, mode, create=True)
-    g = Grant(pilot["subject"], pilot["profile"], chat, digest(pilot["secret"].encode()),
-              pilot["until"], channel=pilot["username"] if token else "local")
-    require(g.owner and g.profile and g.owner != str(chat))
-    db = Store(path, [g])
+    if phase:
+        import json
+
+        from .account_bot import dispatcher as account_dispatcher
+        from .account_stats import AccountStats
+        from .accounts import Accounts
+        from .cabinet import SMTP, MemoryMail, install
+
+        edge = env.get("KK_EDGE_SECRET")
+        require(mode == "local" or (edge and len(edge) >= 32), 403, "edge_required")
+        require(
+            edge
+            or env.get("KK_BIND", "127.0.0.1") in ("localhost", "127.0.0.1", "::1"),
+            403,
+            "local_bind",
+        )
+        mail = SMTP(env) if env.get("KK_SMTP_HOST") else MemoryMail()
+        db = AccountStats(path)
+        accounts = Accounts(db, mail, mfa=json.loads(env.get("KK_MFA", "{}")))
+        if env.get("KK_INIT_OWNER_UID"):
+            accounts.bootstrap_owner(env["KK_INIT_OWNER_UID"])
+    else:
+        chat = int(env["KK_TEST_CHAT"])
+        require(chat > 0)
+        pilot = pilot_config(env, path, mode, create=True)
+        g = Grant(
+            pilot["subject"],
+            pilot["profile"],
+            chat,
+            digest(pilot["secret"].encode()),
+            pilot["until"],
+            channel=pilot["username"] if token else "local",
+        )
+        require(g.owner and g.profile and g.owner != str(chat))
+        db = Store(path, [g])
     bot = Bot(token) if token else None
     transport = Telegram(bot) if bot else Local()
     polling_task = None
@@ -60,6 +93,8 @@ def main():
         return mode == "local" or (polling_task is not None and not polling_task.done())
 
     app = application(db, transport, readiness=polling_ok)
+    if phase:
+        install(app, accounts, edge)
     if bot:
 
         async def poll(app):
@@ -72,9 +107,11 @@ def main():
                     "wrong_bot",
                 )
                 polling_task = asyncio.create_task(
-                    dispatcher(db, transport).start_polling(
-                        bot, handle_signals=False, close_bot_session=False
-                    )
+                    (
+                        account_dispatcher(accounts, transport)
+                        if phase
+                        else dispatcher(db, transport)
+                    ).start_polling(bot, handle_signals=False, close_bot_session=False)
                 )
                 yield
                 polling_task.cancel()

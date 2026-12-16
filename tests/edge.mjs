@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import worker from "../ops/accounts.mjs";
+const url = "https://kk.michaelswarm.site/kk/v1/login";
+const env = {
+  KK_ENABLED: "1",
+  KK_ORIGIN: "https://stage.invalid",
+  KK_EDGE_SECRET: "x".repeat(32),
+};
+const request = () =>
+  new Request(url, {
+    method: "POST",
+    body: "{}",
+    headers: {
+      "Content-Length": "2",
+      "X-KK-Edge": "spoof",
+      "X-KK-IP": "spoof",
+      "CF-Connecting-IP": "192.0.2.1",
+      Cookie: "unrelated=123; __Host-kk=" + "a".repeat(43),
+    },
+  });
+global.fetch = async (target, { headers }) => {
+  assert.equal(target.href, env.KK_ORIGIN + "/kk/v1/login");
+  assert.equal(headers.get("x-kk-edge"), env.KK_EDGE_SECRET);
+  assert.equal(headers.get("x-kk-ip"), "192.0.2.1");
+  assert.equal(headers.get("cookie"), "__Host-kk=" + "a".repeat(43));
+  return new Response("{}", {
+    headers: { "set-cookie": "ok", "cache-control": "public" },
+  });
+};
+assert.equal((await worker.fetch(request(), {})).status, 404);
+assert.equal((await worker.fetch(new Request(url + "?x=1"), env)).status, 404);
+const response = await worker.fetch(request(), env);
+assert.equal(response.status, 200);
+assert.equal(response.headers.get("set-cookie"), "ok");
+assert.equal(response.headers.get("cache-control"), "no-store");
