@@ -1,0 +1,7 @@
+name = "kkarta-stats-pilot"
+main = "worker.js"
+compatibility_date = "2025-12-01"
+workers_dev = false
+preview_urls = false
+[vars]
+KK_ENABLED = "0"
