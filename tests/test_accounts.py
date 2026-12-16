@@ -48,6 +48,24 @@ class Core(unittest.TestCase):
             self.a.request(secret(), op, dict(secret=r["secret"], confirm=True))
         self.call(op, secret=r["secret"], confirm=True)
 
+    def test_auto_edge_secret(self):
+        from kk.edge_secret import resolve_edge, secret_path
+
+        path = self.db.path.with_name("auto.sqlite")
+        env = {"KK_AUTO_EDGE": "1"}
+        key = resolve_edge(env, path, create=True)
+        self.assertRegex(key, r"^[A-Za-z0-9_-]{43}$")
+        self.assertEqual(secret_path(path).stat().st_mode & 0o777, 0o600)
+        path.touch()
+        self.assertEqual(resolve_edge(env, path, create=True), key)
+        self.assertEqual(resolve_edge(dict(env, KK_EDGE_SECRET=key), path), key)
+        with self.assertRaises(Error):
+            resolve_edge(dict(env, KK_EDGE_SECRET="x" * 43), path)
+        secret_path(path).unlink()
+        with self.assertRaises(Error):
+            resolve_edge(env, path, create=True)
+        self.assertEqual(resolve_edge({"KK_EDGE_SECRET": key}, path), key)
+
     def test_deployment_preflight(self):
         from kk.__main__ import account_runtime, guard_legacy_database
         import sqlite3
