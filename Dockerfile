@@ -6,6 +6,10 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt && pip check
 COPY kk kk
 COPY kk_classic kk_classic
+# Private pilot artwork, pinned and verified at image build time.
+ARG KK_INCLUDE_CLASSIC_ART=1
+ENV KK_CLASSIC_ART=/opt/kkarta/classic-art
+RUN if [ "$KK_INCLUDE_CLASSIC_ART" = "1" ]; then python -c "from pathlib import Path; from kk_classic.local_art import fetch_pack; p=fetch_pack(Path('/opt/kkarta/classic-art')); assert len(p)==41, len(p); print('Classic bitmap pack:', len(p))"; fi
 COPY ops/entrypoint.py /opt/kkarta/entrypoint.py
 ENTRYPOINT ["python","/opt/kkarta/entrypoint.py"]
 EXPOSE 8080
