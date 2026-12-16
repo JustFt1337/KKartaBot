@@ -222,10 +222,13 @@ def install(app, accounts, edge=None):
                 "pair/inspect",
                 "pair/decision",
                 "activate",
-                "admin",
                 "pilot/import",
             ):
                 limits.check((op, hashed(cookie)), 5, 300)
+            if op == "admin":
+                limits.check(("admin", hashed(cookie)), 30, 300)
+            if op in ("profiles", "profiles/edit", "profiles/delete", "assign"):
+                limits.check((op, hashed(cookie)), 30, 300)
             if op in ("pair", "telegram/login/start", "telegram/link/start"):
                 limits.check((op, ip), 10)
             if op in (

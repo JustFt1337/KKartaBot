@@ -1,11 +1,11 @@
 // Separate disabled Worker for the Phase A staging origin. Never forward a client edge credential.
 const pages = new Set(
-  "/ /login /register /verify /recover /account /license /activate /profiles /devices /pair /security /stats /settings /admin /terms /privacy /style.css /app.js /kk/stats/registry /kk/stats/preferences /kk/v1/csrf".split(
+  "/ /health /login /register /verify /recover /account /license /activate /profiles /devices /pair /security /stats /settings /admin /terms /privacy /style.css /app.js /kk/stats/registry /kk/stats/preferences /kk/v1/csrf".split(
     " ",
   ),
 );
 const actions = new Set(
-  "login logout logout-all me sessions/revoke password deletion settings register/start register/finish recover/start recover/finish telegram/login/start telegram/login/finish telegram/link/start telegram/link/finish telegram/unlink profiles assign revoke activate trial pair pair/poll pair/inspect pair/decision device device/logout stats stats/configure admin admin/preview pilot/import".split(
+  "login logout logout-all me sessions/revoke password deletion settings register/start register/finish recover/start recover/finish telegram/login/start telegram/login/finish telegram/link/start telegram/link/finish telegram/unlink profiles profiles/edit profiles/delete assign revoke activate trial pair pair/poll pair/inspect pair/decision device device/logout stats stats/configure admin admin/preview pilot/import".split(
     " ",
   ),
 );

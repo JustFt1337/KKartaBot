@@ -199,7 +199,9 @@ class Core(unittest.TestCase):
         with self.assertRaises(Error):
             self.call("me")
         self.call("login", login="konturnayakarta", password=self.pw)
-        self.assertEqual(self.call("me")["role"], "owner")
+        me = self.call("me")
+        self.assertEqual(me["role"], "owner")
+        self.assertIn("Founder", me["badges"])
         # A fresh process restores MFA from operator configuration.
         self.a = Accounts(self.db, self.mail)
         self.a.configure_owner(kkid, "77", seed)

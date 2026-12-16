@@ -23,7 +23,7 @@ def migrate(db):
         c.execute(
             "CREATE TABLE IF NOT EXISTS schema_versions(v INTEGER PRIMARY KEY, checksum TEXT, applied INTEGER)"
         )
-        for v in (2, 3, 4):
+        for v in (2, 3, 4, 5):
             body = Path(__file__).with_name(f"{v:03}.sql").read_text()
             checksum = digest(body.encode())
             row = c.execute(
@@ -159,6 +159,7 @@ class Accounts:
                 "owner",
             )
             c.execute("INSERT INTO initialization VALUES('owner',?)", (self.db.now(),))
+            c.execute("INSERT OR IGNORE INTO badges VALUES(?,'Founder')", (uid,))
             c.execute("DELETE FROM web_sessions WHERE uid=?", (uid,))
 
     def configure_owner(self, kkid, telegram, seed):
@@ -187,6 +188,7 @@ class Accounts:
                 require(row["role"] == "user", 403, "owner")
                 c.execute("UPDATE users SET role='owner' WHERE uid=?", (uid,))
                 c.execute("INSERT INTO initialization VALUES('owner',?)", (self.db.now(),))
+                c.execute("INSERT OR IGNORE INTO badges VALUES(?,'Founder')", (uid,))
                 c.execute("DELETE FROM web_sessions WHERE uid=?", (uid,))
                 c.execute(
                     "INSERT INTO audit VALUES(?,?,?,?,?,?,?,?)",
@@ -724,13 +726,20 @@ class Accounts:
                     c, "SELECT count(*) FROM identities WHERE kind='telegram'"
                 )[0]
                 result["active_devices"] = get(
-                    c, "SELECT count(*) FROM devices WHERE expires>?", now
+                    c,
+                    """SELECT count(*) FROM devices d JOIN licenses l USING(uid)
+                    JOIN profiles p USING(uid,pid)
+                    WHERE d.expires>? AND d.generation=l.generation
+                    AND d.profile_rev=p.rev""",
+                    now,
                 )[0]
             return result
         require(
             op
             in (
                 "profiles",
+                "profiles/edit",
+                "profiles/delete",
                 "assign",
                 "revoke",
                 "activate",

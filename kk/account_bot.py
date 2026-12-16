@@ -30,6 +30,7 @@ ADMIN = {
     "device": "target did",
     "suspend": "target pid",
     "keys": "days slots features count uses valid",
+    "beta_keys": "count",
     "list_keys": "",
     "revoke_key": "id",
     "trial": "enabled days slots features condition",
@@ -55,7 +56,23 @@ def proposal(command):
             value = value == "on"
         elif field == "features":
             value = value.split(",")
+        elif field in ("badge", "unbadge"):
+            value = value.replace("_", " ")
         data[field] = value
+    if action == "beta_keys":
+        require(1 <= data["count"] <= 100, 422, "count")
+        return {
+            "action": "keys",
+            "reason": "support",
+            "days": 30,
+            "slots": 3,
+            "features": ["stats", "diagnostics"],
+            "count": data["count"],
+            "uses": 1,
+            "valid": 30,
+            "badge": "Beta Tester",
+            "comment": "Telegram Beta Tester",
+        }
     if action == "grant":
         data["rev"] = 0
     if action in ("grant", "keys"):
@@ -303,7 +320,8 @@ class Cabinet:
                     + "   /admin search alex\n\n"
                 )
                 title += "\n".join(
-                    f"/admin {a} {fields}" for a, fields in ADMIN.items()
+                    f"/admin {a} {'10' if a == 'beta_keys' else fields}"
+                    for a, fields in ADMIN.items()
                 )
                 title += "\n\n" + t(
                     "Укажите функции через запятую. Подтверждение и результаты доступны только на сайте.",

@@ -36,7 +36,6 @@ const response = await worker.fetch(request(), env);
 assert.equal(response.status, 200);
 assert.equal(response.headers.get("set-cookie"), "ok");
 assert.equal(response.headers.get("cache-control"), "no-store");
-
 assert.equal((await worker.fetch(request(), {...env, KK_ENABLED: 1})).status, 200);
 assert.equal((await worker.fetch(request(), {...env, KK_ENABLED: "0"})).status, 404);
 assert.equal((await worker.fetch(request(), {...env, KK_EDGE_SECRET: "short"})).status, 404);
@@ -48,3 +47,31 @@ assert.equal(await (await worker.fetch(new Request(env.KK_PUBLIC_ORIGIN + "/?utm
 assert.equal((await worker.fetch(new Request(env.KK_PUBLIC_ORIGIN + "/?token=forbidden"), env)).status, 404);
 global.fetch = async () => { throw new Error("test"); };
 assert.equal((await worker.fetch(new Request(env.KK_PUBLIC_ORIGIN + "/"), env)).status, 502);
+global.fetch = async (target) => {
+  assert.equal(target.href, env.KK_ORIGIN + "/health");
+  return new Response('{"status":"ok"}', { headers: { "content-type": "application/json" } });
+};
+assert.equal(
+  (await worker.fetch(new Request(env.KK_PUBLIC_ORIGIN + "/health"), env)).status,
+  200,
+);
+for (const action of ["profiles/edit", "profiles/delete"]) {
+  const target = env.KK_PUBLIC_ORIGIN + "/kk/v1/" + action;
+  global.fetch = async (next) => {
+    assert.equal(next.href, env.KK_ORIGIN + "/kk/v1/" + action);
+    return new Response("{}");
+  };
+  assert.equal(
+    (
+      await worker.fetch(
+        new Request(target, {
+          method: "POST",
+          body: "{}",
+          headers: { "Content-Length": "2" },
+        }),
+        env,
+      )
+    ).status,
+    200,
+  );
+}
