@@ -48,6 +48,19 @@ class Core(unittest.TestCase):
             self.a.request(secret(), op, dict(secret=r["secret"], confirm=True))
         self.call(op, secret=r["secret"], confirm=True)
 
+    def test_staging_identity(self):
+        from kk.accounts import validate_public_origin
+
+        a = Accounts(self.db, self.mail, origin="https://kk-stage.example.org",
+                     bot_username="KKarta_stage_bot")
+        r = a.request(self.cookie, "telegram/login/start", {})
+        self.assertTrue(r["url"].startswith("https://t.me/KKarta_stage_bot?start="))
+        self.assertEqual(a.origin, "https://kk-stage.example.org")
+        for value in ("http://example.org", "https://example.org/", "https://user@example.org",
+                      "https://example.org?x=1", "https://example.org#fragment", ""):
+            with self.assertRaises(Error):
+                validate_public_origin(value)
+
     def test_bootstrap(self):
         original = self.a.bot("77", "create", dict(consent=True))
         self.tg("login")
