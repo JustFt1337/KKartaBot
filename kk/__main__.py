@@ -14,9 +14,16 @@ from .protocol import require
 from .storage import Grant, Store, digest
 
 
+def configured_token(env):
+    dedicated = env.get("KK_BOT_TOKEN")
+    platform = env.get("BOT_TOKEN")
+    require(not (dedicated and platform) or dedicated == platform, 422, "conflicting_bot_tokens")
+    return dedicated or platform
+
+
 def runtime_mode(env):
     mode = env.get("KK_MODE")
-    token = env.get("KK_BOT_TOKEN")
+    token = configured_token(env)
     require(mode in ("local", "telegram"), 422, "explicit_mode_required")
     require(bool(token) == (mode == "telegram"), 422, "mode_token_mismatch")
     return mode
@@ -28,7 +35,7 @@ def main():
     secret = env["KK_TEST_SECRET"]
     require(secret.startswith("s1_") and len(secret) >= 40)
     mode = runtime_mode(env)
-    token = env.get("KK_BOT_TOKEN")
+    token = configured_token(env)
     chat = int(env["KK_TEST_CHAT"])
     require(chat > 0)
     require(
