@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import worker from "../ops/accounts.mjs";
-const url = "https://kk.michaelswarm.site/kk/v1/login";
+const url = "https://kk-stage.example.org/kk/v1/login";
 const env = {
   KK_ENABLED: "1",
+  KK_PUBLIC_ORIGIN: "https://kk-stage.example.org",
   KK_ORIGIN: "https://stage.invalid",
   KK_EDGE_SECRET: "x".repeat(32),
 };
@@ -29,6 +30,8 @@ global.fetch = async (target, { headers }) => {
 };
 assert.equal((await worker.fetch(request(), {})).status, 404);
 assert.equal((await worker.fetch(new Request(url + "?x=1"), env)).status, 404);
+assert.equal((await worker.fetch(request(), {...env, KK_PUBLIC_ORIGIN: "https://kk.michaelswarm.site"})).status, 404);
+assert.equal((await worker.fetch(request(), {...env, KK_PUBLIC_ORIGIN: "http://kk-stage.example.org"})).status, 503);
 const response = await worker.fetch(request(), env);
 assert.equal(response.status, 200);
 assert.equal(response.headers.get("set-cookie"), "ok");
