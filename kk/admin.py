@@ -49,7 +49,7 @@ def action(path, pid, cmd):
                 (pid,),
             )
         elif cmd == "enable-local":
-            if os.getenv("KK_BOT_TOKEN") or row[1] != digest(
+            if os.getenv("KK_BOT_TOKEN") or os.getenv("BOT_TOKEN") or row[1] != digest(
                 ("local/" + os.environ["KK_TEST_CHAT"]).encode()
             ):
                 raise SystemExit("Local only")
