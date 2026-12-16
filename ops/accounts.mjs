@@ -12,6 +12,14 @@ const actions = new Set(
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    let publicOrigin;
+    try {
+      publicOrigin = new URL(env.KK_PUBLIC_ORIGIN);
+      if (publicOrigin.protocol !== "https:" || publicOrigin.origin !== env.KK_PUBLIC_ORIGIN)
+        return new Response(null, { status: 503 });
+    } catch {
+      return new Response(null, { status: 404 });
+    }
     const path = url.pathname;
     const allow =
       (request.method === "GET" && pages.has(path)) ||
@@ -22,7 +30,7 @@ export default {
       env.KK_ENABLED !== "1" ||
       !env.KK_EDGE_SECRET ||
       env.KK_EDGE_SECRET.length < 32 ||
-      url.origin !== "https://kk.michaelswarm.site" ||
+      url.origin !== publicOrigin.origin ||
       url.search ||
       !allow
     )
