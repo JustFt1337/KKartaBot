@@ -5,6 +5,7 @@ import re
 import secrets
 import sqlite3
 import threading
+from urllib.parse import urlsplit
 from contextlib import closing
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -109,9 +110,35 @@ def clean(c, now):
     )
 
 
+def validate_public_origin(origin):
+    try:
+        url = urlsplit(origin)
+        valid = (
+            url.scheme == "https"
+            and bool(url.hostname)
+            and not url.username
+            and not url.password
+            and not url.path
+            and not url.query
+            and not url.fragment
+            and origin == "https://" + url.netloc
+            and url.netloc == url.netloc.lower()
+            and re.fullmatch(r"[a-z0-9.-]+(?::[0-9]+)?", url.netloc)
+            and (url.port is None or 0 < url.port <= 65535)
+        )
+    except (ValueError, TypeError, AttributeError):
+        valid = False
+    require(valid, 422, "invalid_public_origin")
+    return origin
+
+
 class Accounts:
-    def __init__(self, db, mail, origin="https://kk.michaelswarm.site", mfa=None):
-        self.db, self.mail, self.origin, self.mfa = db, mail, origin, mfa or {}
+    def __init__(self, db, mail, origin="https://kk.michaelswarm.site", mfa=None,
+                 bot_username="KKarta_app"):
+        self.db, self.mail, self.mfa = db, mail, mfa or {}
+        self.origin = validate_public_origin(origin)
+        require(re.fullmatch(r"[A-Za-z0-9_]{5,32}", bot_username), 422, "invalid_bot_username")
+        self.bot_username = bot_username
         self.ph = PasswordHasher(
             time_cost=2, memory_cost=19456, parallelism=1, type=Type.ID
         )
@@ -133,6 +160,43 @@ class Accounts:
             )
             c.execute("INSERT INTO initialization VALUES('owner',?)", (self.db.now(),))
             c.execute("DELETE FROM web_sessions WHERE uid=?", (uid,))
+
+    def configure_owner(self, kkid, telegram, seed):
+        """Operator-only bootstrap; both verified identities must match.
+        Keep these settings on restarts to restore the owner's MFA mapping.
+        """
+        require(
+            re.fullmatch(r"[1-9][0-9]{8}", kkid)
+            and re.fullmatch(r"[1-9][0-9]{0,19}", telegram)
+            and re.fullmatch(r"[A-Z2-7]{32}", seed),
+            422, "invalid_owner_config",
+        )
+        with self.db.tx() as c:
+            row = get(c, """SELECT u.uid,u.role FROM users u
+                JOIN identities t ON t.uid=u.uid AND t.kind='telegram'
+                JOIN identities e ON e.uid=u.uid AND e.kind='email'
+                JOIN credentials p ON p.uid=u.uid
+                WHERE u.kkid=? AND t.value=? AND u.state='active'""",
+                int(kkid), telegram)
+            require(row, 403, "owner_identity_mismatch")
+            uid = row["uid"]
+            initialized = get(c, "SELECT 1 FROM initialization WHERE name='owner'")
+            if initialized:
+                require(row["role"] == "owner", 403, "owner_already_initialized")
+            else:
+                require(row["role"] == "user", 403, "owner")
+                c.execute("UPDATE users SET role='owner' WHERE uid=?", (uid,))
+                c.execute("INSERT INTO initialization VALUES('owner',?)", (self.db.now(),))
+                c.execute("DELETE FROM web_sessions WHERE uid=?", (uid,))
+                c.execute(
+                    "INSERT INTO audit VALUES(?,?,?,?,?,?,?,?)",
+                    (secrets.token_hex(16), uid, uid, "owner_bootstrap",
+                     "operator_config", self.db.now(),
+                     json.dumps({"role": "owner"}), hashed("owner_bootstrap:" + uid)),
+                )
+            require(uid not in self.mfa or secrets.compare_digest(self.mfa[uid], seed),
+                    403, "owner_mfa_conflict")
+        self.mfa[uid] = seed
 
     def passwords(self, browser, op, d):
         """Argon2 outside the write lock. Re-check the credential version at commit."""
@@ -161,10 +225,15 @@ class Accounts:
                 value = d["new_password"] if op == "password" else password
                 require(
                     type(value) == str
-                    and 15 <= len(value) <= 128
+                    and 8 <= len(value) <= 128
                     and len(set(value)) >= 6
                     and value.lower()
-                    not in ("123456789012345", "password123456789", "qwertyuiopasdfgh"),
+                    not in (
+                        "123456789012345", "password123456789", "qwertyuiopasdfgh",
+                        "12345678", "123456789", "1234567890", "password",
+                        "password1", "password123", "qwerty123", "qwertyui",
+                        "qwertyuiop", "abc12345", "iloveyou", "1q2w3e4r",
+                    ),
                     422,
                     "weak_password",
                 )
@@ -395,7 +464,7 @@ class Accounts:
                 (rid, kind, hashed(key), uid, browser, code, now + 300),
             )
             return dict(
-                url="https://t.me/KKarta_app?start=" + rid, code=code, secret=key
+                url="https://t.me/" + self.bot_username + "?start=" + rid, code=code, secret=key
             )
         r = get(
             c,

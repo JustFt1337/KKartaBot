@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import worker from "../ops/accounts.mjs";
-const url = "https://kk.michaelswarm.site/kk/v1/login";
+const url = "https://kk-stage.example.org/kk/v1/login";
 const env = {
   KK_ENABLED: "1",
+  KK_PUBLIC_ORIGIN: "https://kk-stage.example.org",
   KK_ORIGIN: "https://stage.invalid",
   KK_EDGE_SECRET: "x".repeat(32),
 };
@@ -29,7 +30,21 @@ global.fetch = async (target, { headers }) => {
 };
 assert.equal((await worker.fetch(request(), {})).status, 404);
 assert.equal((await worker.fetch(new Request(url + "?x=1"), env)).status, 404);
+assert.equal((await worker.fetch(request(), {...env, KK_PUBLIC_ORIGIN: "https://kk.michaelswarm.site"})).status, 404);
+assert.equal((await worker.fetch(request(), {...env, KK_PUBLIC_ORIGIN: "http://kk-stage.example.org"})).status, 503);
 const response = await worker.fetch(request(), env);
 assert.equal(response.status, 200);
 assert.equal(response.headers.get("set-cookie"), "ok");
 assert.equal(response.headers.get("cache-control"), "no-store");
+
+assert.equal((await worker.fetch(request(), {...env, KK_ENABLED: 1})).status, 200);
+assert.equal((await worker.fetch(request(), {...env, KK_ENABLED: "0"})).status, 404);
+assert.equal((await worker.fetch(request(), {...env, KK_EDGE_SECRET: "short"})).status, 404);
+global.fetch = async (target) => {
+  assert.equal(target.href, env.KK_ORIGIN + "/");
+  return new Response("page");
+};
+assert.equal(await (await worker.fetch(new Request(env.KK_PUBLIC_ORIGIN + "/?utm_source=chatgpt.com"), env)).text(), "page");
+assert.equal((await worker.fetch(new Request(env.KK_PUBLIC_ORIGIN + "/?token=forbidden"), env)).status, 404);
+global.fetch = async () => { throw new Error("test"); };
+assert.equal((await worker.fetch(new Request(env.KK_PUBLIC_ORIGIN + "/"), env)).status, 502);

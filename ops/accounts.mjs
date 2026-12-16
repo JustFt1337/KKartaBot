@@ -9,32 +9,54 @@ const actions = new Set(
     " ",
   ),
 );
+// Log only fixed diagnostic codes, never URLs, headers, cookies or secrets.
+function reject(reason, status = 404) {
+  console.warn("KK edge: " + reason);
+  return new Response(null, { status, headers: { "cache-control": "no-store" } });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    let publicOrigin;
+    try {
+      publicOrigin = new URL(env.KK_PUBLIC_ORIGIN);
+      if (publicOrigin.protocol !== "https:" || publicOrigin.origin !== env.KK_PUBLIC_ORIGIN)
+        return reject("invalid_public_origin", 503);
+    } catch {
+      return reject("missing_public_origin");
+    }
     const path = url.pathname;
     const allow =
       (request.method === "GET" && pages.has(path)) ||
       (request.method === "POST" &&
         (path === "/kk/stats" ||
           (path.startsWith("/kk/v1/") && actions.has(path.slice(7)))));
-    if (
-      env.KK_ENABLED !== "1" ||
-      !env.KK_EDGE_SECRET ||
-      env.KK_EDGE_SECRET.length < 32 ||
-      url.origin !== "https://kk.michaelswarm.site" ||
-      url.search ||
-      !allow
-    )
-      return new Response(null, { status: 404 });
-    const origin = new URL(env.KK_ORIGIN);
+    if (env.KK_ENABLED !== "1" && env.KK_ENABLED !== 1)
+      return reject("disabled");
+    if (typeof env.KK_EDGE_SECRET !== "string" || env.KK_EDGE_SECRET.length < 32)
+      return reject("edge_secret_missing_or_short");
+    if (url.origin !== publicOrigin.origin)
+      return reject("public_origin_mismatch");
+    if (!allow) return reject("route_not_allowed");
+    // Discard tracking parameters only on browser pages; never forward them.
+    const trackingOnly = request.method === "GET" && !path.startsWith("/kk/")
+      && path !== "/style.css" && path !== "/app.js"
+      && [...url.searchParams.keys()].every(k => /^utm_(source|medium|campaign|term|content|id)$/.test(k));
+    if (url.search && !trackingOnly) return reject("query_not_allowed");
+    let origin;
+    try {
+      origin = new URL(env.KK_ORIGIN);
+    } catch {
+      return reject("missing_backend_origin", 503);
+    }
     if (
       origin.protocol !== "https:" ||
       origin.origin === url.origin ||
       origin.username ||
-      origin.password
+      origin.password || origin.pathname !== "/" || origin.search || origin.hash
     )
-      return new Response(null, { status: 503 });
+      return reject("invalid_backend_origin", 503);
     if (request.headers.has("content-encoding"))
       return new Response(null, { status: 415 });
     if (request.method === "POST") {
@@ -52,13 +74,19 @@ export default {
       .split(/;\s*/)
       .find((x) => /^__Host-kk=[\w-]{43}$/.test(x));
     if (cookie) headers.set("cookie", cookie);
-    const r = await fetch(new URL(path, origin), {
+    let r;
+    try {
+      r = await fetch(new URL(path, origin), {
       method: request.method,
       headers,
       body: request.body,
       redirect: "manual",
       cache: "no-store",
-    });
+      });
+    } catch {
+      return reject("backend_fetch_failed", 502);
+    }
+    if (r.status === 404) console.warn("KK edge: backend_returned_404");
     if (r.status >= 300 && r.status < 400)
       return new Response(null, { status: 502 });
     const out = new Headers({ "cache-control": "no-store" });

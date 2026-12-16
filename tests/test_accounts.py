@@ -48,6 +48,94 @@ class Core(unittest.TestCase):
             self.a.request(secret(), op, dict(secret=r["secret"], confirm=True))
         self.call(op, secret=r["secret"], confirm=True)
 
+    def test_password_minimum_eight(self):
+        self.call("register/start", username="Atlas", email="test@example.org", consent=True)
+        token = self.mail.messages[-1][1].split("#")[1]
+        for password in ("Ab3!xyz", "12345678", "password", "qwerty123"):
+            with self.assertRaises(Error) as err:
+                self.call("register/finish", token=token, password=password)
+            self.assertEqual(err.exception.reason, "weak_password")
+        self.call("register/finish", token=token, password="Ab3!xyZ9")
+        self.call("logout")
+        self.call("login", login="atlas", password="Ab3!xyZ9")
+        with self.assertRaises(Error):
+            self.call("password", password="Ab3!xyZ9", new_password="Ab3!xyz")
+        self.call("password", password="Ab3!xyZ9", new_password="N7!sD2qX")
+        self.call("login", login="atlas", password="N7!sD2qX")
+        self.call("recover/start", email="test@example.org")
+        token = self.mail.messages[-1][1].split("#")[1]
+        with self.assertRaises(Error):
+            self.call("recover/finish", token=token, password="Ab3!xyz")
+        self.call("recover/finish", token=token, password="Q9!mK4rV")
+        self.call("login", login="atlas", password="Q9!mK4rV")
+
+    def test_auto_edge_secret(self):
+        from kk.edge_secret import resolve_edge, secret_path
+
+        path = self.db.path.with_name("auto.sqlite")
+        env = {"KK_AUTO_EDGE": "1"}
+        key = resolve_edge(env, path, create=True)
+        self.assertRegex(key, r"^[A-Za-z0-9_-]{43}$")
+        self.assertEqual(secret_path(path).stat().st_mode & 0o777, 0o600)
+        path.touch()
+        self.assertEqual(resolve_edge(env, path, create=True), key)
+        self.assertEqual(resolve_edge(dict(env, KK_EDGE_SECRET=key), path), key)
+        with self.assertRaises(Error):
+            resolve_edge(dict(env, KK_EDGE_SECRET="x" * 43), path)
+        secret_path(path).unlink()
+        with self.assertRaises(Error):
+            resolve_edge(env, path, create=True)
+        self.assertEqual(resolve_edge({"KK_EDGE_SECRET": key}, path), key)
+
+    def test_deployment_preflight(self):
+        from kk.__main__ import account_runtime, guard_legacy_database
+        import sqlite3
+
+        self.assertEqual(account_runtime({}, "local"),
+                         ("https://kk.michaelswarm.site", None, False))
+        base = {"KK_PUBLIC_ORIGIN": "https://kk-stage.example.org",
+                "KK_EDGE_SECRET": "x" * 43}
+        with self.assertRaises(Error):
+            account_runtime(base, "telegram")
+        smtp = dict(base, KK_SMTP_HOST="smtp.example.org",
+                    KK_SMTP_FROM="KARTA <test@example.org>",
+                    KK_SMTP_USER="test", KK_SMTP_PASSWORD="test-only")
+        self.assertEqual(account_runtime(smtp, "telegram"),
+                         (base["KK_PUBLIC_ORIGIN"], base["KK_EDGE_SECRET"], True))
+        for bad in (dict(smtp, KK_PUBLIC_ORIGIN="http://example.org"),
+                    dict(smtp, KK_EDGE_SECRET="short"),
+                    dict(smtp, KK_SMTP_PASSWORD="")):
+            with self.assertRaises(Error):
+                account_runtime(bad, "telegram")
+
+        path = self.db.path.with_name("legacy.sqlite")
+        guard_legacy_database(path, {})
+        self.assertFalse(path.exists())
+        with sqlite3.connect(path) as c:
+            c.execute("CREATE TABLE pilot(binding TEXT)")
+            c.execute("INSERT INTO pilot VALUES('old-binding')")
+        with self.assertRaises(Error):
+            guard_legacy_database(path, {})
+        guard_legacy_database(path, {"KK_ALLOW_PILOT_MIGRATION": "1"})
+        with sqlite3.connect(path) as c:
+            self.assertEqual(c.execute("SELECT binding FROM pilot").fetchone()[0],
+                             "old-binding")
+            self.assertIsNone(c.execute("SELECT name FROM sqlite_master WHERE name='schema_versions'").fetchone())
+        guard_legacy_database(self.db.path, {})
+
+    def test_staging_identity(self):
+        from kk.accounts import validate_public_origin
+
+        a = Accounts(self.db, self.mail, origin="https://kk-stage.example.org",
+                     bot_username="KKarta_stage_bot")
+        r = a.request(self.cookie, "telegram/login/start", {})
+        self.assertTrue(r["url"].startswith("https://t.me/KKarta_stage_bot?start="))
+        self.assertEqual(a.origin, "https://kk-stage.example.org")
+        for value in ("http://example.org", "https://example.org/", "https://user@example.org",
+                      "https://example.org?x=1", "https://example.org#fragment", ""):
+            with self.assertRaises(Error):
+                validate_public_origin(value)
+
     def test_bootstrap(self):
         original = self.a.bot("77", "create", dict(consent=True))
         self.tg("login")
@@ -94,6 +182,32 @@ class Core(unittest.TestCase):
         self.call("password", password=self.pw, new_password=secret())
         with self.assertRaises(Error):
             self.call("me")
+
+    def test_owner_identity_bootstrap(self):
+        u = self.register()
+        seed = pyotp.random_base32()
+        kkid = str(u["kkid"])
+        with self.assertRaises(Error):
+            self.a.configure_owner(kkid, "77", seed)
+        self.tg("link")
+        with self.assertRaises(Error):
+            self.a.configure_owner(kkid, "78", seed)
+        with self.assertRaises(Error):
+            self.a.configure_owner(kkid, "77", "bad")
+        self.assertEqual(self.call("me")["role"], "user")
+        self.a.configure_owner(kkid, "77", seed)
+        with self.assertRaises(Error):
+            self.call("me")
+        self.call("login", login="atlas", password=self.pw)
+        self.assertEqual(self.call("me")["role"], "owner")
+        # A fresh process restores MFA from operator configuration.
+        self.a = Accounts(self.db, self.mail)
+        self.a.configure_owner(kkid, "77", seed)
+        with self.assertRaises(Error):
+            self.a.configure_owner(kkid, "78", seed)
+        self.assertEqual(self.call("me")["role"], "owner")
+        self.assertEqual(self.call("admin", action="health", confirm=True,
+            password=self.pw, otp=pyotp.TOTP(seed).at(self.now))["accounts"], 1)
 
     def test_mfa(self):
         self.register()

@@ -1,6 +1,8 @@
 import asyncio
 import fcntl
 import os
+import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 from aiogram import Bot
@@ -33,6 +35,39 @@ def runtime_mode(env):
     return mode
 
 
+def account_runtime(env, mode):
+    from .accounts import validate_public_origin
+
+    public_origin = env.get("KK_PUBLIC_ORIGIN")
+    require(mode == "local" or public_origin, 422, "public_origin_required")
+    origin = validate_public_origin(public_origin or "https://kk.michaelswarm.site")
+    edge = env.get("KK_EDGE_SECRET")
+    require(not edge or len(edge) >= 32, 403, "edge_too_short")
+    require(mode == "local" or edge, 403, "edge_required")
+    require(
+        edge or env.get("KK_BIND", "127.0.0.1") in ("localhost", "127.0.0.1", "::1"),
+        403, "local_bind",
+    )
+    smtp = [bool(env.get("KK_SMTP_" + k)) for k in ("HOST", "FROM", "USER", "PASSWORD")]
+    require(not any(smtp) or all(smtp), 422, "incomplete_smtp_config")
+    # MemoryMail is an isolated test transport, not real registration.
+    require(mode == "local" or all(smtp), 422, "smtp_required")
+    return origin, edge, all(smtp)
+
+
+def guard_legacy_database(path, env):
+    """Do not implicitly migrate the active S1 pilot during staging."""
+    if env.get("KK_ALLOW_PILOT_MIGRATION") == "1" or not path.exists():
+        return
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as c:
+        tables = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if "pilot" in tables and "schema_versions" not in tables:
+            require(
+                not c.execute("SELECT 1 FROM pilot WHERE binding<>'' LIMIT 1").fetchone(),
+                403, "explicit_pilot_migration_required",
+            )
+
+
 def main():
     os.umask(0o077)
     env = os.environ
@@ -58,18 +93,30 @@ def main():
         from .accounts import Accounts
         from .cabinet import SMTP, MemoryMail, install
 
-        edge = env.get("KK_EDGE_SECRET")
-        require(mode == "local" or (edge and len(edge) >= 32), 403, "edge_required")
-        require(
-            edge
-            or env.get("KK_BIND", "127.0.0.1") in ("localhost", "127.0.0.1", "::1"),
-            403,
-            "local_bind",
-        )
-        mail = SMTP(env) if env.get("KK_SMTP_HOST") else MemoryMail()
+        from .edge_secret import resolve_edge
+
+        guard_legacy_database(path, env)
+        resolved = resolve_edge(env, path, create=True)
+        config = dict(env)
+        if resolved:
+            config["KK_EDGE_SECRET"] = resolved
+        public_origin, edge, smtp = account_runtime(config, mode)
+        mail = SMTP(env) if smtp else MemoryMail()
         db = AccountStats(path)
-        accounts = Accounts(db, mail, mfa=json.loads(env.get("KK_MFA", "{}")))
-        if env.get("KK_INIT_OWNER_UID"):
+        accounts = Accounts(
+            db, mail,
+            origin=public_origin,
+            mfa=json.loads(env.get("KK_MFA", "{}")),
+            bot_username=env.get("KK_BOT_USERNAME", "KKarta_app").lstrip("@"),
+        )
+        owner = [env.get(k) for k in (
+            "KK_OWNER_KKID", "KK_OWNER_TELEGRAM", "KK_OWNER_TOTP_SEED"
+        )]
+        require(not any(owner) or all(owner), 422, "incomplete_owner_config")
+        require(not (any(owner) and env.get("KK_INIT_OWNER_UID")), 422, "conflicting_owner_config")
+        if all(owner):
+            accounts.configure_owner(*owner)
+        elif env.get("KK_INIT_OWNER_UID"):
             accounts.bootstrap_owner(env["KK_INIT_OWNER_UID"])
     else:
         chat = int(env["KK_TEST_CHAT"])

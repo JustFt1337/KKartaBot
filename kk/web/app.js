@@ -245,12 +245,12 @@ const pass = (name = "password", fresh = false) =>
   field(
     name,
     fresh
-      ? t("Новый пароль · от 15 символов", "New password · 15+ characters")
+      ? t("Новый пароль · от 8 символов", "New password · 8+ characters")
       : t("Пароль", "Password"),
     "password",
     "",
     fresh
-      ? { minlength: 15, maxlength: 128, autocomplete: "new-password" }
+      ? { minlength: 8, maxlength: 128, autocomplete: "new-password" }
       : {},
   );
 const check = (name, title, value = false, required = false) =>
@@ -945,6 +945,11 @@ function cabinet() {
       expired: t("Истекла", "Expired"),
       revoked: t("Отозвана", "Revoked"),
     }[l.status] || l.status;
+  const licenseTerm = l.status === "none"
+    ? "—"
+    : l.ends === null
+      ? "Lifetime"
+      : date(l.ends);
   const profileLink = link(
     "/profiles",
     t("Настроить профили", "Manage profiles"),
@@ -963,6 +968,7 @@ function cabinet() {
       card(
         sections.license[0],
         info(t("Статус", "Status"), status),
+        info(t("Срок действия", "Validity"), licenseTerm),
         info(sections.profiles[0], slots),
         row(
           link("/license", t("Подробнее", "Details")),
@@ -983,14 +989,7 @@ function cabinet() {
     pane.append(
       card(
         status,
-        info(
-          t("Окончание", "Expires"),
-          l.ends
-            ? date(l.ends)
-            : l.status === "none"
-              ? "—"
-              : t("Бессрочно", "Lifetime"),
-        ),
+        info(t("Срок действия", "Validity"), licenseTerm),
         info(sections.profiles[0], slots),
         info(t("Возможности", "Features"), l.features.join(", ")),
         profileLink,
