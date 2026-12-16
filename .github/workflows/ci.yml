@@ -1,0 +1,50 @@
+name: KKartaBot CI
+on:
+  push:
+    branches: [main, feature/standalone-s1]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y fonts-liberation fonts-dejavu-core tzdata
+      - run: python -m pip install -r requirements.txt && python -m pip check
+      - run: python -m unittest -v kk_classic.checks kk_classic.fidelity_checks tests.test_s1 tests.test_schema
+      - run: bash ops/smoke.sh
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t kkarta:ci .
+      - name: Smoke test container without Telegram
+        shell: bash
+        run: |
+          set -eu
+          storage="$(mktemp -d)"
+          sudo chown root:root "$storage"
+          sudo chmod 755 "$storage"
+          docker run -d --name kk-ci -p 127.0.0.1:18080:8080 \
+            -v "$storage:/app/data" \
+            -e KK_MODE=local -e KK_TEST_SECRET="s1_$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')" \
+            -e KK_SUBJECT=ci-owner -e KK_PROFILE=ci-profile -e KK_TEST_CHAT=1 \
+            -e KK_UNTIL="$(($(date +%s)+3600))" kkarta:ci
+          trap 'docker logs kk-ci; docker rm -f kk-ci; sudo rm -rf "$storage"' EXIT
+          for i in {1..30}; do
+            if curl -fs http://127.0.0.1:18080/health; then
+              test "$(sudo stat -c %u "$storage/kk.sqlite")" = 10001
+              test "$(sudo stat -c %a "$storage")" = 700
+              test "$(docker exec kk-ci python -c "print(open('/proc/1/status').read().split('Uid:')[1].split()[0])")" = 10001
+              docker exec --user kk kk-ci python -c "from pathlib import Path; import os; from kk_classic.local_art import expected_pack; from kk_classic.art import raster; from kk_classic.preview import build; p=os.environ['KK_CLASSIC_ART']; assert len(expected_pack()) == 41; assert all(raster(p,k,38) is not None for k in expected_pack()); with_art=build().png; os.environ['KK_CLASSIC_ART']=''; without_art=build().png; assert with_art and without_art and with_art != without_art; print('Classic assets verified: 41; report changes with assets')"
+              exit 0
+            fi
+            sleep 1
+          done
+          exit 1
