@@ -48,6 +48,42 @@ class Core(unittest.TestCase):
             self.a.request(secret(), op, dict(secret=r["secret"], confirm=True))
         self.call(op, secret=r["secret"], confirm=True)
 
+    def test_deployment_preflight(self):
+        from kk.__main__ import account_runtime, guard_legacy_database
+        import sqlite3
+
+        self.assertEqual(account_runtime({}, "local"),
+                         ("https://kk.michaelswarm.site", None, False))
+        base = {"KK_PUBLIC_ORIGIN": "https://kk-stage.example.org",
+                "KK_EDGE_SECRET": "x" * 43}
+        with self.assertRaises(Error):
+            account_runtime(base, "telegram")
+        smtp = dict(base, KK_SMTP_HOST="smtp.example.org",
+                    KK_SMTP_FROM="KARTA <test@example.org>",
+                    KK_SMTP_USER="test", KK_SMTP_PASSWORD="test-only")
+        self.assertEqual(account_runtime(smtp, "telegram"),
+                         (base["KK_PUBLIC_ORIGIN"], base["KK_EDGE_SECRET"], True))
+        for bad in (dict(smtp, KK_PUBLIC_ORIGIN="http://example.org"),
+                    dict(smtp, KK_EDGE_SECRET="short"),
+                    dict(smtp, KK_SMTP_PASSWORD="")):
+            with self.assertRaises(Error):
+                account_runtime(bad, "telegram")
+
+        path = self.db.path.with_name("legacy.sqlite")
+        guard_legacy_database(path, {})
+        self.assertFalse(path.exists())
+        with sqlite3.connect(path) as c:
+            c.execute("CREATE TABLE pilot(binding TEXT)")
+            c.execute("INSERT INTO pilot VALUES('old-binding')")
+        with self.assertRaises(Error):
+            guard_legacy_database(path, {})
+        guard_legacy_database(path, {"KK_ALLOW_PILOT_MIGRATION": "1"})
+        with sqlite3.connect(path) as c:
+            self.assertEqual(c.execute("SELECT binding FROM pilot").fetchone()[0],
+                             "old-binding")
+            self.assertIsNone(c.execute("SELECT name FROM sqlite_master WHERE name='schema_versions'").fetchone())
+        guard_legacy_database(self.db.path, {})
+
     def test_staging_identity(self):
         from kk.accounts import validate_public_origin
 
