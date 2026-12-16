@@ -8,12 +8,13 @@ from .pipeline import Worker
 from .protocol import ALERTS, PANELS, SCENES, Error, decode, require
 
 
-def application(db, transport, background=True):
+def application(db, transport, background=True, readiness=None):
     app = web.Application(
         client_max_size=524289, handler_args={"auto_decompress": False}
     )
     bucket = {}
     slots = asyncio.Semaphore(2)
+    worker_task = None
 
     def allow(key, limit):
         now = int(time.monotonic() // 60)
@@ -28,7 +29,9 @@ def application(db, transport, background=True):
         try:
             if req.path == "/health":
                 await asyncio.to_thread(db.health)
-                return web.json_response({"status": "ok"})
+                require(readiness is None or readiness(), 503, "polling_unavailable")
+                require(not background or (worker_task is not None and not worker_task.done()), 503, "worker_unavailable")
+                return web.json_response({"status": "ok"}, headers=headers)
             allow(None, 240)
             auth = req.headers.getall("Authorization", [])
             require(
@@ -82,10 +85,11 @@ def application(db, transport, background=True):
     app.router.add_post("/kk/stats", handle)
 
     async def worker(app):
-        task = asyncio.create_task(Worker(db, transport).run())
+        nonlocal worker_task
+        worker_task = asyncio.create_task(Worker(db, transport).run())
         yield
-        task.cancel()
-        await asyncio.gather(task, return_exceptions=True)
+        worker_task.cancel()
+        await asyncio.gather(worker_task, return_exceptions=True)
 
     if background:
         app.cleanup_ctx.append(worker)
