@@ -48,6 +48,27 @@ class Core(unittest.TestCase):
             self.a.request(secret(), op, dict(secret=r["secret"], confirm=True))
         self.call(op, secret=r["secret"], confirm=True)
 
+    def test_password_minimum_eight(self):
+        self.call("register/start", username="Atlas", email="test@example.org", consent=True)
+        token = self.mail.messages[-1][1].split("#")[1]
+        for password in ("Ab3!xyz", "12345678", "password", "qwerty123"):
+            with self.assertRaises(Error) as err:
+                self.call("register/finish", token=token, password=password)
+            self.assertEqual(err.exception.reason, "weak_password")
+        self.call("register/finish", token=token, password="Ab3!xyZ9")
+        self.call("logout")
+        self.call("login", login="atlas", password="Ab3!xyZ9")
+        with self.assertRaises(Error):
+            self.call("password", password="Ab3!xyZ9", new_password="Ab3!xyz")
+        self.call("password", password="Ab3!xyZ9", new_password="N7!sD2qX")
+        self.call("login", login="atlas", password="N7!sD2qX")
+        self.call("recover/start", email="test@example.org")
+        token = self.mail.messages[-1][1].split("#")[1]
+        with self.assertRaises(Error):
+            self.call("recover/finish", token=token, password="Ab3!xyz")
+        self.call("recover/finish", token=token, password="Q9!mK4rV")
+        self.call("login", login="atlas", password="Q9!mK4rV")
+
     def test_auto_edge_secret(self):
         from kk.edge_secret import resolve_edge, secret_path
 
