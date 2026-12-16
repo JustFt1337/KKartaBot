@@ -1,7 +1,6 @@
 import asyncio
 import fcntl
 import os
-import time
 from pathlib import Path
 
 from aiogram import Bot
@@ -9,6 +8,7 @@ from aiohttp import web
 
 from .api import application
 from .bot import dispatcher
+from .bootstrap import pilot_config
 from .pipeline import Local, Telegram
 from .protocol import require
 from .storage import Grant, Store, digest
@@ -32,8 +32,6 @@ def runtime_mode(env):
 def main():
     os.umask(0o077)
     env = os.environ
-    secret = env["KK_TEST_SECRET"]
-    require(secret.startswith("s1_") and len(secret) >= 40)
     mode = runtime_mode(env)
     token = configured_token(env)
     chat = int(env["KK_TEST_CHAT"])
@@ -44,21 +42,15 @@ def main():
         403,
         "wrong_bot",
     )
-    g = Grant(
-        env["KK_SUBJECT"],
-        env["KK_PROFILE"],
-        chat,
-        digest(secret.encode()),
-        int(env["KK_UNTIL"]),
-        channel=env["KK_BOT_USERNAME"].lower().lstrip("@") if token else "local",
-    )
-    require(g.owner and g.profile and g.owner != str(chat))
-    require(g.until > time.time(), 403, "expired")
     path = Path(env.get("KK_DB", "data/kk.sqlite"))
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     # Lock for the full lifetime of the only process permitted to recover jobs.
     lock = open(str(path) + ".lock", "a")
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    pilot = pilot_config(env, path, mode, create=True)
+    g = Grant(pilot["subject"], pilot["profile"], chat, digest(pilot["secret"].encode()),
+              pilot["until"], channel=pilot["username"] if token else "local")
+    require(g.owner and g.profile and g.owner != str(chat))
     db = Store(path, [g])
     bot = Bot(token) if token else None
     transport = Telegram(bot) if bot else Local()
