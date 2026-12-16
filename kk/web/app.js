@@ -9,6 +9,11 @@ lang.textContent = en ? "RU" : "EN";
 document.documentElement.lang = en ? "en" : "ru";
 lang.onclick = () => {
   localStorage.setItem("kk-lang", en ? "ru" : "en");
+  if (pendingCode) {
+    location.replace("/pair#" + pendingCode);
+    location.reload();
+    return;
+  }
   if (token) {
     en = !en;
     lang.textContent = en ? "RU" : "EN";
@@ -17,6 +22,11 @@ lang.onclick = () => {
   } else location.reload();
 };
 let route = location.pathname.slice(1) || "home";
+let pendingCode =
+  location.pathname === "/pair" && /^#[A-Z2-7]{10}$/.test(location.hash)
+    ? location.hash.slice(1)
+    : "";
+let pairTicket = null;
 const token = ["verify", "recover"].includes(route)
   ? location.hash.slice(1)
   : "";
@@ -212,6 +222,12 @@ function field(name, title, type = "text", value = "", opts = {}) {
       () => {
         input.type = input.type === "password" ? "text" : "password";
         show.setAttribute("aria-pressed", input.type === "text");
+        show.setAttribute(
+          "aria-label",
+          input.type === "text"
+            ? t("Скрыть пароль", "Hide password")
+            : t("Показать пароль", "Show password"),
+        );
       },
     );
     show.setAttribute("aria-label", t("Показать пароль", "Show password"));
@@ -278,6 +294,34 @@ async function api(op, data = {}) {
   return result;
 }
 function errorText(e) {
+  const messages = {
+    expired: t(
+      "Код устарел или запрос отменён. Получите новый код в KARTA.",
+      "Code expired or cancelled. Request a new code in KARTA.",
+    ),
+    limit: t(
+      "Последнее место уже занято. Выберите профиль.",
+      "The last slot was taken. Choose a profile.",
+    ),
+    confirm_password: t(
+      "Подтвердите пароль ещё раз.",
+      "Confirm your password again.",
+    ),
+    blocked: t("Аккаунт заблокирован.", "Account blocked."),
+    invalid_credentials: t(
+      "Неверное имя, почта или пароль.",
+      "Incorrect username, email or password.",
+    ),
+    duplicate: t(
+      "Название или Roblox ID уже используются.",
+      "Name or Roblox ID already in use.",
+    ),
+    user_code: t(
+      "Введите 10 символов с экрана KARTA.",
+      "Enter the 10 characters from KARTA.",
+    ),
+  };
+  if (Object.hasOwn(messages, e.message)) return messages[e.message];
   if (!e.status)
     return t(
       "Сервер недоступен. Проверьте соединение и повторите.",
@@ -380,7 +424,7 @@ function telegram(linking) {
                 () => finish(true),
                 confirmText,
                 [],
-                () => go(),
+                () => (pendingCode ? refresh() : go()),
               ),
             );
           else
@@ -514,12 +558,12 @@ function auth() {
   } else {
     heading(
       route === "pair"
-        ? t("Войдите для подключения", "Sign in to connect")
+        ? t("Вход в KARTA", "Sign in to KARTA")
         : t("С возвращением", "Welcome back"),
     );
     panel.append(
       form(
-        "login",
+        (d) => api("login", pendingCode ? { ...d, user_code: pendingCode } : d),
         sign,
         [
           field(
@@ -530,9 +574,17 @@ function auth() {
             { autocomplete: "username" },
           ),
           pass(),
-          check("remember", t("Запомнить устройство", "Remember this device")),
+          check(
+            "remember",
+            t("Запомнить этот браузер", "Remember this browser"),
+          ),
         ],
-        () =>
+        async (result) => {
+          if (pendingCode) {
+            pairTicket = result.pair_ticket;
+            await refresh();
+            return;
+          }
           go(
             [
               "pair",
@@ -544,7 +596,8 @@ function auth() {
             ].includes(route)
               ? "/" + route
               : "/account",
-          ),
+          );
+        },
       ),
       telegram(false),
       row(link("/recover", forgot), link("/register", register)),
@@ -557,12 +610,23 @@ function auth() {
       "div",
       { class: "hero" },
       tag("Konturnaya Karta"),
-      el("h1", {}, t("Один аккаунт для KARTA", "One account for KARTA")),
+      el(
+        "h1",
+        {},
+        route === "pair"
+          ? t("Подключите устройство", "Connect your device")
+          : t("Один аккаунт для KARTA", "One account for KARTA"),
+      ),
       p(
-        t(
-          "Управляйте профилями, подключайте устройства и проверяйте последний отчёт.",
-          "Manage profiles, connect devices and review your latest report.",
-        ),
+        route === "pair"
+          ? t(
+              "Войдите в KK Account, сверьте код с экраном KARTA и выберите игровой профиль.",
+              "Sign in to KK Account, match the code in KARTA and choose a game profile.",
+            )
+          : t(
+              "Управляйте профилями, подключайте устройства и проверяйте последний отчёт.",
+              "Manage profiles, connect devices and review your latest report.",
+            ),
       ),
       terrain(),
     ),
@@ -613,6 +677,252 @@ const roleLabels = { owner: "Owner", admin: "Admin", moderator: "Moderator", use
 const featureName = (key) => featureLabels[key] || key;
 const smallNote = (text) => el("small", { class: "muted" }, text);
 const roleChip = (role) => el("span", { class: "role-chip role-" + role }, roleLabels[role] || roleLabels.user);
+function connectDevice(pane) {
+  const title = t("Подключить устройство", "Connect device");
+  const manage = () =>
+    row(
+      link("/profiles", sections.profiles[0]),
+      link("/license", sections.license[0]),
+    );
+  const prompt = () => {
+    pairTicket = null;
+    pendingCode = "";
+    pane.replaceChildren(
+      card(
+        title,
+        p(
+          t(
+            "Выберите «Код устройства» в KARTA и введите код с экрана.",
+            "Choose Device Code in KARTA and enter the code shown there.",
+          ),
+        ),
+        form(
+          async (d) => inspect(d.user_code),
+          t("Проверить код", "Check code"),
+          [
+            field("user_code", t("Код устройства", "Device code"), "text", "", {
+              autocomplete: "off",
+              maxlength: 11,
+              placeholder: "XXXXX-XXXXX",
+              autocapitalize: "characters",
+            }),
+          ],
+          () => {},
+        ),
+      ),
+    );
+  };
+  async function inspect(code) {
+    code = code.trim().toUpperCase().replaceAll("-", "");
+    const r = await api("pair/inspect", { user_code: code });
+    if (!pane.isConnected) return;
+    if (code !== pendingCode) pairTicket = null;
+    pendingCode = code;
+    const comparison = el(
+      "div",
+      { class: "match" },
+      tag(t("Сверьте код в KARTA", "Match the code in KARTA")),
+      el("strong", {}, code.slice(0, 5) + "  " + code.slice(5)),
+      p(
+        t(
+          "Подтверждайте только своё устройство. Если код отличается, отклоните запрос.",
+          "Approve only your own device. Decline if the code differs.",
+        ),
+      ),
+    );
+    if (!r.profiles.length && !r.free) {
+      pane.replaceChildren(
+        card(
+          title,
+          comparison,
+          p(
+            t(
+              "Нет доступных профилей или свободных мест.",
+              "No active profiles or free slots.",
+            ),
+          ),
+          manage(),
+        ),
+      );
+      return;
+    }
+    const options = r.profiles.map((x) => [x.pid, x.name]);
+    if (r.free)
+      options.push(["new", t("+ Создать профиль", "+ Create profile")]);
+    const profile = select("pid", profileLabel, options);
+    const selector = profile.querySelector("select");
+    if (options.length === 1 && selector.value === "new") profile.hidden = true;
+    const extra = block();
+    function draw() {
+      extra.replaceChildren();
+      if (selector.value === "new")
+        extra.append(
+          field(
+            "new_profile",
+            t("Название профиля", "Profile name"),
+            "text",
+            "",
+            { maxlength: 48, placeholder: "Aurora" },
+          ),
+          field(
+            "roblox",
+            t("Roblox ID · необязательно", "Roblox ID · optional"),
+            "text",
+            "",
+            {
+              required: false,
+              inputmode: "numeric",
+              pattern: "[1-9][0-9]{0,19}",
+            },
+          ),
+        );
+      extra.hidden = !extra.childNodes.length;
+    }
+    selector.onchange = draw;
+    draw();
+    const password = block();
+    if (!pairTicket) password.append(pass());
+    else password.hidden = true;
+    async function decide(d, approve) {
+      const choice =
+        d.pid === "new"
+          ? { new_profile: d.new_profile, roblox: d.roblox }
+          : { pid: d.pid };
+      try {
+        await api("pair/decision", {
+          user_code: code,
+          approve,
+          ...(approve ? { ...choice, name: d.name } : {}),
+          ...(pairTicket
+            ? { pair_ticket: pairTicket }
+            : { password: d.password }),
+        });
+      } catch (e) {
+        if (e.message === "confirm_password") {
+          pairTicket = null;
+          password.hidden = false;
+          password.replaceChildren(pass());
+        }
+        if (e.message === "limit") await inspect(code);
+        throw e;
+      }
+      pendingCode = "";
+      pairTicket = null;
+      pane.replaceChildren(
+        card(
+          approve
+            ? t("Устройство подтверждено", "Device approved")
+            : t("Запрос отклонён", "Request declined"),
+          p(
+            approve
+              ? t(
+                  "Вернитесь в KARTA. Подключение продолжится автоматически.",
+                  "Return to KARTA. Connection continues automatically.",
+                )
+              : t("Доступ не выдан.", "No access granted."),
+          ),
+          link("/devices", sections.devices[0], "button primary"),
+        ),
+      );
+    }
+    const confirm = form(
+      (d) => decide(d, true),
+      t("Подключить", "Connect"),
+      [
+        profile,
+        extra,
+        field("name", t("Название устройства", "Device name"), "text", r.name, {
+          maxlength: 48,
+        }),
+        password,
+      ],
+      () => {},
+    );
+    const decline = button(
+      t("Отклонить", "Decline"),
+      async () => {
+        if (busy) return;
+        const input = password.querySelector("input");
+        if (input && !input.reportValidity()) return;
+        busy = decline.disabled = true;
+        try {
+          await decide({ password: input?.value }, false);
+        } catch (e) {
+          notify(errorText(e), true);
+        } finally {
+          busy = decline.disabled = false;
+        }
+      },
+      "danger",
+    );
+    const context = block(
+      tag("@" + user.username + "  /  KK " + user.kkid),
+      comparison,
+      row(
+        tag(
+          r.free
+            ? t("Свободных мест · ", "Free slots · ") + r.free
+            : t("Все места заняты", "All slots used"),
+        ),
+        link("/license", sections.license[0]),
+      ),
+      p(
+        r.free
+          ? t(
+              "Новый профиль займёт одно место в лицензии.",
+              "Creating a profile uses one license slot.",
+            )
+          : t(
+              "Выберите существующий профиль. Дополнительное место не потребуется.",
+              "Choose an existing profile. No extra slot is needed.",
+            ),
+      ),
+      p(
+        r.scopes.length
+          ? t(
+              "Устройство сможет читать настройки и отправлять статистику и уведомления.",
+              "The device can read settings and send statistics and alerts.",
+            )
+          : t(
+              "Только подключение аккаунта. Statistics недоступна.",
+              "Account connection only. Statistics unavailable.",
+            ),
+      ),
+    );
+    pane.replaceChildren(
+      el("div", { class: "pair-grid" }, context, card(title, confirm, decline)),
+    );
+  }
+  if (user.license.status !== "active") {
+    pane.replaceChildren(
+      card(
+        title,
+        p(
+          t(
+            "Для подключения нужна действующая лицензия.",
+            "An active license is required to connect.",
+          ),
+        ),
+        link("/license", sections.license[0], "button primary"),
+      ),
+    );
+  } else if (pendingCode) {
+    pane.replaceChildren(
+      card(title, p(t("Проверяем устройство…", "Checking device…"))),
+    );
+    inspect(pendingCode).catch((e) => {
+      pane.replaceChildren(
+        card(
+          title,
+          p(errorText(e)),
+          button(t("Ввести код", "Enter code"), prompt),
+          manage(),
+        ),
+      );
+    });
+  } else prompt();
+}
+
 function cabinet() {
   const u = user,
     l = u.license;
@@ -823,74 +1133,13 @@ function cabinet() {
         ),
       );
   } else if (page === "pair") {
-    if (!active.length)
-      pane.append(
-        p(t("Сначала активируйте профиль.", "Activate a profile first.")),
-        profileLink,
-      );
-    else
-      pane.append(
-        card(
-          "KARTA",
-          form(
-            async (d) => ({ ...(await api("pair/inspect", d)), ...d }),
-            t("Проверить код", "Check code"),
-            [
-              field(
-                "user_code",
-                t("Код с вашего устройства", "Code from your device"),
-              ),
-            ],
-            (r) => {
-              pane.replaceChildren(
-                card(
-                  r.name,
-                  tag(r.user_code),
-                  p(
-                    t(
-                      "Сверьте код на своём устройстве. Права подключения",
-                      "Match the code on your device. Requested access",
-                    ) +
-                      " · " +
-                      r.scopes.join(", "),
-                  ),
-                  form(
-                    (d) =>
-                      api("pair/decision", {
-                        ...d,
-                        user_code: r.user_code,
-                        approve: true,
-                      }),
-                    confirmText,
-                    [
-                      select(
-                        "pid",
-                        profileLabel,
-                        active.map((x) => [x.pid, x.name]),
-                      ),
-                      field("name", nameLabel, "text", r.name),
-                      pass(),
-                    ],
-                    () => go("/devices"),
-                  ),
-                  form(
-                    (d) =>
-                      api("pair/decision", {
-                        ...d,
-                        user_code: r.user_code,
-                        approve: false,
-                      }),
-                    t("Отклонить", "Decline"),
-                    [pass()],
-                    () => go("/devices"),
-                    "danger",
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      );
+    connectDevice(pane);
+    return el(
+      "div",
+      { class: "pair-flow" },
+      pane,
+      link("/account", t("Вернуться в кабинет", "Back to account")),
+    );
   } else if (page === "security") {
     pane.append(
       card(

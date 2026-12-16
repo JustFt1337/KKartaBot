@@ -253,9 +253,10 @@ class Accounts:
             "logout-all",
             "deletion",
             "admin",
-            "pair/decision",
             "pilot/import",
         ):
+            proof = self.passwords(browser, op, d)
+        elif op == "pair/decision" and "pair_ticket" not in d:
             proof = self.passwords(browser, op, d)
         with self.db.tx() as c:
             now = self.db.now()
@@ -276,7 +277,34 @@ class Accounts:
                     403,
                     "blocked",
                 )
-                return issue(c, uid, browser, now, d.get("remember") is True)
+                result = issue(c, uid, browser, now, d.get("remember") is True)
+                # Reuse this password check only for the chosen pending device.
+                # This never approves a device or replaces an explicit decision.
+                if "user_code" in d:
+                    from .rights import pairing_code
+
+                    code = pairing_code(d)
+                    if get(
+                        c,
+                        "SELECT 1 FROM pairs WHERE code=? AND uid IS NULL AND expires>?",
+                        code,
+                        now,
+                    ):
+                        ticket = secret()
+                        c.execute(
+                            "INSERT INTO challenges(id,purpose,secret,uid,browser,code,expires) VALUES(?,?,?,?,?,?,?)",
+                            (
+                                secret(),
+                                "pair",
+                                hashed(ticket),
+                                uid,
+                                hashed(result["_cookie"]),
+                                code,
+                                now + 300,
+                            ),
+                        )
+                        result["pair_ticket"] = ticket
+                return result
             if s:
                 require(
                     get(c, "SELECT 1 FROM users WHERE uid=? AND state!='blocked'", uid),
@@ -303,6 +331,18 @@ class Accounts:
 
                 return dispatch(c, None, op, d, now)
             require(uid, 401, "unauthorized")
+            if op == "pair/decision" and "pair_ticket" in d:
+                from .rights import pairing_code
+
+                require(
+                    c.execute(
+                        "DELETE FROM challenges WHERE purpose='pair' AND secret=? AND uid=? AND browser=? AND code=? AND expires>?",
+                        (hashed(d["pair_ticket"]), uid, browser, pairing_code(d), now),
+                    ).rowcount
+                    == 1,
+                    403,
+                    "confirm_password",
+                )
             return self.member(c, uid, op, d, now, s, proof)
 
     def email(self, c, uid, browser, op, d, now, proof):

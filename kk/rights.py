@@ -202,6 +202,12 @@ def device(c, token, now):
     return row
 
 
+def pairing_code(d):
+    code = string(d, "user_code", 16).upper().replace("-", "")
+    require(re.fullmatch("[A-Z2-7]{10}", code), 422, "user_code")
+    return digest(code)
+
+
 def pairing(c, uid, op, d, now):
     c.execute("DELETE FROM pairs WHERE expires<=?", (now,))
     c.execute(
@@ -226,6 +232,9 @@ def pairing(c, uid, op, d, now):
         secret = digest(string(d, "device_code", 64))
         pair = one(c, "SELECT * FROM pairs WHERE secret=?", secret)
         require(pair, 410, "expired")
+        if d.get("cancel") is True:
+            c.execute("DELETE FROM pairs WHERE secret=?", (secret,))
+            return {"cancelled": True}
         if not pair["uid"]:
             require(pair["poll"] <= now, 429, "wait")
             c.execute("UPDATE pairs SET poll=? WHERE secret=?", (now + 5, secret))
@@ -251,14 +260,40 @@ def pairing(c, uid, op, d, now):
         c.execute("DELETE FROM pairs WHERE secret=?", (secret,))
         return {"token": token}
     account(c, uid)
-    code = digest(string(d, "user_code", 16).upper().replace("-", ""))
+    code = pairing_code(d)
     pair = one(c, "SELECT * FROM pairs WHERE code=? AND uid IS NULL", code)
     require(pair, 410, "expired")
     if op == "pair/inspect":
-        return {"name": pair["name"], "scopes": SCOPES}
+        lic = authorize(c, uid, None, now, None)
+        choices = [
+            dict(p)
+            for p in c.execute(
+                "SELECT pid,name FROM profiles WHERE uid=? AND active=1 ORDER BY assigned,pid",
+                (uid,),
+            )
+        ]
+        return dict(
+            name=pair["name"],
+            scopes=SCOPES if "stats" in lic["features"] else [],
+            profiles=choices,
+            free=max(0, lic["slots"] - len(choices)),
+            features=lic["features"],
+            expires=pair["expires"],
+        )
     require(op == "pair/decision" and type(d.get("approve")) is bool)
     if d["approve"]:
-        pid = string(d, "pid")
+        require(("new_profile" in d) != ("pid" in d), 422, "select_profile")
+        if "new_profile" in d:
+            # profiles() recounts assigned seats inside this same write transaction.
+            pid = profiles(
+                c,
+                uid,
+                "profiles",
+                {"name": d["new_profile"], "roblox": d.get("roblox")},
+                now,
+            )["pid"]
+        else:
+            pid = string(d, "pid")
         authorize(c, uid, pid, now, None)
         c.execute(
             "UPDATE pairs SET uid=?,pid=?,name=? WHERE code=?",
@@ -644,7 +679,7 @@ def dispatch(c, uid, op, d, now):
         user = account(c, uid)
         info = snapshot(c, uid, now)
         return dict(
-            **{k: user[k] for k in ("username", "display", "kkid", "avatar", "state")},
+            **{k: user[k] for k in ("username", "display", "kkid", "avatar", "state", "role")},
             license=info["license"],
             badges=info["badges"],
             used=sum(p["active"] for p in info["profiles"]),
