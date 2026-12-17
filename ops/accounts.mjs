@@ -5,7 +5,7 @@ const pages = new Set(
   ),
 );
 const actions = new Set(
-  "login logout logout-all me sessions/revoke password email/start email/finish deletion settings register/start register/finish recover/start recover/finish telegram/login/start telegram/login/finish telegram/link/start telegram/link/finish telegram/unlink profiles profiles/edit profiles/delete assign revoke activate trial pair pair/poll pair/inspect pair/decision device device/logout stats stats/configure admin admin/preview pilot/import".split(
+  "login logout logout-all me sessions/revoke password profile/card email/start email/finish deletion settings register/start register/finish recover/start recover/finish telegram/login/start telegram/login/finish telegram/link/start telegram/link/finish telegram/unlink profiles profiles/edit profiles/delete assign revoke activate trial pair pair/poll pair/inspect pair/decision device device/logout stats stats/configure admin admin/preview pilot/import".split(
     " ",
   ),
 );

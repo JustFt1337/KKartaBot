@@ -1,3 +1,4 @@
+import { Member } from "./member";
 import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
 import { api, current, route, code, ticket, User, fragment } from "./api";
@@ -75,6 +76,17 @@ function App() {
     pairTicket: ticket,
     token: fragment,
   });
+  if (route === "home" && /^member(-[1-9][0-9]{8})?$/.test(page)) {
+    return (
+      <Workspace u={user} flow={flow}>
+        {user ? (
+          <Member key={page} id={page.slice(7)} flow={flow} />
+        ) : (
+          <a href="/login">{t("Войдите для просмотра", "Sign in to view")}</a>
+        )}
+      </Workspace>
+    );
+  }
   if (
     route === "home" &&
     ["advisor", "builder", "recipe", "bond", "rank", "player"].includes(page)

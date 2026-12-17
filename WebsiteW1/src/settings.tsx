@@ -250,18 +250,21 @@ export function Settings({ u, flow }: { u: User; flow: Flow }) {
             <h2>{t("Приватность", "Privacy")}</h2>
             <p>
               {t(
-                "Разрешения на будущую публикацию. В бете данные доступны только вам.",
-                "Permissions for future sharing. Data stays private during beta.",
+                "По KK ID участники беты смогут видеть имя, био, аватар и значки или количество сохранённых тестовых отчётов. Ульи и коллекции остаются локальными.",
+                "Beta members can look up the name, bio, avatar and badges or the saved test report count by KK ID. Hives and collections remain local.",
               )}
             </p>
             <label>
               <input
                 type="checkbox"
                 name="public"
-                defaultChecked={!!u.public}
+                defaultChecked={!!u.appearance && !!u.public}
               />
               {t("Профиль", "Profile")}
             </label>
+            <a href={"/#member-" + u.kkid}>
+              {t("Посмотреть сохранённую карточку", "View saved member card")}
+            </a>
             {(["hives", "statistics", "collections"] as const).map((key, i) => (
               <label key={key}>
                 <input
@@ -269,7 +272,8 @@ export function Settings({ u, flow }: { u: User; flow: Flow }) {
                   checked={p[key]}
                   onChange={(e) => set({ ...p, [key]: e.target.checked })}
                 />
-                {t(["Ульи", "Статистика", "Коллекции"][i], key)}
+                {t(["Ульи", "Статистика", "Коллекции"][i], key)}{" "}
+                {key !== "statistics" && t(" · запланировано", " · planned")}
               </label>
             ))}
           </section>

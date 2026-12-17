@@ -184,6 +184,8 @@ def install(app, accounts, edge=None):
 
     async def handle(req):
         op = req.match_info.get("op", "csrf")
+        if op == "profile/card":
+            require(w1, 404, "private")
         cookie = req.cookies.get(COOKIE, "")
         ip = req.headers.get("X-KK-IP") if edge else req.remote
         limits.check(("ip", ip), 180)
@@ -239,6 +241,7 @@ def install(app, accounts, edge=None):
                 limits.check(("mail", hashed(d["email"].strip().lower())), 3, 3600)
                 limits.check(("send", ip), 20, 3600)
             if op in (
+                "profile/card",
                 "pair/inspect",
                 "pair/decision",
                 "activate",

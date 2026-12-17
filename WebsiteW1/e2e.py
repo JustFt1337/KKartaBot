@@ -333,6 +333,12 @@ async def run(folder):
             await submit(p, "section form button", "stats/configure")
             await goto(p, "/stats")
             await p.wait_for_selector("[name=auto]:checked")
+            await goto(p, "/settings")
+            await p.check("[name=public]")
+            async with p.expect_navigation():
+                await submit(p, "form button.primary:not([type=button])", "settings")
+            await p.locator('a[href^="/#member-"]').click()
+            await p.get_by_text("Pine Tree Forest", exact=True).wait_for()
             for path in (
                 "/account",
                 "/profiles",
@@ -349,9 +355,7 @@ async def run(folder):
                     assert await p.evaluate(
                         "document.documentElement.scrollWidth<=innerWidth+1"
                     ), (path, w)
-            await p.locator("article header button[aria-label=Menu]").evaluate(
-                "x=>x.blur()"
-            )
+
             await p.set_viewport_size(dict(width=320, height=844))
             await p.locator("article header button[aria-label=Menu]").click()
             await p.keyboard.press("Escape")
@@ -375,6 +379,10 @@ async def run(folder):
                 delta = ImageStat.Stat(ImageChops.difference(*frames)).mean
                 print("W0.3 Studio crop", width, delta, flush=True)
                 assert max(delta) < 8
+            await goto(p, "/#product")
+            await p.get_by_role("button", name="Palette").click()
+            await p.wait_for_selector("dialog .studio-window")
+            await p.keyboard.press("Escape")
             for lang in ("ru", "en"):
                 for skin in ("Graphite", "Soft Glass", "Native"):
                     for mode in ("light", "dark", "system"):

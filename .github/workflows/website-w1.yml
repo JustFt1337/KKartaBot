@@ -29,3 +29,36 @@ jobs:
           python -m playwright install --with-deps chromium
           python -m unittest discover
           PYTHONPATH=. python WebsiteW1/e2e.py
+  staging-image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Exercise W1 and rollback on a disposable volume
+        run: |
+          set -eu
+          docker build -f WebsiteW1/Dockerfile -t kk-w1:test .
+          edge=$(openssl rand -hex 32)
+          echo "::add-mask::$edge"
+          trap 'docker rm -f kk-w1 || true; docker volume rm kk-w1-test || true' EXIT
+          docker volume create kk-w1-test
+          for flag in 1 0; do
+            docker run -d --name kk-w1 -p 127.0.0.1:18110:8080 \
+              -v kk-w1-test:/app/data -e KK_MODE=local -e KK_EDGE_SECRET="$edge" \
+              -e KK_PUBLIC_ORIGIN=https://stage.example.invalid -e KK_WEBSITE_W1="$flag" kk-w1:test
+            url=http://127.0.0.1:18110
+            curl -fsS --retry 20 --retry-connrefused --retry-delay 1 "$url/health"
+            test "$(curl -s -o /dev/null -w '%{http_code}' "$url/account")" = 404
+            page=$(curl -fsS -H "X-KK-Edge: $edge" "$url/account")
+            if test "$flag" = 1; then
+              grep -q '/w1/app.js' <<< "$page"
+              for asset in app.js app.css Appearance.jpg Modal.jpg Palette.jpg; do
+                curl -fsS -H "X-KK-Edge: $edge" "$url/w1/$asset" -o /dev/null
+              done
+            else
+              grep -q 'src="/app.js"' <<< "$page"
+            fi
+            docker rm -f kk-w1
+          done

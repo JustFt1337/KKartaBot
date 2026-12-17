@@ -182,6 +182,12 @@ export function Workspace({
           {label}
         </a>
       ))}
+      {u && (
+        <a href="/#member" onClick={() => set(false)}>
+          <Icon id="settings" />
+          {t("Участники", "Members")}
+        </a>
+      )}
       <small>Game Tools</small>
       {["builder", "advisor", "recipe", "bond", "rank"].map((k, i) => (
         <a key={k} href={"/#" + k} onClick={() => set(false)}>

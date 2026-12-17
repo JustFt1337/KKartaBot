@@ -39,6 +39,7 @@ TABLES = (
     "pilot",
     "admin_requests",
     "initialization",
+    "appearance",
 )
 
 

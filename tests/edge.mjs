@@ -57,7 +57,7 @@ assert.equal(
   (await worker.fetch(new Request(env.KK_PUBLIC_ORIGIN + "/health"), env)).status,
   200,
 );
-for (const action of ["profiles/edit", "profiles/delete"]) {
+for (const action of ["profiles/edit", "profiles/delete", "email/start", "email/finish", "profile/card"]) {
   const target = env.KK_PUBLIC_ORIGIN + "/kk/v1/" + action;
   global.fetch = async (next) => {
     assert.equal(next.href, env.KK_ORIGIN + "/kk/v1/" + action);
@@ -113,3 +113,14 @@ const mismatched = new Request(url, {
   headers: { "Content-Length": "3" },
 });
 assert.equal((await worker.fetch(mismatched, env)).status, 413);
+
+for (const name of ["app.js", "app.css", "Appearance.jpg", "Modal.jpg", "Palette.jpg"]) {
+  global.fetch = async target => {
+    assert.equal(target.href, env.KK_ORIGIN + "/w1/" + name);
+    return new Response("asset");
+  };
+  assert.equal((await worker.fetch(new Request(env.KK_PUBLIC_ORIGIN + "/w1/" + name),env)).status,200);
+}
+for (const path of ["/w1/private/foo.png", "/w1/app.js?debug=1","/w1/app.js.map"]) {
+  assert.equal((await worker.fetch(new Request(env.KK_PUBLIC_ORIGIN + path),env)).status,404);
+}

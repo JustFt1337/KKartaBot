@@ -80,6 +80,7 @@ class BackupRestore(unittest.TestCase):
                     "users",
                     "identities",
                     "credentials",
+                    "appearance",
                     "web_sessions",
                     "licenses",
                     "profiles",

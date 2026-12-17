@@ -608,6 +608,10 @@ class Accounts:
                 u.update(rights.dispatch(c, uid, op, {}, now))
             return u
         require(u["state"] == "active", 403, "verify_email")
+        if op == "profile/card":
+            from .visibility import member_card
+
+            return member_card(c, d.get("kkid"))
         if op == "email/start":
             address = d["email"].strip().lower()
             require(len(address) <= 254 and re.fullmatch(r"[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,63}", address), 422, "email")
