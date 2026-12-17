@@ -1,3 +1,4 @@
+import { AdvisorSources } from "./advisorPanel";
 import { Picture } from "./picture";
 import { BondPanel, useBondPlanner } from "./bondPanel";
 import { CraftPanel, useCraftPlanner } from "./craftPanel";
@@ -108,8 +109,6 @@ export function Games({ page, user }: { page: string; user: User | null }) {
     set(trial);
   }
   const count = (b: string) => cells.filter((a) => bees[a.type] === b).length;
-  const focus =
-    count("Music") + Number(!!count("Looker")) + Number(!!count("Commander"));
   const name = bees[c.type],
     meta = assetByKey.get("bee:" + name + " Bee")!.meta,
     values = rule?.values(c.level, name) || [];
@@ -353,26 +352,7 @@ export function Games({ page, user }: { page: string; user: User | null }) {
             </>
           ) : (
             <>
-              <h2>Blue Hive · Focus</h2>
-              <p>{t("Источники по составу", "Composition sources")}</p>
-              <strong>{focus} · Focus</strong>
-              <p>
-                {t(
-                  "Правило BSS Optimizer учитывает каждую Music и по одной Looker и Commander. Дополнительные источники от Beequips не учтены.",
-                  "BSS Optimizer counts every Music and one each of Looker and Commander. Extra beequip sources are excluded.",
-                )}
-              </p>
-              <p>
-                {focus < 3
-                  ? t(
-                      "После Pop Star приоритет высокий. Проверьте возможность добавить Music до трёх источников.",
-                      "After Pop Star prioritize reaching three sources with Music.",
-                    )
-                  : t(
-                      "Порог 3 достигнут. Реальный uptime нужен для оценки покрытия.",
-                      "Threshold of 3 reached. Coverage needs observed uptime.",
-                    )}
-              </p>
+              <AdvisorSources cells={cells} />
               <div className="line spread row">
                 <b>Gifted</b>
                 {cells.filter((a) => a.gift).length} / {cells.length}
