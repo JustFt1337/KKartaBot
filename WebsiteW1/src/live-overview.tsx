@@ -1,4 +1,5 @@
 import { amount } from "./live-format";
+import { observedCoverage } from "./observed-coverage";
 import { useEffect, useState } from "react";
 import { api, type User } from "./api";
 import { t } from "./ui";
@@ -130,9 +131,18 @@ function LiveValues({ row, bag, locale, u }: { row: Row; bag: boolean; locale: s
     : row.fresh === false ? t("Устаревшее наблюдение", "Stale observation")
     : t("Свежесть неизвестна", "Freshness unknown");
   const session = row.session;
+  const coverage = observedCoverage(session?.coverage,locale);
+  const rateLabel=t("Мёд в час · нетто","Net honey per hour");
+  const coverageLabel=t("Покрытие наблюдений","Observation coverage");
+  const coverageValue=coverage.state==="unknown"?t("Неизвестно","Unknown"):
+    coverage.state==="invalid"?t("Неизвестно · некорректное значение","Unknown · invalid value"):
+    coverage.state==="partial"?coverage.share+" · "+t("частичное","partial"):
+    coverage.state==="zero"?coverage.share+" · "+t("нет покрытых интервалов","no covered intervals"):
+    coverage.state==="full"?coverage.share+" · "+t("всё окно","whole observed span"):"—";
   const metrics = [
     [t("Баланс мёда", "Honey balance"), amount(row.honey, locale)],
-    [t("Мёд в час · нетто", "Net honey per hour"), amount(session?.honey_hour, locale)],
+    [rateLabel, amount(session?.honey_hour, locale)],
+    [coverageLabel,coverageValue],
     [t("За сессию · нетто", "Session net"), amount(session?.net, locale)],
     ...(bag ? [[t("Пыльца", "Pollen"), amount(row.pollen, locale)], [t("Вместимость", "Capacity"), amount(row.capacity, locale)],
       [t("Заполнение рюкзака", "Backpack fill"), row.bag_percent == null ? "—" : amount(row.bag_percent, locale) + "%"]] : []),
@@ -141,7 +151,10 @@ function LiveValues({ row, bag, locale, u }: { row: Row; bag: boolean; locale: s
     <p className="live-timestamp"><strong>{label}</strong> · <time dateTime={new Date(row.at * 1000).toISOString()}>
       {new Date(row.at * 1000).toLocaleString(u.lang, { timeZone: u.tz, timeZoneName: "short" })}
     </time></p>
-    <dl className="live-values">{metrics.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+    <dl className="live-values">{metrics.map(([name, value]) => <div key={name} data-coverage={name===coverageLabel?coverage.state:undefined}><dt>{name}</dt><dd aria-describedby={name===rateLabel||name===coverageLabel?"coverage-note":undefined}>{value}</dd></div>)}</dl>
+    <p id="coverage-note" className="live-note">{t(
+      "Покрытие — доля окна с сохранёнными интервалами между измерениями мёда. Скорость берётся по крайним балансам: она может быть известна даже при пропусках. Это не время в игре.",
+      "Coverage is the share of the observed span covered by retained honey intervals. The rate uses endpoint balances and can be known despite gaps. Neither is playtime.")}</p>
     <p className="live-note">{t("Прочерк означает, что измерения нет. Свежесть наблюдения не подтверждает, что игрок онлайн.",
       "A dash means no measurement. A fresh observation does not confirm the player is online.")}</p>
   </>;

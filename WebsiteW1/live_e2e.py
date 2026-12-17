@@ -128,7 +128,7 @@ async def run(root):
                 dict(t=0,honey=str(huge + 1)), dict(t=10,honey=str(huge),pollen="0",capacity=None)]))
             await refresh()
             await expect(section.get_by_text("Fresh observation", exact=True)).to_be_visible()
-            assert await section.locator("dd").all_text_contents() == [f"{huge:,}", "-360", "-1", "0", "—", "—"]
+            assert await section.locator("dd").all_text_contents() == [f"{huge:,}", "-360", "Unknown", "-1", "0", "—", "—"]
             await capture("w24-desktop-dark-latest")
             await audit_panel(page,section,(".live-label",".live-note",".live-values dt",".live-controls label"),"overview")
             group=page.get_by_role("group",name="Profile section",exact=True)
@@ -138,6 +138,24 @@ async def run(root):
             await assert_focus(section.get_by_role("checkbox",name="Auto-refresh",exact=False))
             await page.keyboard.press("Tab")
             await assert_focus(section.get_by_role("button",name="Refresh",exact=True))
+            # Real history-off response has a rate but no coverage. A controlled local
+            # transport supplies zero, a full ratio and an invalid schema independently.
+            ratio_box=section.locator("[data-coverage]")
+            await expect(ratio_box).to_have_attribute("data-coverage","unknown")
+            controlled_ratio="0"
+            async def simulated_ratio(route):
+                res=await route.fetch()
+                payload=await res.json()
+                payload["rows"][0]["session"]["coverage"]=controlled_ratio
+                await route.fulfill(json=payload)
+            await page.route("**/kk/v2/latest",simulated_ratio)
+            for raw,state,text in [("0","zero","no covered intervals"),("1","full","whole observed span"),
+                                   ("1.0001","invalid","Unknown · invalid value")]:
+                controlled_ratio=raw
+                await refresh()
+                await expect(ratio_box).to_have_attribute("data-coverage",state)
+                await expect(ratio_box).to_contain_text(text)
+            await page.unroute("**/kk/v2/latest",simulated_ratio)
             now += 91
             await refresh()
             await expect(section.get_by_text("Stale observation", exact=True)).to_be_visible()
@@ -180,6 +198,11 @@ async def run(root):
                 if n == len(batches):
                     packet["snapshot"] = dict(kind="inventory",items={"1":0,"35":12})
                 w.write(db,token(0),"batches",packet)
+            await page.locator("main > .tabs button").nth(0).click()
+            # 900s elapsed, 90s gap plus 60s excluded around a null = 750/900 as retained by the real API.
+            await expect(ratio_box).to_have_attribute("data-coverage","partial")
+            await expect(ratio_box).to_contain_text("83,3")
+            await capture("w24-mobile-light-partial-coverage")
             await page.locator("main > .tabs button").nth(1).click()
             notebook=page.locator('[data-live="snapshots"]')
             assert "snapshots" not in live
