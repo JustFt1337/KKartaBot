@@ -425,6 +425,10 @@ class Cabinet:
             (t("Настройки", "Preferences"), "options:" + callback),
             (t("Тестовый отчёт", "Test report"), "test:" + callback),
         )
+        from .telegram_w2 import enabled as w25_enabled
+
+        if w25_enabled():
+            self.add((t("Отчёт W2 · стенд", "W2 report · local lab"), "w25:" + callback))
         status = data["status"] or "—"
         title = (
             "Statistics  /  "
@@ -453,6 +457,9 @@ def dispatcher(accounts, transport):
     dp = Dispatcher()
     demo = asyncio.Lock()
     last_demo = 0.0
+    from .telegram_w2 import ManualReports
+
+    reports = ManualReports(accounts.db, transport)
 
     async def show(message, sender, update, route, args="", query=None):
         if (
@@ -466,6 +473,11 @@ def dispatcher(accounts, transport):
         nonlocal last_demo
         ui = Cabinet(accounts, sender, update.update_id)
         try:
+            if query and route.startswith("w25:"):
+                _, pid, rev = route.split(":")
+                await reports.send(sender.id, pid, int(rev), update.update_id)
+                await query.answer(ui.tr("Готово на стенде", "Ready in the local lab"))
+                return
             if query and route.startswith("test:"):
                 from kk_classic.preview import Result, build
 
