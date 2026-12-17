@@ -2,7 +2,7 @@ name: Website W0.3 visual QA
 on:
   push:
     branches: [design/website-w0]
-    paths: ['WebsiteW0/**']
+    paths: ['WebsiteW0/**', '.github/workflows/website-w02.yml']
 permissions:
   contents: read
 jobs:

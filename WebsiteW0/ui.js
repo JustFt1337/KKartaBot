@@ -133,7 +133,7 @@ function storePage() {
   return (
     box(
       contour() +
-        `<div class="pitch">${tag("BEE SWARM SIMULATOR")}<h1>Konturnaya Karta</h1>${sub("Игровой клиент и личный кабинет для управления профилями и анализа сессий.|Game client and workspace for managing profiles and reviewing sessions.")}${line(detail ? link("login", t("Войти|Sign in"), "primary") : link("product", t("О продукте|View product") + icon("arrow"), "primary"), link("dash", t("Открыть демо|Open demo"), "secondary"))}${tag("Цена и срок доступа пока не утверждены|Pricing and duration to be confirmed")}</div><button type="button" class="client" aria-label="KartaUI" onclick="modal(this.innerHTML)"><svg class="studio-window" viewBox="220 45 804 540" role="img" aria-label="KartaUI"><image href="${assets.client}" width="1244" height="630"/></svg></button>`,
+        `<div class="pitch">${tag("BEE SWARM SIMULATOR")}<h1>Konturnaya Karta</h1>${sub("Игровой клиент и личный кабинет для управления профилями и анализа сессий.|Game client and workspace for managing profiles and reviewing sessions.")}${line(detail ? link("login", t("Войти|Sign in"), "primary") : link("product", t("О продукте|View product") + icon("arrow"), "primary"), link("dash", t("Открыть демо|Open demo"), "secondary"))}${tag("Цена и срок доступа пока не утверждены|Pricing and duration to be confirmed")}</div><button type="button" class="client" aria-label="KartaUI" onclick="modal(this.innerHTML)"><svg class="studio-window" viewBox="216 41 812 548" role="img" aria-label="KartaUI"><image href="${assets.client}" width="1244" height="630"/></svg></button>`,
       "hero",
     ) +
     (detail

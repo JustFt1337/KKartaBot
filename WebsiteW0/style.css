@@ -366,13 +366,14 @@ section,
   box-shadow: 0 16px 36px #0003;
 }
 .client, .studio-window {
-  border-radius: 3.6% / 5.36%;
+  border-radius: 3.8% / 5.6%;
 }
 .studio-window {
   width: 100%;
   height: auto;
   clear: both;
   overflow: hidden;
+  clip-path: inset(0 round 3.8% / 5.6%);
 }
 .client:hover {
   box-shadow: 0 16px 36px #0003, 0 0 0 2px var(--accent);

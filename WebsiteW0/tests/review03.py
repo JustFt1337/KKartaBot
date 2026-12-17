@@ -42,5 +42,9 @@ def verify(key):
 if __name__ == "__main__":
     with ThreadPoolExecutor(5) as pool:
         mapping = dict(filter(None,pool.map(verify,keys)))
+    required = set(keys[:4])
+    if not required.issubset(mapping):
+        raise RuntimeError("Required HD assets not verified: " + ", ".join(sorted(required - mapping.keys())))
+    print("Verified HD assets:", len(mapping), "of", len(keys), flush=True)
     with open("review.js","a") as out:
         out.write("\nObject.assign(globalThis.kartaPreview," + json.dumps(mapping) + ");\n")

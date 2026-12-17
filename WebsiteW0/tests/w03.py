@@ -24,11 +24,22 @@ with sync_playwright() as pw:
                     element = p.locator(".account" if route=="dash" else "section:has(h2:text-is('Treats'))").first
                     element.screenshot(path=str(stem)+"-detail.png",timeout=3000)
                 if version=="after" and route in ["dash","bond"]:
-                    assert p.locator('.legacy-game').count()==0
-                    assert p.evaluate("""Array.from(document.querySelectorAll('.meta img,img[alt="Treat"]')).every(i=>i.naturalWidth===420)""")
+                    # No vacuous success if the resolver returns a placeholder instead of an image.
+                    selector = '.account .meta img' if route == "dash" else 'img[alt="Treat"]'
+                    images = p.locator(selector)
+                    assert images.count() == (15 if route == "dash" else 1), (route, images.count())
+                    assert images.evaluate_all("xs=>xs.every(i=>i.complete && i.naturalWidth===420 && i.naturalHeight===420 && i.getAttribute('src').startsWith('private/hd-'))"), (route, images.evaluate_all("xs=>xs.map(i=>[i.alt,i.getAttribute('src'),i.naturalWidth])"))
+                    if route == "dash":
+                        assert p.locator('.nums .rate svg').count() == 5
                     assert p.evaluate("""Array.from(document.querySelectorAll('.rate svg')).every(i=>{
                        const a=i.getBoundingClientRect(),b=i.parentElement.getBoundingClientRect();
                        return Math.abs(a.top+a.height/2-b.top-b.height/2)<1
                     })""")
+                if version == "after" and route in ["home","product"]:
+                    assert p.locator(".client .studio-window").count() == 1
+                    assert p.locator(".client .studio-window").get_attribute("viewBox") == "216 41 812 548"
+                    p.locator(".client").click()
+                    assert p.locator("dialog[open] .studio-window").get_attribute("viewBox") == "216 41 812 548"
+                    p.keyboard.press("Escape")
             p.close()
     browser.close()
