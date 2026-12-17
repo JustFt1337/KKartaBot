@@ -1,5 +1,8 @@
 # Контракты, приватность и приёмка
 
+[Реализация W2.2 и W2.3, измерения и ограничения](Lab.md) · [Действующий контракт стенда](Telemetry.openapi.json)
+
+
 ## Действующий /kk/v1 (POST JSON, no-store)
 
 - pair {} → user_code (10 base32), device_code (43), expires_in 600, interval 5. В браузер только /pair#USER_CODE. Браузер сверяет устройство и scopes, pair/inspect показывает активные profiles и free. pair/decision после подтверждения с pid либо new_profile и approve. Повторный подсчёт мест под BEGIN IMMEDIATE. 409 limit оставляет выбор существующего профиля. Пароль, MFA, cookies, CSRF и pair_ticket остаются на сайте.

@@ -1,5 +1,8 @@
 # W2 · Архитектура и матрица интеграции
 
+[Реализация W2.2 и W2.3, измерения и ограничения](Lab.md) · [Действующий контракт стенда](Telemetry.openapi.json)
+
+
 Проект для утверждения 17.12.2026. Состояние исходников, без предположений о развёрнутых версиях. [Клиент и каталог](https://github.com/JustFt1337/KonturnayaKarta/tree/feature/w2-native-account/docs/W2) · [ADR и ёмкость](Storage.md) · [Контракты, угрозы, миграция и приёмка](Contracts.md) · [Website Master Specification](../../WebsiteW0/README.md) · [матрица W0](../../WebsiteW0/Telemetry.md).
 
 ## Что наследуем
