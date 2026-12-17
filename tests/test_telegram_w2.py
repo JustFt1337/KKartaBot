@@ -183,6 +183,31 @@ class ManualClassic(unittest.IsolatedAsyncioTestCase):
                 c.execute("SELECT rev FROM pilot WHERE profile='p0'").fetchone()
             )
 
+    async def test_lane_close_during_preparation_cannot_send(self):
+        from kk.telegram_w2 import close_render_lane, _lane_open
+
+        entered, resume = threading.Event(), threading.Event()
+
+        def render(*data):
+            entered.set()
+            if not resume.wait(4):
+                raise AssertionError("slow fixture not released")
+            return build(*data)
+
+        manual = ManualReports(self.db, self.local, render)
+        task = asyncio.create_task(manual.send(101, "p0", 1, 77))
+        self.assertTrue(await asyncio.to_thread(entered.wait, 2))
+        closing = asyncio.create_task(close_render_lane(self.db))
+        await asyncio.sleep(0)
+        self.assertFalse(_lane_open(self.db))
+        resume.set()
+        try:
+            with self.assertRaisesRegex(Error, "render_lane_closed"):
+                await asyncio.wait_for(task, 2)
+        finally:
+            await asyncio.wait_for(closing, 2)
+        self.assertEqual(self.local.count, 0)
+
     async def test_cancel_during_render_suppresses_send(self):
         entered, resume = threading.Event(), threading.Event()
 

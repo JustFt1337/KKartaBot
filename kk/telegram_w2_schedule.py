@@ -15,7 +15,15 @@ from . import account_stats, rights, telemetry
 from .pipeline import Local
 from .protocol import Error, require
 from .storage import quiet
-from .telegram_w2 import _snapshot, _source, build, enabled
+from .telegram_w2 import (
+    _lane_open,
+    _prepare_local,
+    _snapshot,
+    _source,
+    build,
+    close_render_lane,
+    enabled,
+)
 
 
 def _binding(c, chat, pid, now):
@@ -307,7 +315,7 @@ class Scheduler:
             pin = (job["sid"], job["end_at"])
             try:
                 identity, *data = await asyncio.to_thread(_snapshot, *args, pinned=pin)
-                result = await asyncio.to_thread(self.renderer, *data)
+                result = await _prepare_local(self.db, self.renderer, *data)
                 await asyncio.to_thread(_snapshot, *args, pinned=pin, expected=identity)
             except Error:
                 await asyncio.to_thread(_finish, self.db, job, "render", "cancelled")
@@ -316,6 +324,9 @@ class Scheduler:
                 await asyncio.to_thread(_finish, self.db, job, "render", "failed")
                 return True
             if not await asyncio.to_thread(_transition, self.db, job, identity[1]):
+                return True
+            if not _lane_open(self.db):
+                await asyncio.to_thread(_finish, self.db, job, "sending", "cancelled")
                 return True
             delay = 0
             try:
@@ -356,7 +367,10 @@ def install(app, db, transport):
             yield
         finally:
             task.cancel()
-            with suppress(asyncio.CancelledError):
-                await task
+            try:
+                with suppress(asyncio.CancelledError):
+                    await task
+            finally:
+                await close_render_lane(db)
 
     app.cleanup_ctx.append(background)

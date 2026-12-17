@@ -191,6 +191,77 @@ class Schedule(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(pilot(restored), old)
         self.assertFalse(await Scheduler(restored, Capture()).step())
 
+    async def test_render_lane_shared_across_paths_same_bytes_and_thread(self):
+        import threading
+        from kk.telegram_w2 import ManualReports, build, close_render_lane
+
+        observed = []
+
+        def measured(*data):
+            observed.append(threading.current_thread())
+            return build(*data)
+
+        await Scheduler(self.db, self.sink, measured).step()
+        await ManualReports(self.db, self.sink, measured).send(101, "p0", 1, 60)
+        first, second = [x[1] for x in self.sink.items]
+        self.assertEqual((first.png, first.caption), (second.png, second.caption))
+        self.assertTrue(first.png.startswith(b"\x89PNG"))
+        self.assertIs(observed[0], observed[1])
+        self.assertTrue(observed[0].name.startswith("kk-local-w25-png"))
+        await close_render_lane(self.db)
+        self.assertFalse(observed[0].is_alive())
+
+    async def test_render_lane_drains_offloop_cancels_waiter_and_reopens_cleanly(self):
+        import contextvars
+        import threading
+        from kk.telegram_w2 import _prepare_local, close_render_lane
+
+        entered, resume, queued_ran = (
+            threading.Event(),
+            threading.Event(),
+            threading.Event(),
+        )
+        marker = contextvars.ContextVar("marker")
+        marker.set("local request")
+
+        def running():
+            entered.set()
+            if not resume.wait(5):
+                raise AssertionError("slow fixture not released")
+            return threading.current_thread(), marker.get()
+
+        active = asyncio.create_task(_prepare_local(self.db, running))
+        self.assertTrue(await asyncio.to_thread(entered.wait, 2))
+        queued = asyncio.create_task(_prepare_local(self.db, queued_ran.set))
+        await asyncio.sleep(0)  # submit the second item
+        closing = asyncio.create_task(close_render_lane(self.db))
+        try:
+            with self.assertRaises(asyncio.CancelledError):
+                await asyncio.wait_for(queued, 2)
+            self.assertFalse(queued_ran.is_set())
+            self.assertFalse(closing.done())
+            with self.assertRaisesRegex(Error, "render_lane_closed"):
+                await _prepare_local(self.db, queued_ran.set)
+            another = asyncio.create_task(close_render_lane(self.db))
+            await asyncio.sleep(0)
+            self.assertFalse(another.done())
+            closing.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await closing
+        finally:
+            resume.set()
+            await asyncio.wait_for(close_render_lane(self.db), 2)
+        await another
+        old, request_marker = await active
+        self.assertEqual(request_marker, "local request")
+        self.assertFalse(old.is_alive())
+        await close_render_lane(self.db)  # idempotent after shutdown
+        fresh = AccountStats(self.db.path, clock=lambda: self.now, w25_lab=True)
+        other = await _prepare_local(fresh, threading.current_thread)
+        self.assertIsNot(old, other)
+        await close_render_lane(fresh)
+        self.assertFalse(other.is_alive())
+
     async def test_real_partial_png_and_dedup_without_fresh_observations(self):
         await self.worker.step()
         self.assertEqual(self.state()["state"], "sent")

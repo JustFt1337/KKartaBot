@@ -1,6 +1,10 @@
 """W2.5 manual Classic reports. Opt-in lab; never opens a Telegram connection."""
 
 import asyncio
+import contextvars
+import threading
+import weakref
+from concurrent.futures import Future, ThreadPoolExecutor
 import os
 import time
 
@@ -16,6 +20,65 @@ from .telemetry_classic import window
 
 def enabled():
     return telemetry.enabled() and os.getenv("KK_W25_REPORTS") == "1"
+
+
+# The Local server has one AccountStats instance for its exclusively locked DB.
+# Manual and scheduled work share this lane; lightweight database work stays
+# on the usual executor. No thread is created on import or for disabled modes.
+_LANE_LOCK = threading.Lock()
+
+
+def _lane_open(db):
+    with _LANE_LOCK:
+        return not isinstance(getattr(db, "_w25_render_lane", None), Future)
+
+
+async def _prepare_local(db, formatter, *data):
+    require(enabled(), 404, "lab_disabled")
+    with _LANE_LOCK:
+        slot = getattr(db, "_w25_render_lane", None)
+        require(not isinstance(slot, Future), 503, "render_lane_closed")
+        if slot is None:
+            pool = ThreadPoolExecutor(
+                max_workers=1, thread_name_prefix="kk-local-w25-png"
+            )
+            cleanup = weakref.finalize(
+                db, pool.shutdown, wait=False, cancel_futures=True
+            )
+            slot = db._w25_render_lane = pool, cleanup
+        ctx = contextvars.copy_context()
+        future = asyncio.get_running_loop().run_in_executor(
+            slot[0], ctx.run, formatter, *data
+        )
+    return await future
+
+
+async def close_render_lane(db):
+    """Stop admitting work, cancel anything waiting, and join the active render off-loop."""
+    with _LANE_LOCK:
+        slot = getattr(db, "_w25_render_lane", None)
+        if isinstance(slot, Future):
+            stopped = slot
+        else:
+            stopped = db._w25_render_lane = Future()
+            if slot is None:
+                stopped.set_result(None)
+            else:
+                pool, cleanup = slot
+                cleanup.detach()
+
+                def join():
+                    try:
+                        pool.shutdown(wait=True, cancel_futures=True)
+                    except Exception as exc:
+                        stopped.set_exception(exc)
+                    else:
+                        stopped.set_result(None)
+
+                # Independent of the task that initiated cleanup. All callers wait
+                # for the same join, even when one caller is cancelled.
+                asyncio.get_running_loop().run_in_executor(None, join)
+    await asyncio.shield(asyncio.wrap_future(stopped))
 
 
 def _source(c, chat, pid, now, pref_rev=None, pinned=None):
@@ -174,7 +237,8 @@ class ManualReports:
             _snapshot, self.db, chat, pid, rev, claim=update_id
         )
         self.next_at = time.monotonic() + 10
-        result = await asyncio.to_thread(self.renderer, *data)
+        result = await _prepare_local(self.db, self.renderer, *data)
         await asyncio.to_thread(_snapshot, self.db, chat, pid, rev, expected=identity)
+        require(_lane_open(self.db), 503, "render_lane_closed")
         if not abandoned.is_set():
             return await self.transport.send(chat, result)
