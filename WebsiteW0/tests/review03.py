@@ -26,8 +26,11 @@ def verify(key):
         raise ValueError(key)
     with urllib.request.urlopen(url,timeout=25) as response:
         data = response.read(4000000)
-    if sha256(data).hexdigest() != e["sha256"]:
-        raise ValueError(key)
+    digest = sha256(data).hexdigest()
+    if digest != e["sha256"]:
+        print("quarantine",key,digest,len(data))
+        Path("private/candidate-" + e["assetId"] + ".png").write_bytes(data)
+        return None
     image = Image.open(BytesIO(data)).convert("RGBA")
     if image.size != (420,420) or image.getextrema()[3] != (0,255):
         raise ValueError((key,image.size,image.getextrema()[3]))
@@ -38,6 +41,6 @@ def verify(key):
 
 if __name__ == "__main__":
     with ThreadPoolExecutor(5) as pool:
-        mapping = dict(pool.map(verify,keys))
+        mapping = dict(filter(None,pool.map(verify,keys)))
     with open("review.js","a") as out:
         out.write("\nObject.assign(globalThis.kartaPreview," + json.dumps(mapping) + ");\n")

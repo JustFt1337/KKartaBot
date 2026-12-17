@@ -355,20 +355,27 @@ section,
   display: block;
   margin-top: 16px;
 }
+/* Original Studio frame, cropped in source coordinates in ui.js. */
 .client {
-  width: 100%;
+  display: block;
+  width: 96%;
+  justify-self: end;
   padding: 0;
-  overflow: hidden;
-  border-radius: var(--r);
-  box-shadow: 0 25px 48px #0004;
-  aspect-ratio: 1.49;
-  background: #392a49;
+  background: transparent;
+  border: none;
+  box-shadow: 0 16px 36px #0003;
 }
-.client img {
-  width: 151%;
+.client, .studio-window {
+  border-radius: 3.6% / 5.36%;
+}
+.studio-window {
+  width: 100%;
   height: auto;
-  border-radius: 0;
-  flex-shrink: 0;
+  clear: both;
+  overflow: hidden;
+}
+.client:hover {
+  box-shadow: 0 16px 36px #0003, 0 0 0 2px var(--accent);
 }
 .grid,
 .split {
@@ -444,7 +451,7 @@ section,
 }
 .account .nums {
   margin: 21px 0 4px;
-  align-items: baseline;
+  align-items: center;
 }
 .rate {
   color: #7edab0;
@@ -474,7 +481,7 @@ section,
   gap: 7px;
 }
 .meta img {
-  border-radius: 5px;
+  border-radius: 0;
 }
 .rows .account {
   display: grid;
@@ -581,6 +588,9 @@ dialog > img {
   width: 100%;
   height: auto;
   border-radius: 6px;
+}
+dialog:has(> .studio-window) {
+  width: min(858px, 94%);
 }
 dialog:has(> img) {
   width: min(980px, 94%);
@@ -769,6 +779,8 @@ form button {
     max-width: none;
   }
   .client {
+    width: 100%;
+    justify-self: center;
     max-width: 480px;
   }
   .auth {
@@ -901,6 +913,7 @@ form button {
     grid-template-columns: 1fr auto;
   }
   .rows .account .nums {
+    align-items: flex-end;
     flex-direction: column;
     gap: 2px;
     margin: 0;
@@ -924,9 +937,7 @@ form button {
   mask-image: linear-gradient(90deg, #0004, #000 65%);
   opacity: 0.15;
 }
-.client img {
-  width: 154%;
-}
+
 .art img {
   border-radius: 28%;
 }
@@ -1265,11 +1276,7 @@ svg[aria-hidden] {
   gap: 8px;
   font-size: 13px;
 }
-.nectar .game-raster {
-  background: var(--nectar, #606176);
-  border-radius: 100%;
-  padding: 3px;
-}
+
 .nectar meter::-webkit-meter-bar {
   background: var(--edge);
   border: 0;
@@ -1452,9 +1459,15 @@ body[data-theme="light"] .nectar meter {
 .comb .game-face img {
   mix-blend-mode: normal;
 }
-.rate svg{width:15px;height:15px;margin-right:3px}
+.rate svg{width:16px;height:16px}
 .nums{flex-wrap:wrap}
 .nums strong,.metrics strong{max-width:100%}
-.nums .rate{overflow-wrap:anywhere}
+.nums .rate {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  margin-inline-start: auto;
+}
 .game-face>span>img{display:block}
 body[data-theme=light] .asset-tile .game-face{outline:1px solid var(--edge)}
