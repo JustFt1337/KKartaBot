@@ -351,7 +351,7 @@ function settings() {
             `navigator.clipboard.writeText('W0-001').then(()=>notice('Скопировано|Copied')).catch(()=>notice('W0-001'))`,
             "bare",
           ),
-        btn(t("Тема и стиль|Theme and style"), "preferences()") +
+        appearanceControls() +
           sub("Язык|Language") +
           select(["Русский", "English"], +en, "en=!!+this.value") +
           sub("Часовой пояс|Time zone") +
@@ -366,7 +366,7 @@ function settings() {
           select(["1.25 T", "1 250 000 000 000"], fmt, "fmt=+this.value") +
           '<label><input type="checkbox" ' +
           (motion ? "checked" : "") +
-          " onchange=\"motion=this.checked;document.body.classList.toggle('still',this.checked)\"> Reduced motion</label>",
+          " onchange=\"motion=this.checked;saveAppearance();document.body.classList.toggle('still',this.checked)\"> Reduced motion</label>",
         link("recover", t("Сменить пароль|Change password")) +
           sub("Email · demo@example.invalid") +
           sub("Chromium · " + t("Текущая сессия|Current session")) +

@@ -1,0 +1,1 @@
+const kartaAssetPack = Object.freeze({});

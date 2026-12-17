@@ -29,6 +29,8 @@ const bees = [
   "Fire",
   "Tabby",
 ];
+// Keep original indices stable for W0 sample hives.
+for (const e of kartaAssetRegistry.entries) if(e.category==="Bee Faces" && !bees.includes(e.name.replace(/ Bee$/,""))) bees.push(e.name.replace(/ Bee$/,""));
 const sample = () =>
   Array.from({ length: 50 }, (_, i) => ({
     type: [0, 1, 2, 3, 1, 3, 2, 1, 3, 4, 6, 5, 7, 3, 8, 2, 0][i % 17],
@@ -105,6 +107,7 @@ let skin = "Native",
   historyDate = 0,
   period = 0;
 const titles = {
+  assets: "Каталог ресурсов|Asset Explorer",
   home: "Витрина|Store",
   product: "Konturnaya Karta",
   dash: "Аккаунты|Accounts",
@@ -128,6 +131,7 @@ const titles = {
   cancel: "Запрос отменён|Request cancelled",
 };
 const paths = {
+  assets: "M3 5h18v14H3z M3 15l5-5 4 4 3-3 6 6 M16 8h.01",
   dash: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
   rank: "M2 20h20 M4 17V9h5v8 M9 17V4h6v13 M15 17v-6h5v6",
   advisor: "M2 12h5l3-9 4 18 3-9h5",

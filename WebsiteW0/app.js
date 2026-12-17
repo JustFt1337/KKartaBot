@@ -38,6 +38,8 @@ ${login ? btn("Telegram", "location.hash='confirm'", "secondary") + line(link("r
   );
 }
 function render() {
+  saveAppearance();
+  document.body.classList.toggle("still",motion);
   document.documentElement.lang = en ? "en" : "ru";
   document.body.dataset.skin = skin;
   document.body.dataset.theme =
@@ -56,11 +58,13 @@ function render() {
     advisor: hivePage,
     recipe: recipePage,
     bond: bondPage,
+    assets: assetExplorer,
   };
   $("#app").innerHTML = shell(
     (pages[page] || (["home", "product"].includes(page) ? storePage : auth))(),
     !!pages[page],
   );
+  bindAssetExplorer();
   document.title = "KARTA · " + t(titles[page]);
   for (const el of document.querySelectorAll(".tabs .on"))
     el.parentNode.scrollLeft = el.offsetLeft - el.parentNode.offsetLeft;

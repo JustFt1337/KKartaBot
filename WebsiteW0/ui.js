@@ -6,8 +6,11 @@ const $ = (q) => document.querySelector(q),
       .replaceAll("&", "&amp;")
       .replaceAll("<", "&lt;")
       .replaceAll('"', "&quot;");
-const pic = (id, size = 34) =>
-  `<img width="${size}" height="${size}" src="${assets[id]}" alt="">`;
+const pic = (id, size = 34) => {
+  if (/^b\d+$/.test(id)) return beePicture(+id.slice(1),size);
+  if (/^i\d+$/.test(id)) return itemPicture(+id.slice(1),size);
+  return '<img width="'+size+'" height="'+size+'" src="'+assets[id]+'" alt="" title="W0 sample">';
+};
 const av = (id, size = 44) =>
   `<span class="avatar">${pic("a" + id, size)}</span>`;
 const icon = (key) =>
@@ -36,6 +39,7 @@ const menuKeys = [
   "bond",
   "settings",
   "home",
+  "assets",
 ];
 function navigation() {
   return menuKeys
@@ -90,43 +94,7 @@ function notice(s) {
   clearTimeout(timer);
   timer = setTimeout(() => ($("output").textContent = ""), 2500);
 }
-function preferences() {
-  modal(
-    "<h2>Design · W0</h2>" +
-      tag("Направление|Direction") +
-      line(
-        ["Graphite", "Soft Glass", "Native"]
-          .map((x) =>
-            btn(
-              x === "Native" ? "Karta Native" : x,
-              `skin='${x}';render();preferences()`,
-              skin === x ? "primary" : "",
-            ),
-          )
-          .join(""),
-        "",
-        "wrap",
-      ) +
-      tag("Оформление|Appearance") +
-      line(
-        ["dark", "light", "system"]
-          .map((x, i) =>
-            btn(
-              t(["Тёмная|Dark", "Светлая|Light", "Авто|System"][i]),
-              `theme='${x}';render();preferences()`,
-              theme === x ? "primary" : "",
-            ),
-          )
-          .join(""),
-      ) +
-      sub(
-        "Данные вымышлены. Изменения живут до перезагрузки.|Demo data resets on reload.",
-      ) +
-      link("home") +
-      " · " +
-      link("dash"),
-  );
-}
+function preferences() { modal("<h2>"+t("Внешний вид|Appearance")+"</h2>"+appearanceControls()); }
 function help() {
   modal(
     "<h2>" +

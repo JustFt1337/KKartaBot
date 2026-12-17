@@ -2,7 +2,7 @@ function hivePage() {
   const builder = page === "builder",
     bee = hive[beeSlot],
     count = (i) => hive.filter((x) => x.type === i).length;
-  const comb = `<div class="comb">${hive.map((b, i) => btn(pic("b" + b.type, 42) + "<em>" + b.level + "</em>", `beeSlot=${i};render()`, (b.gift ? "gift " : "") + (i === beeSlot ? "chosen" : ""), bees[b.type] + " " + (i + 1))).join("")}</div>`;
+  const comb = `<div class="comb">${hive.map((b, i) => btn(beePicture(b.type, 42, true) + "<em>" + b.level + "</em>", `beeSlot=${i};render()`, (b.gift ? "gift " : "") + (i === beeSlot ? "chosen" : ""), bees[b.type] + " " + (i + 1))).join("")}</div>`;
   const mix = bees
     .map((x, i) =>
       count(i)
