@@ -28,7 +28,8 @@ with sync_playwright() as pw:
                     selector = '.account .meta img' if route == "dash" else 'img[alt="Treat"]'
                     images = p.locator(selector)
                     assert images.count() == (15 if route == "dash" else 1), (route, images.count())
-                    assert images.evaluate_all("xs=>xs.every(i=>i.complete && i.naturalWidth===420 && i.naturalHeight===420 && i.getAttribute('src').startsWith('private/hd-'))"), (route, images.evaluate_all("xs=>xs.map(i=>[i.alt,i.getAttribute('src'),i.naturalWidth])"))
+                    expected = 420 if route == "dash" else 150
+                    assert images.evaluate_all("(xs,n)=>xs.every(i=>i.complete && i.naturalWidth===n && i.naturalHeight===n && i.getAttribute('src').startsWith('private/hd-') && i.naturalWidth>=i.getBoundingClientRect().width*devicePixelRatio && i.naturalHeight>=i.getBoundingClientRect().height*devicePixelRatio)",expected), (route, images.evaluate_all("xs=>xs.map(i=>[i.alt,i.getAttribute('src'),i.naturalWidth,i.getBoundingClientRect().width])"))
                     if route == "dash":
                         assert p.locator('.nums .rate svg').count() == 5
                     assert p.evaluate("""Array.from(document.querySelectorAll('.rate svg')).every(i=>{
