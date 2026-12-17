@@ -292,7 +292,12 @@ async def run(folder):
             assert await p.locator(".rows .account").count() == 1
             await p.get_by_role("button", name="Grid", exact=True).click()
             await p.locator(".grid .account").click()
-            assert await p.locator(".metrics strong").all_text_contents() == ["—"] * 4
+            if os.getenv("KK_W2_LAB") == "1" and os.getenv("KK_MODE") == "local":
+                await p.locator('[data-live="overview"]').get_by_text(
+                    "Передача статистики выключена для этого профиля."
+                ).wait_for()
+            else:
+                assert await p.locator(".metrics strong").all_text_contents() == ["—"] * 4
             await p.locator("main > .tabs button").nth(1).click()
             assert await p.locator("main section .row").count() == 13
             await p.locator('main > a[href="/account"]').click()

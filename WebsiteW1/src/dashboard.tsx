@@ -1,5 +1,6 @@
 import { useState, CSSProperties } from "react";
 import { User } from "./api";
+import { LiveOverview } from "./live-overview";
 import { Icon, Picker, Tabs, t } from "./ui";
 import { stockNames } from "../generated/rules";
 import { entries, itemKey } from "./assets";
@@ -66,7 +67,9 @@ export function Dashboard({
           index={tab}
           change={show}
         />
-        {tab === 0 && (
+        {tab === 0 && u.telemetry_lab && profile.active ? (
+          <LiveOverview key={u.kkid + ":" + profile.pid} u={u} pid={profile.pid} />
+        ) : tab === 0 && (
           <>
             <div className="metrics">
               {[
