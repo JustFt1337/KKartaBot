@@ -50,3 +50,11 @@
 .snapshot-notebook .snapshot-table { border-collapse:collapse; width:100%; margin:12px 0; }
 .snapshot-notebook .snapshot-table caption { color:var(--muted); text-align:start; }
 .snapshot-notebook .snapshot-table :is(td,th) { text-align:start; padding:6px; border-bottom:1px solid var(--edge); font-variant-numeric:tabular-nums; }
+.manual-summary fieldset { display:flex; flex-wrap:wrap; gap:8px 18px; border:1px solid var(--edge); border-radius:var(--r); padding:10px; margin:0 0 10px; }
+.manual-summary fieldset label { display:inline-flex; align-items:center; gap:6px; min-width:0; overflow-wrap:anywhere; }
+.manual-summary fieldset input { width:auto; margin:0; }
+.account .summary-readout { text-align:start; min-width:0; }
+.account .summary-readout dl { display:grid; gap:6px; margin:10px 0; }
+.account .summary-readout dl > div { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; }
+.account .summary-readout dd { margin:0; min-width:0; font-weight:700; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.account .summary-readout dt, .account .summary-readout p { color:var(--muted); font-size:.84rem; }

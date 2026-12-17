@@ -18,6 +18,7 @@ from kk.cabinet import MemoryMail, install
 from kk.pipeline import Local
 from kk import telemetry as w
 from tests.test_telemetry import AccountStats, NOW, opening, prefs, seed, token
+from check_manual_summary import check_summary
 
 
 async def run(root):
@@ -343,11 +344,12 @@ async def run(root):
             await notebook.get_by_role("button",name="Показать снимки").click()
             await expect(notebook.get_by_text("Нет разрешения на чтение снимков.",exact=False)).to_be_visible()
             assert live.count("snapshots") == previous and not await notebook.locator("table").count()
+            await check_summary(page, db, now, origin, capture)
             assert not errors, errors
             await browser.close()
     finally:
         await runner.cleanup()
-    print("W2.4 loopback HTTPS / Chromium: empty, exact metrics, stale, RU/EN, desktop/mobile, both themes, consent off, latest-only isolation, gated session history, raw/hour, exact chart, keyboard/gaps, same-profile comparison without extra reads, scoped JSON export, exact confirmation, stale erase revision, profile-only erasure, independent diagnostic consent, receipt pagination, typed snapshot IDs, zero vs absent and permission gates OK")
+    print("W2.4 loopback HTTPS / Chromium: empty, exact metrics, stale, RU/EN, desktop/mobile, both themes, consent off, latest-only isolation, gated session history, raw/hour, exact chart, keyboard/gaps, same-profile comparison without extra reads, scoped JSON export, exact confirmation, stale erase revision, profile-only erasure, independent diagnostic consent, receipt pagination, typed snapshot IDs, zero vs absent, explicit serial multi-profile reads, revision race and atomic clearing OK")
 
 
 if __name__ == "__main__":

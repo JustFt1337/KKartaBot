@@ -5,6 +5,7 @@ import { SessionHistory } from "./session-history";
 import { LabPrivacy } from "./lab-privacy";
 import { IncidentHistory } from "./incident-history";
 import { SnapshotNotebook } from "./snapshot-notebook";
+import { ManualSummary, ProfileCardReadout } from "./manual-summary";
 import { Icon, Picker, Tabs, t } from "./ui";
 import { stockNames } from "../generated/rules";
 import { entries, itemKey } from "./assets";
@@ -266,6 +267,7 @@ export function Dashboard({
           ))}
         </div>
       </div>
+      <ManualSummary key={JSON.stringify([u.kkid,u.telemetry_lab,u.profiles.map(p=>[p.pid,p.active])])} u={u}>{data =>
       <div className={list ? "rows" : "grid"}>
         {visible.map((x) => (
           <button className="account" key={x.pid} onClick={() => change(x.pid)}>
@@ -283,6 +285,7 @@ export function Dashboard({
               </div>
               <Icon id="next" />
             </div>
+            {data.has(x.pid) ? <ProfileCardReadout result={data.get(x.pid)!} u={u}/> : <>
             <div className="line spread nums">
               <strong>—</strong>
               <span className="rate">
@@ -296,9 +299,11 @@ export function Dashboard({
                 {t("Плантеры", "Planters")} · —
               </span>
             </div>
+            </>}
           </button>
         ))}
       </div>
+      }</ManualSummary>
       {!visible.length && (
         <section>
           <p>
