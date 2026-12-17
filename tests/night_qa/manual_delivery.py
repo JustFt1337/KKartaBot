@@ -2,7 +2,7 @@
 import asyncio, json, os, tempfile
 from pathlib import Path
 from unittest.mock import patch
-from kk import telemetry
+from kk import account_stats, telemetry
 from kk.account_stats import AccountStats
 from kk.pipeline import Local
 from kk.telegram_w2 import ManualReports
@@ -37,7 +37,8 @@ async def run():
       def account_suspended(db,n):
         with db.tx() as c:c.execute("UPDATE users SET state='blocked' WHERE uid='u0'")
       def visibility_change(db,n):
-        with db.tx() as c:c.execute("UPDATE pilot SET rev=rev+1 WHERE profile='p0'")
+        with db.tx() as c:
+            account_stats.configure(c,"u0","p0",n[0],upload=False,auto=False,visible=["bag"])
       for label,cb in [("expiry-during-render",expire),("history-consent-off-during-render",history_off),
           ("device-unpaired-during-render",device_revoked),("account-suspended-during-render",account_suspended),
           ("presentation-revision-during-render",visibility_change)]:

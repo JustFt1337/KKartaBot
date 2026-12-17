@@ -20,6 +20,8 @@ PYTHONPATH=. python tests/night_qa/diagnostics_acceptance.py
 PYTHONPATH=. python tests/night_qa/classic_pixels_acceptance.py
 PYTHONPATH=. python tests/night_qa/hour_boundary_acceptance.py
 python tests/night_qa/leaderboard_acceptance.py
+python tests/night_qa/ranking_isolation_acceptance.py
+python tests/night_qa/overview_access_acceptance.py kk/w1
 node tests/night_qa/progression_acceptance.mjs
 ```
 
@@ -43,3 +45,6 @@ node tests/night_qa/progression_acceptance.mjs
 - **Пиксели Classic W2:** синтетические наблюдения. При неизвестной фазе видны положительный и отрицательный темп, пробелы не заполняются, покрытие равно 10%. Рюкзак показывает отдельные точки с нулём и значением 182%; при неизвестной вместимости точки нет. Для отдельной проверки S1 можно запустить `python -m unittest kk_classic.fidelity_checks.Fidelity.test_image_regression -v`.
 
 - **Покрытие на границе UTC-часа:** 72 порядка поступления синтетических пакетов во временные базы SQLite. Независимая проверка по каждой секунде, ровно 60/61 секунда, запоздалый null до, на и после границы, настоящие нули, длинные пропуски и идемпотентный повтор.
+
+- **Публичные рейтинги W1 и отдельное демо W0:** прямые #rank и #player в двух локализациях/размерах. W1 не показывает ни имён, ни графика, ни баллов и не обращается к провайдеру. Демо W0 продолжает явно помечать тестовых игроков и запрещает соединения.
+- **Проверка разрешений и доступность Dashboard:** некорректные поля согласия не запускают чтение последнего наблюдения; повреждённый повторный ответ при смене ревизии и строки другого профиля не отображаются. Имена карточек не меняются при переключении вида, клавиатура переключает подписанные состояния aria-pressed.
