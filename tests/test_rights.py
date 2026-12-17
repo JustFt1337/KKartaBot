@@ -460,7 +460,7 @@ class Rights(unittest.TestCase):
             with db.tx() as c:
                 self.assertEqual(
                     [r[0] for r in c.execute("SELECT v FROM schema_versions ORDER BY v")],
-                    [2, 3, 4, 5, 6],
+                    [2, 3, 4, 5, 6, 7],
                 )
                 self.assertEqual(
                     c.execute("SELECT badge FROM badges WHERE uid='owner'").fetchone()[0],
@@ -476,3 +476,37 @@ class Rights(unittest.TestCase):
                     c.execute("SELECT username FROM users WHERE uid='owner'").fetchone()[0],
                     "owner",
                 )
+
+    def test_native_device_projection_and_logout(self):
+        self.grant(0, 3)
+        pid = self.call("a", "profiles", name="primary")["pid"]
+        other = self.call("a", "profiles", name="private-other")["pid"]
+        with self.db.tx() as c:
+            c.execute("UPDATE users SET avatar='bee3d:Baby Bee' WHERE uid='a'")
+        a, b, sibling = self.connect(pid), self.connect(pid), self.connect(other)
+        info = self.call(None, "device", token=a)
+        self.assertEqual((info["used"], info["free"], info["term"]), (2, 1, "lifetime"))
+        self.assertEqual(info["avatar_label"], "Baby Bee")
+        self.assertEqual(info["profile_id"], pid)
+        for hidden in (a, b, sibling, other, "private-other", "digest", "password"):
+            self.assertNotIn(hidden, str(info))
+        for _ in range(2):
+            self.call(None, "device/logout", token=a, did="ignored")
+        self.assertRaises(Error, self.call, None, "device", token=a)
+        self.call(None, "device", token=b)
+        self.call(None, "device", token=sibling)
+        self.now += 30 * DAY
+        with self.assertRaises(Error) as expired:
+            self.call(None, "device", token=b)
+        self.assertEqual(expired.exception.reason, "device_expired")
+
+    def test_native_logout_while_license_lapsed(self):
+        self.grant()
+        pid = self.call("a", "profiles", name="temporary")["pid"]
+        token = self.connect(pid)
+        info = self.call(None, "device", token=token)
+        self.assertEqual((info["free"], info["term"]), (0, "timed"))
+        self.now += DAY + 1
+        self.call(None, "device/logout", token=token)
+        self.admin("extend", target="a", days=1, rev=1)
+        self.assertRaises(Error, self.call, None, "device", token=token)

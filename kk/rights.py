@@ -337,6 +337,8 @@ def pairing_code(d):
 
 
 def pairing(c, uid, op, d, now):
+    from .telemetry import enabled
+
     c.execute("DELETE FROM pairs WHERE expires<=?", (now,))
     c.execute(
         "DELETE FROM devices WHERE expires<=? OR (seen IS NULL AND created<=?)",
@@ -385,6 +387,12 @@ def pairing(c, uid, op, d, now):
                 rev,
             ),
         )
+        if enabled():
+            c.execute(
+                """INSERT INTO w_scope SELECT d.did,p.stats,p.diagnostics
+                FROM devices d CROSS JOIN w_pair p WHERE d.digest=? AND p.secret=?""",
+                (digest(token), secret),
+            )
         c.execute("DELETE FROM pairs WHERE secret=?", (secret,))
         return {"token": token}
     account(c, uid)
@@ -402,7 +410,8 @@ def pairing(c, uid, op, d, now):
         ]
         return dict(
             name=pair["name"],
-            scopes=SCOPES if "stats" in lic["features"] else [],
+            scopes=(SCOPES if "stats" in lic["features"] else [])
+            + (["diagnostics:write"] if enabled() and "diagnostics" in lic["features"] else []),
             profiles=choices,
             free=max(0, lic["slots"] - len(choices)),
             features=lic["features"],
@@ -422,7 +431,12 @@ def pairing(c, uid, op, d, now):
             )["pid"]
         else:
             pid = string(d, "pid")
-        authorize(c, uid, pid, now, None)
+        grant = authorize(c, uid, pid, now, None)
+        if enabled():
+            c.execute(
+                "INSERT INTO w_pair SELECT secret,?,? FROM pairs WHERE code=?",
+                ("stats" in grant["features"], "diagnostics" in grant["features"], code),
+            )
         c.execute(
             "UPDATE pairs SET uid=?,pid=?,name=? WHERE code=?",
             (uid, pid, string(d, "name", default=pair["name"]), code),
@@ -973,19 +987,34 @@ def dispatch(c, uid, op, d, now):
     if op in ("pair", "pair/inspect", "pair/decision", "pair/poll"):
         return pairing(c, uid, op, d, now)
     if op in ("device", "device/logout"):
-        row = device(c, string(d, "token", 128), now)
-        uid = row["uid"]
+        token = string(d, "token", 128)
         if op == "device/logout":
-            revoke(c, uid, row["did"])
+            # A lapse in entitlement must never prevent self-revocation.
+            # Ignore all supplied account/profile/device IDs.
+            c.execute("DELETE FROM devices WHERE digest=?", (digest(token),))
             return {}
+        from .accounts import AVATARS
+
+        row = device(c, token, now)
+        uid = row["uid"]
         user = account(c, uid)
-        info = snapshot(c, uid, now)
+        lic = license_info(c, uid, now)
+        # Revalidation runs periodically. Avoid materializing all sibling
+        # profiles and sessions (including their private metadata).
+        used = one(c, "SELECT count(*) FROM profiles WHERE uid=? AND active=1", uid)[0]
+        profile = one(
+            c, "SELECT name FROM profiles WHERE uid=? AND pid=?", uid, row["pid"]
+        )[0]
+        avatar = AVATARS.get(user["avatar"])
         return dict(
             **{k: user[k] for k in ("username", "display", "kkid", "avatar", "state", "role")},
-            license=info["license"],
-            badges=info["badges"],
-            used=sum(p["active"] for p in info["profiles"]),
-            profile=next(p["name"] for p in info["profiles"] if p["pid"] == row["pid"]),
+            license=lic,
+            term="lifetime" if lic["ends"] is None else "timed",
+            avatar_label=avatar[0] if avatar else None,
+            badges=[x[0] for x in c.execute("SELECT badge FROM badges WHERE uid=?", (uid,))],
+            used=used,
+            free=max(0, lic["slots"] - used),
+            profile=profile,
             profile_id=row["pid"],
             device=row["name"],
             seen=now,

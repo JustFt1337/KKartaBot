@@ -208,8 +208,69 @@ export function Reports({ u, flow }: { u: User; flow: Flow }) {
         <section key={x.pid}>
           <h2>{x.name}</h2>
           <ProfileReports flow={flow} pid={x.pid} u={u} />
+          {u.telemetry_lab && <LabConsent pid={x.pid} flow={flow} />}
         </section>
       ))}
     </>
+  );
+}
+
+type Consent = {
+  rev: number;
+  stats: boolean;
+  history: boolean;
+  bag: boolean;
+  inventory: boolean;
+  diagnostics: boolean;
+};
+
+function LabConsent({ pid, flow }: { pid: string; flow: Flow }) {
+  const [values, set] = useState<Consent>();
+  const [message, notify] = useState("");
+  const [busy, lock] = useState(false);
+  useEffect(() => {
+    let current = true;
+    api<Consent>("w2/preferences", { pid })
+      .then(p => { if (current) set(p); })
+      .catch(e => notify(flow.errorText(e)));
+    return () => { current = false; };
+  }, [pid]);
+  if (!values) return <p role="status">{message}</p>;
+  const labels = {
+    stats: t("Передача баланса мёда", "Upload honey balance"),
+    bag: t("Пыльца и вместимость", "Pollen and capacity"),
+    history: t("История за 48 ч, итоги и сессии за 30 дней", "48h detail, 30 days of totals and sessions"),
+    diagnostics: t("Ручные отчёты об отключении за 7 дней", "Manual disconnect reports for 7 days"),
+  };
+  return (
+    <details data-lab="telemetry">
+      <summary>{t("Телеметрия на стенде", "Telemetry lab")}</summary>
+      <p>{t("Разрешения профиля для всех его устройств. Запустите сбор отдельно в клиенте. Отзыв остановит передачу, старые записи останутся до истечения срока хранения.",
+        "Profile permissions apply to all its devices. Start collection separately in the client. Revoking stops uploads and keeps existing records until expiry.")}</p>
+      <form onSubmit={async event => {
+        event.preventDefault();
+        lock(true);
+        try {
+          const saved = await api<Consent>("w2/consent", { ...values, pid });
+          set(saved);
+          notify(t("Сохранено. Запустите передачу заново.", "Saved. Restart uploads in the client."));
+        } catch (e) {
+          notify(flow.errorText(e));
+        } finally { lock(false); }
+      }}>
+        {(Object.keys(labels) as Array<keyof typeof labels>).map(key => (
+          <label key={key}>
+            <input type="checkbox" name={"lab-" + key} checked={values[key]}
+              disabled={busy || ((key === "bag" || key === "history") && !values.stats)}
+              onChange={e => set(key === "stats" && !e.target.checked
+                ? { ...values, stats: false, bag: false, history: false, inventory: false }
+                : { ...values, [key]: e.target.checked })} />
+            {labels[key]}
+          </label>
+        ))}
+        <button className="primary" disabled={busy}>{t("Сохранить разрешения", "Save permissions")}</button>
+        <p role="status">{message}</p>
+      </form>
+    </details>
   );
 }

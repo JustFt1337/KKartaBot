@@ -26,7 +26,7 @@ def migrate(db):
         c.execute(
             "CREATE TABLE IF NOT EXISTS schema_versions(v INTEGER PRIMARY KEY, checksum TEXT, applied INTEGER)"
         )
-        for v in (2, 3, 4, 5, 6):
+        for v in (2, 3, 4, 5, 6, 7):
             body = Path(__file__).with_name(f"{v:03}.sql").read_text(encoding="utf-8")
             checksum = digest(body.encode())
             row = c.execute(
@@ -260,6 +260,8 @@ class Accounts:
             "deletion",
             "admin",
             "pilot/import",
+            "w2/export",
+            "w2/erase",
         ):
             proof = self.passwords(browser, op, d)
         elif op == "pair/decision" and "pair_ticket" not in d:
@@ -585,11 +587,22 @@ class Accounts:
 
         u = dict(get(c, "SELECT * FROM users WHERE uid=?", uid))
         require(u["state"] != "blocked", 403, "blocked")
+        if op.startswith("w2/"):
+            from . import telemetry
+
+            action = op[3:]
+            require(telemetry.enabled() and action in telemetry.WEB and s, 404, "private")
+            if action in ("erase", "export"):
+                require(proof and proof[0] == uid and proof[1], 401, "unauthorized")
+            return telemetry.owner(c, uid, action, d, now)
         if op == "logout":
             c.execute("DELETE FROM web_sessions WHERE sid=?", (s["sid"],))
             return {"_cookie": secret()}
         if op == "me":
             del u["uid"]
+            from .telemetry import enabled
+            if s and enabled():
+                u["telemetry_lab"] = True
             prefs = get(c, "SELECT skin,theme,numbers,motion,hives,statistics,collections FROM appearance WHERE uid=?", uid)
             u["appearance"] = dict(prefs) if prefs else None
             u.update(email=None, telegram=None, sessions=[])

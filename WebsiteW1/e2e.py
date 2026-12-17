@@ -357,6 +357,19 @@ async def run(folder):
             await submit(p, "section form button", "stats/configure")
             await goto(p, "/stats")
             await p.wait_for_selector("[name=auto]:checked")
+            if os.getenv("KK_W2_LAB") == "1" and os.getenv("KK_MODE") == "local":
+                panel = p.locator("details[data-lab=telemetry]").first
+                await panel.locator("summary").click()
+                for key in ("stats", "history", "bag"):
+                    await panel.locator(f"[name=lab-{key}]").check()
+                async with p.expect_response(origin + "/kk/v2/consent") as saved:
+                    await panel.locator("button").click()
+                assert (await saved.value).status == 200
+                await goto(p, "/stats")
+                await panel.locator("summary").click()
+                assert await panel.locator("[name=lab-history]").is_checked()
+                assert not await panel.locator("[name=lab-diagnostics]").is_checked()
+                print("W2 consent pass", flush=True)
             await goto(p, "/settings")
             await p.locator("main > .tabs button").nth(4).click()
             await p.check("[name=public]")

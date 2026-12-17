@@ -123,6 +123,17 @@ def install(app, accounts, edge=None):
     dist = WEB.parent / "w1"
     if w1 and not (dist / "index.html").is_file():
         raise RuntimeError("Missing WebsiteW1 build")
+    from . import telemetry
+    from kk_classic.contract import unique
+
+    if telemetry.enabled():
+        app[telemetry.DATABASE] = accounts.db
+        app.cleanup_ctx.append(telemetry.maintenance)
+    # FIFO before BEGIN IMMEDIATE. Cap retained bodies and keep the
+    # default executor available for browser auth, S1 and diagnostics.
+    live_slots = asyncio.Semaphore(48)
+    live_writer = asyncio.Lock()
+    pending = {}
     limits = Limits()
     slots = asyncio.Semaphore(8)
 
@@ -184,11 +195,18 @@ def install(app, accounts, edge=None):
 
     async def handle(req):
         op = req.match_info.get("op", "csrf")
+        live = req.path.startswith("/kk/v2/")
+        require(not op.startswith("w2/"), 404, "private")
+        native = live and op in telemetry.DEVICE
+        if live:
+            require(telemetry.enabled() and not req.query_string and (native or op in telemetry.WEB), 404, "private")
+            if not native:
+                op = "w2/" + op
         if op == "profile/card":
             require(w1, 404, "private")
         cookie = req.cookies.get(COOKIE, "")
         ip = req.headers.get("X-KK-IP") if edge else req.remote
-        limits.check(("ip", ip), 180)
+        limits.check(("live" if live else "ip", ip), 180)
 
         def csrf(key):
             return hashed("csrf:" + key)
@@ -209,7 +227,7 @@ def install(app, accounts, edge=None):
             max_body = 16384
             if req.content_length is not None:
                 require(0 < req.content_length <= max_body, 413, "size")
-            if op not in ("pair", "pair/poll", "device", "device/logout"):
+            if not native and op not in ("pair", "pair/poll", "device", "device/logout"):
                 require(
                     cookie
                     and req.headers.get("Origin") == accounts.origin
@@ -228,8 +246,28 @@ def install(app, accounts, edge=None):
                     require(len(buf) + len(chunk) <= max_body, 413, "size")
                     buf.extend(chunk)
                 require(buf, 413, "size")
-                d = json.loads(buf)
+                d = json.loads(buf, object_pairs_hook=unique) if live else json.loads(buf)
             require(type(d) == dict)
+            if native:
+                auth = req.headers.get("Authorization", "")
+                require(len(req.headers.getall("Authorization", [])) == 1, 401, "device")
+                require(re.fullmatch(r"Bearer kkd_[a-zA-Z0-9_-]{43}", auth), 401, "device")
+                key = hashed(auth)
+                limits.check(("w2", key), 30)
+                require(not live_slots.locked() and pending.get(key, 0) < 3, 503, "busy")
+                async with live_slots:
+                    pending[key] = pending.get(key, 0) + 1
+                    try:
+                        async with asyncio.timeout(4):
+                            async with live_writer:
+                                result = await asyncio.to_thread(
+                                    telemetry.write, accounts.db, auth[7:], op, d
+                                )
+                    finally:
+                        pending[key] -= 1
+                        if not pending[key]:
+                            del pending[key]
+                return web.json_response(result, status=202 if result.get("duplicate") is False else 200)
             if op in ("device", "device/logout"):
                 auth = req.headers.get("Authorization", "")
                 require(auth.startswith("Bearer "), 401, "device")
@@ -256,6 +294,8 @@ def install(app, accounts, edge=None):
                 limits.check((op, ip), 10)
             if op in (
                 "password",
+                "w2/export",
+                "w2/erase",
                 "email/start",
                 "email/finish",
                 "deletion",
@@ -297,3 +337,5 @@ def install(app, accounts, edge=None):
         app.router.add_get(path, page)
     app.router.add_get("/kk/v1/csrf", handle, allow_head=False)
     app.router.add_post("/kk/v1/{op:.+}", handle)
+    if telemetry.enabled():
+        app.router.add_post("/kk/v2/{op}", handle)
