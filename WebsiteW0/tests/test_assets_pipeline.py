@@ -1,3 +1,4 @@
+import hashlib
 import json
 import sys
 import tempfile
@@ -12,12 +13,16 @@ class AssetTests(unittest.TestCase):
     def test_metadata(self):
         r=json.loads((ROOT/"asset-registry.json").read_text())
         e=r["entries"]
-        self.assertEqual(len(e),310)
-        self.assertEqual(len({x["key"] for x in e}),310)
-        self.assertEqual(len({x["assetId"] for x in e}),308)
+        self.assertEqual(len(e),682)
+        self.assertEqual(len({x["key"] for x in e}),682)
+        self.assertEqual(len({x["assetId"] for x in e if x["assetId"]}),333)
         self.assertEqual(sum(x["category"]=="Bee Faces" for x in e),46)
         self.assertEqual(sum(x["category"]=="Bee Portraits" for x in e),46)
-        self.assertTrue(all(x["visualStatus"]=="unreviewed" for x in e))
+        self.assertEqual(sum("indexRef" in x for x in e),330)
+        self.assertEqual(len({x["sha256"] for x in e}),662)
+        self.assertEqual(sum(x["visualStatus"]=="conflict" for x in e),2)
+        self.assertTrue(all(x["rights"]!="approved" for x in e))
+        self.assertEqual(json.loads((ROOT/"asset-registry.js").read_text().split(" = ",1)[1].strip().rstrip(";")),r)
     def test_approval_and_transparency(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)
@@ -30,6 +35,20 @@ class AssetTests(unittest.TestCase):
                 build([{**a,"rights":"unknown"}],source,root)
             with self.assertRaises(ValueError):
                 build([{**a,"file":"../asset-registry.json"}],source,root)
+            def bind_source():
+                a["sourceSha256"]=hashlib.sha256((source/"test.png").read_bytes()).hexdigest()
+                r=json.loads((root/"asset-registry.json").read_text())
+                r["entries"][0]["sha256"]=a["sourceSha256"]
+                (root/"asset-registry.json").write_text(json.dumps(r))
+            bind_source()
+            with self.assertRaisesRegex(ValueError,"Empty"):
+                build([a],source,root)
+            im=Image.open(source/"test.png").copy()
+            im.paste("white",(5,5,45,20))
+            im.save(source/"test.png")
+            with self.assertRaisesRegex(ValueError,"bytes"):
+                build([a],source,root)
+            bind_source()
             pack=build([a],source,root)
             x=pack[a["key"]]
             self.assertEqual((x["width"],x["height"],x["alpha"]),(64,32,True))

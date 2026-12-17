@@ -1,8 +1,88 @@
+let hiveSkin = 0;
+const paints = [
+  "#35313a",
+  "#1a1b22",
+  "#395b98",
+  "#88444e",
+  "#42715f",
+  "#884f78",
+  "#c8c8d4",
+  "#6d4587",
+  "#2f8595",
+  "#ae8238",
+  "#9b414a",
+  "#676775",
+  "#6f94b5",
+];
+const skins = [
+  "Default",
+  "Black",
+  "Blue",
+  "Red",
+  "Green",
+  "Pink",
+  "White",
+  "Wavy Purple",
+  "Wavy Cyan",
+  "Wavy Gold",
+  "Wavy Festive",
+  "Doodle",
+  "Icy Crowned",
+];
+const beeGear = ["—", "Toy Horn", "Toy Drum", "Paperclip"];
+function showCell(b, i) {
+  const gear = +b.equip
+    ? '<span class="gear">' +
+      assetPicture("beequip:" + beeGear[b.equip], 16) +
+      "</span>"
+    : "";
+  const mut = +b.mutation ? '<i class="mutation m' + b.mutation + '"></i>' : "";
+  return btn(
+    beePicture(b.type, 56, true) + "<em>" + b.level + "</em>" + gear + mut,
+    "beeSlot=" + i + ";render()",
+    (b.gift ? "gift " : "") + (i === beeSlot ? "chosen" : ""),
+    bees[b.type] + " " + (i + 1),
+  );
+}
 function hivePage() {
   const builder = page === "builder",
     bee = hive[beeSlot],
     count = (i) => hive.filter((x) => x.type === i).length;
-  const comb = `<div class="comb">${hive.map((b, i) => btn(beePicture(b.type, 42, true) + "<em>" + b.level + "</em>", `beeSlot=${i};render()`, (b.gift ? "gift " : "") + (i === beeSlot ? "chosen" : ""), bees[b.type] + " " + (i + 1))).join("")}</div>`;
+  const selected = assetByKey.get("bee:" + bees[bee.type] + " Bee");
+  const sources =
+    count(6) +
+    Number(count(bees.indexOf("Looker")) > 0) +
+    Number(count(bees.indexOf("Commander")) > 0);
+  const comb =
+    '<div class="hivebar">' +
+    (hiveSkin
+      ? assetPicture("skin:" + skins[hiveSkin] + " Hive Skin", 32)
+      : icon("builder")) +
+    select(skins, hiveSkin, "hiveSkin=+this.value", "Hive Skin") +
+    tag("Цвет рамок|Frame color") +
+    '</div><div class="comb" style="--frame:' +
+    paints[hiveSkin] +
+    '">' +
+    hive.map(showCell).join("") +
+    "</div>";
+  const inspector =
+    line(
+      beePicture(bee.type, 76),
+      "<div><h2>" +
+        selected.name +
+        " · " +
+        (beeSlot + 1) +
+        "</h2>" +
+        tag(
+          selected.meta.rarity +
+            " · " +
+            selected.meta.color +
+            " · Lv. " +
+            bee.level,
+        ) +
+        "</div>",
+      "inspector",
+    ) + (bee.gift ? sub("Gifted · " + selected.meta.giftedBonus) : "");
   const mix = bees
     .map((x, i) =>
       count(i)
@@ -15,11 +95,7 @@ function hivePage() {
     )
     .join("");
   let edit =
-    "<h2>" +
-    bees[bee.type] +
-    " Bee　#" +
-    (beeSlot + 1) +
-    "</h2>" +
+    inspector +
     select(bees, bee.type, "hive[beeSlot].type=+this.value", "Bee") +
     sub("Уровень|Level") +
     select(
@@ -36,26 +112,23 @@ function hivePage() {
       "hive[beeSlot].mutation=+this.value",
     ) +
     sub("Beequip") +
-    select(
-      ["—", "Toy Horn", "Toy Drum", "Paperclip"],
-      +bee.equip,
-      "hive[beeSlot].equip=+this.value",
-    ) +
+    select(beeGear, +bee.equip, "hive[beeSlot].equip=+this.value") +
     sub(
       "Совместимость экипировки не проверяется.|Equipment compatibility is unchecked.",
     ) +
     link("advisor", "Hive Advisor →", "primary");
   let advice =
+    inspector +
     "<h2>Blue Hive · Focus</h2>" +
     sub("Источники по составу|Composition sources") +
     "<strong>" +
-    count(6) +
-    " Music Bee</strong>" +
+    sources +
+    " · Focus</strong>" +
     sub(
       "Правило BSS Optimizer учитывает каждую Music и по одной Looker и Commander. Дополнительные источники от Beequips не учтены.|BSS Optimizer counts every Music and one each of Looker and Commander. Extra beequip sources are excluded.",
     ) +
     sub(
-      count(6) < 3
+      sources < 3
         ? "После Pop Star приоритет высокий. Проверьте возможность добавить Music до трёх источников.|After Pop Star prioritize reaching three sources with Music."
         : "Порог 3 достигнут. Реальный uptime нужен для оценки покрытия.|Threshold of 3 reached. Coverage needs observed uptime.",
     ) +
@@ -77,8 +150,8 @@ function hivePage() {
       ),
     ) +
     '<div class="split">' +
-    box(comb) +
-    box(builder ? edit : advice) +
+    box(comb, "hiveboard") +
+    box(builder ? edit : advice, "inspect") +
     "</div>" +
     box(
       line(
@@ -138,7 +211,8 @@ function recipePage() {
         ),
     ) +
     box(
-      "<h2>" +
+      assetPicture("item:" + name, 48) +
+        "<h2>" +
         name +
         " × " +
         need +

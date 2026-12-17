@@ -4,8 +4,8 @@ CHROME=/usr/bin/chromium python tests/w01.py
 import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-ROOT=Path(__file__).resolve().parents[1]
-OUT=ROOT/"w01-screens"
+ROOT=Path(os.environ.get("W01_ROOT",Path(__file__).resolve().parents[1])).resolve()
+OUT=Path(os.environ.get("W01_OUT",ROOT/"w01-screens"))
 OUT.mkdir(exist_ok=True)
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.getenv("CHROME") or None,args=["--no-sandbox"])
@@ -14,8 +14,14 @@ with sync_playwright() as pw:
         errors=[]
         p.on("pageerror",lambda e: errors.append(str(e)))
         p.on("request",lambda r: errors.append(r.url) if r.url.startswith(("http:","https:")) else None)
+        p.set_default_timeout(5000)
+        p.on("requestfailed",lambda r: errors.append(r.url[:145]))
         p.goto((ROOT/"index.html").as_uri()+"#settings")
         p.wait_for_function("typeof page==='string' && page==='settings'")
+        def capture(name):
+            p.evaluate("""async()=>{await document.fonts.ready;await Promise.all([...document.images].filter(x=>x.loading!=='lazy'||x.getBoundingClientRect().top<innerHeight).map(im=>im.decode()))}""")
+            assert p.evaluate("document.body.scrollWidth<=innerWidth")
+            p.screenshot(path=str(OUT/f"{name}-{width}.png"))
         def go(k):
             p.evaluate("(k)=>location.hash=k",k)
             p.wait_for_function("(k)=>page===k",arg=k)
@@ -50,19 +56,45 @@ with sync_playwright() as pw:
         p.fill("#asset-search","")
         p.select_option("#asset-category","Bee Faces")
         assert p.locator(".asset-tile").count()==46
-        p.screenshot(path=str(OUT/f"asset-explorer-{width}.png"))
+        capture('asset-explorer')
         go("builder")
         assert p.locator('[aria-label=Bee] option').count()==46
-        p.screenshot(path=str(OUT/f"hive-builder-{width}.png"))
+        capture('hive-builder')
         p.select_option('[aria-label=Bee]',label="Honey")
         assert p.evaluate("bees[hive[beeSlot].type]==='Honey'")
         go("settings")
         p.locator(".pickerbtn").click()
-        p.screenshot(path=str(OUT/f"avatar-picker-{width}.png"))
+        capture('avatar-picker')
         p.locator("dialog .close").click()
-        for route in ["home","dash","overview","recipe","bond"]:
+        if p.evaluate('inReview'):
+            p.locator('.pickerbtn').click()
+            p.fill('#avatar-search','Tabby')
+            p.locator('[data-pick="bee3d:Tabby Bee"]').click()
+            p.locator("dialog button.primary").click()
+            p.reload()
+            p.wait_for_function("avatar==='bee3d:Tabby Bee'")
+            go('assets')
+            p.select_option('#asset-category','Bee Portraits')
+            capture('portraits')
+            p.select_option('#asset-category','Cub Buddy Skins')
+            capture('cubs')
+            p.select_option('#asset-category','')
+            p.select_option('#asset-status','problem')
+            assert p.locator('[data-asset-key="amulet:Supreme Stick Bug Amulet"]').count()==1
+            go('builder')
+            p.select_option('[aria-label="Hive Skin"]','2')
+            p.locator('.comb button').nth(7).click()
+            assert p.evaluate('beeSlot===7 && hiveSkin===2')
+            p.select_option('[aria-label=Bee]',label="Looker")
+            assert p.locator('.inspector').inner_text().startswith("Looker")
+            p.evaluate('hive=sample();beeSlot=0;hiveSkin=0')
+        for route in ["home","dash","overview","recipe","bond","advisor"]:
             go(route)
-            p.screenshot(path=str(OUT/f"{route}-{width}.png"))
+            capture(route)
+            if route=='overview':
+                for i,key in enumerate(['inventory','amulets'],1):
+                    p.locator('.tabs button').nth(i).click()
+                    capture(key)
         assert not errors,errors
         p.close()
     browser.close()

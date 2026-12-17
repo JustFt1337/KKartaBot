@@ -7,11 +7,22 @@ const $ = (q) => document.querySelector(q),
       .replaceAll("<", "&lt;")
       .replaceAll('"', "&quot;");
 const pic = (id, size = 34) => {
-  if (/^b\d+$/.test(id)) return beePicture(+id.slice(1),size);
-  if (/^i\d+$/.test(id)) return itemPicture(+id.slice(1),size);
-  return '<img width="'+size+'" height="'+size+'" src="'+assets[id]+'" alt="" title="W0 sample">';
+  if (/^a[0-9]+$/.test(id))
+    return assetPicture(cubKeys[+id.slice(1)], size, id);
+  if (/^b\d+$/.test(id)) return beePicture(+id.slice(1), size);
+  if (/^i\d+$/.test(id)) return itemPicture(+id.slice(1), size);
+  return (
+    '<img width="' +
+    size +
+    '" height="' +
+    size +
+    '" src="' +
+    assets[id] +
+    '" alt="" title="W0 sample">'
+  );
 };
-const av = (id, size = 44) => `<span class="avatar">${typeof id==="string" && assetByKey.has(id) ? assetPicture(id,size) : pic("a"+id,size)}</span>`;
+const av = (id, size = 44) =>
+  `<span class="avatar">${typeof id === "string" && assetByKey.has(id) ? assetPicture(id, size) : pic("a" + id, size)}</span>`;
 const icon = (key) =>
   `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[key]}"/></svg>`;
 const btn = (label, action, c = "", name = "") =>
@@ -93,7 +104,9 @@ function notice(s) {
   clearTimeout(timer);
   timer = setTimeout(() => ($("output").textContent = ""), 2500);
 }
-function preferences() { modal("<h2>"+t("Внешний вид|Appearance")+"</h2>"+appearanceControls()); }
+function preferences() {
+  modal("<h2>" + t("Внешний вид|Appearance") + "</h2>" + appearanceControls());
+}
 function help() {
   modal(
     "<h2>" +

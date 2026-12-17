@@ -39,7 +39,7 @@ ${login ? btn("Telegram", "location.hash='confirm'", "secondary") + line(link("r
 }
 function render() {
   saveAppearance();
-  document.body.classList.toggle("still",motion);
+  document.body.classList.toggle("still", motion);
   document.documentElement.lang = en ? "en" : "ru";
   document.body.dataset.skin = skin;
   document.body.dataset.theme =
@@ -67,7 +67,7 @@ function render() {
   bindAssetExplorer();
   document.title = "KARTA · " + t(titles[page]);
   for (const el of document.querySelectorAll(".tabs .on"))
-    el.parentNode.scrollLeft = el.offsetLeft - el.parentNode.offsetLeft;
+    el.parentNode.scrollLeft = Math.max(0,el.getBoundingClientRect().right-el.parentNode.getBoundingClientRect().right+4);
 }
 function route() {
   dlg.close();

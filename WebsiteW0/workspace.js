@@ -63,7 +63,7 @@ function dashboard() {
       ),
       "spread toolbar",
     ) +
-    `<div class="${list ? "rows" : "grid"}">${accounts.map(([n, a, field, h, r, u, color], i) => ((filter === 1 && !u) || (filter === 2 && u) ? "" : btn(line(identity(i), icon("next"), "spread") + line("<strong>" + h + " T</strong>", `<span class="rate">${r ? "↗ " + honey(r) + "/" + t("ч|h") : "—"}</span>`, "spread nums") + (list ? "" : u ? chart(i) : '<div class="plot empty">' + t("Нет активной сессии|No active session") + "</div>") + line(icon("time") + clock(u), u ? '<span class="grow"></span>' + [0, 1, 2].map((j) => pic("i" + ((i + j) % 3), 24)).join("") : "", "meta"), `idx=${i};location.hash='overview'`, "account"))).join("")}</div>` +
+    `<div class="${list ? "rows" : "grid"}">${accounts.map(([n, a, field, h, r, u, color], i) => ((filter === 1 && !u) || (filter === 2 && u) ? "" : btn(line(identity(i), icon("next"), "spread") + line("<strong>" + honey(h) + "</strong>", `<span class="rate">${r ? icon("up") + honey(r) + "/" + t("ч|h") : "—"}</span>`, "spread nums") + (list ? "" : u ? chart(i) : '<div class="plot empty">' + t("Нет активной сессии|No active session") + "</div>") + line(icon("time") + clock(u), u ? '<span class="grow"></span>' + [0, 1, 2].map((j) => pic("i" + ((i + j) % 3), 24)).join("") : "", "meta"), `idx=${i};location.hash='overview'`, "account"))).join("")}</div>` +
     sub(
       "Демонстрационные данные · Т = триллион мёда|Sample data · T = trillion honey",
     )
@@ -74,7 +74,7 @@ function overview() {
     net = (r * u) / 3600;
   let panels = [
     () =>
-      `<div class="metrics">${["Мёд|Honey", "В час|Per hour", "За сессию|Session net", "Время игры|Uptime"].map((x, i) => "<div>" + tag(x) + "<strong>" + [honey(h), r ? r + " T" : "—", u ? "+" + net.toFixed(2) + " T" : "—", clock(u)][i] + "</strong></div>").join("")}</div>` +
+      `<div class="metrics">${["Мёд|Honey", "В час|Per hour", "За сессию|Session net", "Время игры|Uptime"].map((x, i) => "<div>" + tag(x) + "<strong>" + [honey(h), r ? honey(r) : "—", u ? "+" + honey(+net.toFixed(2)) : "—", clock(u)][i] + "</strong></div>").join("")}</div>` +
       (u
         ? box(
             line(
@@ -106,8 +106,8 @@ function overview() {
           ]
             .map((x, i) =>
               line(
-                assetPicture("nectar:"+x,22)+x,
-                `<meter min="0" max="100" value="${[97, 97, 54, 9, 85][i]}"></meter>${["23:10", "23:23", "13:00", "02:05", "20:19"][i]}`,
+                assetPicture("nectar:" + x, 22) + "<span>" + x + "</span>",
+                `<meter style="--nectar:${assetByKey.get("nectar:" + x).tint}" min="0" max="100" value="${[97, 97, 54, 9, 85][i]}"></meter>${["23:10", "23:23", "13:00", "02:05", "20:19"][i]}`,
                 "nectar",
               ),
             )
@@ -170,14 +170,23 @@ function overview() {
           t("Амулеты|Amulets") +
           "</h2>" +
           line(
-            range(7, (i) => pic("m" + i, 42)),
+            range(7, (i) => assetPicture(amuletKeys[i], 42, "m" + i)),
             "",
             "wrap",
           ) +
-          sub("Blender · Enzymes　8 / 1 000") +
-          sub("Quests · Polar Bear 1 867　Black Bear 721") +
-          sub("Dapper Bear · Thimble 1.5 ★") +
-          sub("Guiding Star · Clover 33%　Mushroom 27%") +
+          line(itemPicture(14), sub("Blender · Enzymes　8 / 1 000")) +
+          line(
+            assetPicture("npc:Polar Bear", 32),
+            sub("Polar Bear · 1 867　 Black Bear · 721"),
+          ) +
+          line(
+            assetPicture("beequip:Thimble", 32),
+            sub("Dapper Bear · Thimble 1.5 ★"),
+          ) +
+          line(
+            assetPicture("field:Clover Field", 32),
+            sub("Guiding Star · Clover 33%　Mushroom 27%"),
+          ) +
           link("builder", "Hive Builder →"),
       ),
     () =>
@@ -303,24 +312,6 @@ function rankings() {
     )
   );
 }
-function picker() {
-  const portraits=assetEntries.filter(e=>e.category==="Bee Portraits"),ready=portraits.filter(e=>approvedAsset(e.key));
-  modal(
-    "<h2>" +
-      t("Выберите аватар|Choose avatar") +
-      '</h2><div class="picker">' +
-      range(10, (i) =>
-        btn(
-          av(i, 54),
-          `avatar=${i};dlg.close();render()`,
-          i === avatar ? "on" : "",
-          "Cub " + i,
-        ),
-      ) +
-      "</div><h3>"+t("Игровые портреты|Game portraits")+"</h3>"+sub(ready.length+" / "+portraits.length+" · "+t("подтверждено|verified"))+'<div class="picker">'+ready.map(e=>'<button data-portrait="'+esc(e.key)+'" title="'+esc(e.name)+'">'+assetPicture(e.key,54)+'</button>').join("")+"</div>"+(ready.length===0?sub("Портреты появятся после проверки текстур.|Portraits unlock after texture review."):"")+link("assets")+btn(t("Сбросить|Reset"), "avatar=5;dlg.close();render()"),
-  );
-  dlg.querySelectorAll("[data-portrait]").forEach(b=>b.onclick=()=>{avatar=b.dataset.portrait;dlg.close();render()});
-}
 function settings() {
   return (
     head("KK Account") +
@@ -348,7 +339,7 @@ function settings() {
           ) +
           `<form id="profile"><label>${t("Имя|Display name")}<input maxlength="32" required value="${esc(display)}" name="display"></label><label>Username<input readonly value="justft_demo"></label><label>Bio<input name="bio" maxlength="120" value="${esc(bio)}"></label><button class="primary">${t("Сохранить|Save")}</button></form>` +
           btn(
-            "KK ID　W0-001　⧉",
+            "KK ID　W0-001 " + icon("copy"),
             `navigator.clipboard.writeText('W0-001').then(()=>notice('Скопировано|Copied')).catch(()=>notice('W0-001'))`,
             "bare",
           ),
