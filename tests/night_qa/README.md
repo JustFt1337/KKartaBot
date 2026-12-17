@@ -19,6 +19,7 @@ PYTHONPATH=. python tests/night_qa/schedule_acceptance.py
 PYTHONPATH=. python tests/night_qa/diagnostics_acceptance.py
 PYTHONPATH=. python tests/night_qa/classic_pixels_acceptance.py
 PYTHONPATH=. python tests/night_qa/hour_boundary_acceptance.py
+PYTHONPATH=. python tests/night_qa/hour_ttl_acceptance.py
 python tests/night_qa/leaderboard_acceptance.py
 python tests/night_qa/ranking_isolation_acceptance.py
 python tests/night_qa/overview_access_acceptance.py kk/w1
@@ -48,3 +49,5 @@ node tests/night_qa/progression_acceptance.mjs
 
 - **Публичные рейтинги W1 и отдельное демо W0:** прямые #rank и #player в двух локализациях/размерах. W1 не показывает ни имён, ни графика, ни баллов и не обращается к провайдеру. Демо W0 продолжает явно помечать тестовых игроков и запрещает соединения.
 - **Проверка разрешений и доступность Dashboard:** некорректные поля согласия не запускают чтение последнего наблюдения; повреждённый повторный ответ при смене ревизии и строки другого профиля не отображаются. Имена карточек не меняются при переключении вида, клавиатура переключает подписанные состояния aria-pressed.
+
+- **Истёкшие сырые записи:** пять независимых вариантов сохранения старого агрегата. После штатной очистки запоздалая точка может изменить только сохранившееся ребро у конца часа; защищены длинный разрыв, добавление, удаление и соседний null. Старое граничное условие приёма остаётся строгим, повтор не применяет поправку дважды.
