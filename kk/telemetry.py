@@ -1,11 +1,18 @@
 """W2. Only called inside the account writer transaction. All times UTC seconds."""
 
+import asyncio
 import hashlib
+import logging
 import json
 import os
 import re
 import secrets
+import shutil
+import sqlite3
+from contextlib import suppress
 from dataclasses import dataclass
+
+from aiohttp.web import AppKey
 
 from kk_classic.metrics import delta, ratio, segments
 from . import rights
@@ -25,6 +32,7 @@ class Policy:
     reserve: int = 128 * 1024 * 1024
 
 
+DATABASE = AppKey("w2_db", object)
 P = Policy()
 FLAGS = ("stats", "history", "bag", "inventory", "diagnostics")
 DEVICE = (
@@ -95,6 +103,19 @@ def owner(c, uid, op, d, now):
         403,
         "profile",
     )
+    section = d["section"] if op == "export" else op
+    fields = {"pid"}
+    if op == "consent":
+        fields.update(("rev", *FLAGS))
+    elif op == "erase":
+        fields.update(("rev", "password"))
+    elif op != "preferences":
+        fields.update(("limit", "cursor"))
+        if op == "export":
+            fields.update(("section", "password"))
+        if section == "range":
+            fields.update(("sid", "step", "from", "to"))
+    require(set(d) <= fields)
     old = preferences(c, pid)
     if op == "preferences":
         return old
@@ -159,7 +180,17 @@ def owner(c, uid, op, d, now):
     ]
     if op == "sessions-list":
         rows = list(map(summary, rows))
+    if op == "snapshots":
+        for row in rows:
+            row["items"] = json.loads(row["items"])
     if op == "latest" and rows:
+        latest = rows[0]
+        pollen, capacity = number(latest["pollen"]), number(latest["capacity"])
+        latest["bag_percent"] = (
+            None
+            if pollen is None or not capacity
+            else str(ratio(pollen * 100, capacity))
+        )
         s = rights.one(
             c,
             "SELECT sid,started,last_rx,ended,last_at,base,balance,high FROM w_session WHERE sid=? AND pid=? AND expires>?",
@@ -168,7 +199,19 @@ def owner(c, uid, op, d, now):
             now,
         )
         if s:
-            rows[0]["session"] = summary(s)
+            session = summary(s)
+            covered = rights.one(
+                c,
+                "SELECT sum(covered) FROM w_hour WHERE sid=? AND expires>?",
+                s["sid"],
+                now,
+            )[0]
+            coverage = ratio(covered, session["elapsed"])
+            session["coverage"] = str(coverage) if coverage is not None else None
+            latest["session"] = session
+            latest["fresh"] = (
+                s["ended"] is None and min(s["last_rx"], latest["at"]) > now - 90
+            )
     return dict(
         rows=rows[:limit],
         next_cursor=cursor + limit if len(rows) > limit else None,
@@ -439,8 +482,6 @@ def clean(db):
 
 
 def write(db, token, op, d):
-    import shutil
-
     if op in ("batches", "sessions", "incidents"):
         require(shutil.disk_usage(db.path.parent).free > P.reserve, 503, "capacity")
     with db.tx() as c:
@@ -448,10 +489,6 @@ def write(db, token, op, d):
 
 
 async def maintenance(app):
-    import asyncio
-    import logging
-    import sqlite3
-    from contextlib import suppress
 
     async def run():
         while True:
@@ -468,8 +505,3 @@ async def maintenance(app):
     task.cancel()
     with suppress(asyncio.CancelledError):
         await task
-
-
-from aiohttp.web import AppKey
-
-DATABASE = AppKey("w2_db", object)

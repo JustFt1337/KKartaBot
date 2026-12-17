@@ -1,0 +1,113 @@
+"""python -m tests.w2_https ../KonturnayaKarta. Fixture identity, real loopback TLS."""
+
+import asyncio, os, ssl, subprocess, sys, tempfile
+from pathlib import Path
+from unittest.mock import patch
+from aiohttp import web, ClientSession
+from kk.accounts import Accounts, hashed, issue
+from kk.api import application
+from kk.cabinet import install, MemoryMail
+from kk.pipeline import Local
+from tests.test_telemetry import seed, NOW, AccountStats, token
+
+
+async def main(client):
+    with tempfile.TemporaryDirectory() as folder, patch.dict(
+        os.environ, KK_MODE="local", KK_W2_LAB="1"
+    ):
+        root = Path(folder)
+        cert, key = root / "cert.pem", root / "key.pem"
+        subprocess.run(
+            [
+                "openssl",
+                "req",
+                "-x509",
+                "-newkey",
+                "rsa:2048",
+                "-nodes",
+                "-subj",
+                "/CN=127.0.0.1",
+                "-addext",
+                "subjectAltName=IP:127.0.0.1",
+                "-days",
+                "1",
+                "-keyout",
+                key,
+                "-out",
+                cert,
+            ],
+            check=True,
+            stderr=subprocess.DEVNULL,
+        )
+        tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        tls.load_cert_chain(cert, key)
+        db = AccountStats(root / "local.sqlite", clock=lambda: NOW)
+        seed(db, 2)
+        accounts = Accounts(db, MemoryMail())
+        with db.tx() as c:
+            cookie = issue(c, "u0", "test", NOW)["_cookie"]
+            c.execute(
+                "INSERT INTO credentials VALUES(?,?)",
+                ("u0", accounts.ph.hash("local-only")),
+            )
+        app = application(db, Local(), False)
+        install(app, accounts)
+        runner = web.AppRunner(app, access_log=None)
+        await runner.setup()
+        try:
+            site = web.TCPSite(runner, "127.0.0.1", 0, ssl_context=tls)
+            await site.start()
+            origin = f"https://127.0.0.1:{runner.addresses[0][1]}"
+            accounts.origin = origin
+            proc = await asyncio.create_subprocess_exec(
+                "node", client / "KartaUI/account/telemetry.mjs", origin, cert
+            )
+            assert await asyncio.wait_for(proc.wait(), 30) == 0
+            async with ClientSession() as session:
+                headers = {
+                    "Cookie": "__Host-kk=" + cookie,
+                    "X-CSRF": hashed("csrf:" + cookie),
+                    "Origin": origin,
+                }
+
+                async def post(op, body, status=200, auth=headers):
+                    async with session.post(
+                        origin + "/kk/v2/" + op,
+                        headers=auth,
+                        json=body,
+                        ssl=ssl.create_default_context(cafile=cert),
+                    ) as response:
+                        assert response.status == status, (op, response.status)
+                        return await response.json()
+
+                pid = dict(pid="p0")
+                latest = await post("latest", pid)
+                assert latest["rows"][0]["honey"] == "777"
+                await post("latest", dict(pid="p1"), 403)
+                await post("latest", pid, 403, {})
+                device = {"Authorization": "Bearer " + token(0)}
+                await post("permissions", {"schema": 1, "private": "x"}, 422, device)
+                await post(
+                    "permissions", {"schema": 1, "extra": "x" * 17000}, 413, device
+                )
+                await post(
+                    "export", dict(**pid, section="latest", password="wrong"), 401
+                )
+                result = await post(
+                    "export", dict(**pid, section="latest", password="local-only")
+                )
+                assert result == latest
+                await post("erase", dict(**pid, rev=1, password="local-only"))
+                assert not (await post("latest", pid))["rows"]
+                with db.tx() as c:
+                    c.execute("DELETE FROM devices WHERE did='d0'")
+                await post("permissions", {"schema": 1}, 401, device)
+                print(
+                    "TLS owner, device, isolation, export, deletion and revocation OK"
+                )
+        finally:
+            await runner.cleanup()
+
+
+if __name__ == "__main__":
+    asyncio.run(main(Path(sys.argv[1]).resolve()))

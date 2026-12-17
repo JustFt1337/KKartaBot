@@ -1,0 +1,1171 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "KK Telemetry Lab",
+    "version": "2.0.0",
+    "description": "Local opt-in only. 16384 bytes, JSON without compression. No query. Owner operations require matching Origin. Times are UTC seconds except monotonic offset t. See Lab.md for coverage and retention."
+  },
+  "paths": {
+    "/kk/v2/permissions": {
+      "post": {
+        "operationId": "telemetry_permissions",
+        "security": [
+          {
+            "device": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "schema": {
+                    "const": 1
+                  }
+                },
+                "required": [
+                  "schema"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400/413/415/422 invalid, 401/403 access, 404 disabled, 409 conflict, 429/503 retry with backoff"
+          }
+        }
+      }
+    },
+    "/kk/v2/diagnostic-permissions": {
+      "post": {
+        "operationId": "telemetry_diagnostic_permissions",
+        "security": [
+          {
+            "device": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "schema": {
+                    "const": 1
+                  }
+                },
+                "required": [
+                  "schema"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400/413/415/422 invalid, 401/403 access, 404 disabled, 409 conflict, 429/503 retry with backoff"
+          }
+        }
+      }
+    },
+    "/kk/v2/sessions": {
+      "post": {
+        "operationId": "telemetry_sessions",
+        "security": [
+          {
+            "device": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "schema": {
+                    "const": 1
+                  },
+                  "rev": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  "run": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{32}$"
+                  },
+                  "history": {
+                    "type": "boolean"
+                  },
+                  "bag": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "schema",
+                  "rev",
+                  "run",
+                  "history",
+                  "bag"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "sid": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{32}$"
+                    },
+                    "rev": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2147483647
+                    },
+                    "started": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1099511627776
+                    }
+                  },
+                  "required": [
+                    "sid",
+                    "rev",
+                    "started"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400/413/415/422 invalid, 401/403 access, 404 disabled, 409 conflict, 429/503 retry with backoff"
+          }
+        }
+      }
+    },
+    "/kk/v2/end": {
+      "post": {
+        "operationId": "telemetry_end",
+        "security": [
+          {
+            "device": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "schema": {
+                    "const": 1
+                  },
+                  "rev": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  "sid": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{32}$"
+                  }
+                },
+                "required": [
+                  "schema",
+                  "rev",
+                  "sid"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400/413/415/422 invalid, 401/403 access, 404 disabled, 409 conflict, 429/503 retry with backoff"
+          }
+        }
+      }
+    },
+    "/kk/v2/batches": {
+      "post": {
+        "operationId": "telemetry_batches",
+        "security": [
+          {
+            "device": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "schema": {
+                    "const": 1
+                  },
+                  "rev": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  "sid": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{32}$"
+                  },
+                  "seq": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "points": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 24,
+                    "items": {
+                      "$ref": "#/components/schemas/Point"
+                    }
+                  },
+                  "snapshot": {
+                    "$ref": "#/components/schemas/Snapshot"
+                  }
+                },
+                "required": [
+                  "schema",
+                  "rev",
+                  "sid",
+                  "seq",
+                  "points"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400/413/415/422 invalid, 401/403 access, 404 disabled, 409 conflict, 429/503 retry with backoff"
+          },
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kk/v2/incidents": {
+      "post": {
+        "operationId": "telemetry_incidents",
+        "security": [
+          {
+            "device": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "schema": {
+                    "const": 1
+                  },
+                  "rev": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{32}$"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "disconnect",
+                      "kick",
+                      "unknown"
+                    ]
+                  }
+                },
+                "required": [
+                  "schema",
+                  "rev",
+                  "id",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400/413/415/422 invalid, 401/403 access, 404 disabled, 409 conflict, 429/503 retry with backoff"
+          }
+        }
+      }
+    },
+    "/kk/v2/latest": {
+      "post": {
+        "operationId": "telemetry_latest",
+        "security": [
+          {
+            "cookie": [],
+            "csrf": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "pid": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500
+                  },
+                  "cursor": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000000
+                  }
+                },
+                "required": [
+                  "pid"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400/413/415/422 invalid, 401/403 access, 404 disabled, 409 conflict, 429/503 retry with backoff"
+          }
+        }
+      }
+    },
+    "/kk/v2/sessions-list": {
+      "post": {
+        "operationId": "telemetry_sessions_list",
+        "security": [
+          {
+            "cookie": [],
+            "csrf": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "pid": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500
+                  },
+                  "cursor": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000000
+                  }
+                },
+                "required": [
+                  "pid"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400/413/415/422 invalid, 401/403 access, 404 disabled, 409 conflict, 429/503 retry with backoff"
+          }
+        }
+      }
+    },
+    "/kk/v2/snapshots": {
+      "post": {
+        "operationId": "telemetry_snapshots",
+        "security": [
+          {
+            "cookie": [],
+            "csrf": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "pid": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500
+                  },
+                  "cursor": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000000
+                  }
+                },
+                "required": [
+                  "pid"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400/413/415/422 invalid, 401/403 access, 404 disabled, 409 conflict, 429/503 retry with backoff"
+          }
+        }
+      }
+    },
+    "/kk/v2/reports": {
+      "post": {
+        "operationId": "telemetry_reports",
+        "security": [
+          {
+            "cookie": [],
+            "csrf": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "pid": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500
+                  },
+                  "cursor": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000000
+                  }
+                },
+                "required": [
+                  "pid"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400/413/415/422 invalid, 401/403 access, 404 disabled, 409 conflict, 429/503 retry with backoff"
+          }
+        }
+      }
+    },
+    "/kk/v2/preferences": {
+      "post": {
+        "operationId": "telemetry_preferences",
+        "security": [
+          {
+            "cookie": [],
+            "csrf": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "pid": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "pid"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preferences"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400/413/415/422 invalid, 401/403 access, 404 disabled, 409 conflict, 429/503 retry with backoff"
+          }
+        }
+      }
+    },
+    "/kk/v2/consent": {
+      "post": {
+        "operationId": "telemetry_consent",
+        "security": [
+          {
+            "cookie": [],
+            "csrf": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "pid": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "rev": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  "stats": {
+                    "type": "boolean"
+                  },
+                  "history": {
+                    "type": "boolean"
+                  },
+                  "bag": {
+                    "type": "boolean"
+                  },
+                  "inventory": {
+                    "type": "boolean"
+                  },
+                  "diagnostics": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "pid",
+                  "rev",
+                  "stats",
+                  "history",
+                  "bag",
+                  "inventory",
+                  "diagnostics"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preferences"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400/413/415/422 invalid, 401/403 access, 404 disabled, 409 conflict, 429/503 retry with backoff"
+          }
+        }
+      }
+    },
+    "/kk/v2/erase": {
+      "post": {
+        "operationId": "telemetry_erase",
+        "security": [
+          {
+            "cookie": [],
+            "csrf": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "pid": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "rev": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  "password": {
+                    "type": "string",
+                    "format": "password",
+                    "writeOnly": true,
+                    "maxLength": 128
+                  }
+                },
+                "required": [
+                  "pid",
+                  "rev",
+                  "password"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preferences"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400/413/415/422 invalid, 401/403 access, 404 disabled, 409 conflict, 429/503 retry with backoff"
+          }
+        }
+      }
+    },
+    "/kk/v2/export": {
+      "post": {
+        "operationId": "telemetry_export",
+        "security": [
+          {
+            "cookie": [],
+            "csrf": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "pid": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "limit": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 500
+                      },
+                      "cursor": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 10000000
+                      },
+                      "password": {
+                        "type": "string",
+                        "format": "password",
+                        "writeOnly": true,
+                        "maxLength": 128
+                      },
+                      "section": {
+                        "type": "string",
+                        "enum": [
+                          "latest",
+                          "sessions-list",
+                          "snapshots",
+                          "reports"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "pid",
+                      "password",
+                      "section"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "pid": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "limit": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 500
+                      },
+                      "cursor": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 10000000
+                      },
+                      "password": {
+                        "type": "string",
+                        "format": "password",
+                        "writeOnly": true,
+                        "maxLength": 128
+                      },
+                      "section": {
+                        "type": "string",
+                        "enum": [
+                          "range"
+                        ]
+                      },
+                      "sid": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{32}$"
+                      },
+                      "from": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1099511627776
+                      },
+                      "to": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1099511627776
+                      },
+                      "step": {
+                        "type": "string",
+                        "enum": [
+                          "raw",
+                          "hour"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "pid",
+                      "password",
+                      "section",
+                      "sid",
+                      "from",
+                      "to",
+                      "step"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400/413/415/422 invalid, 401/403 access, 404 disabled, 409 conflict, 429/503 retry with backoff"
+          }
+        }
+      }
+    },
+    "/kk/v2/range": {
+      "post": {
+        "operationId": "telemetry_range",
+        "security": [
+          {
+            "cookie": [],
+            "csrf": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "pid": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500
+                  },
+                  "cursor": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000000
+                  },
+                  "sid": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{32}$"
+                  },
+                  "from": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1099511627776
+                  },
+                  "to": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1099511627776
+                  },
+                  "step": {
+                    "type": "string",
+                    "enum": [
+                      "raw",
+                      "hour"
+                    ]
+                  }
+                },
+                "required": [
+                  "pid",
+                  "sid",
+                  "from",
+                  "to",
+                  "step"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400/413/415/422 invalid, 401/403 access, 404 disabled, 409 conflict, 429/503 retry with backoff"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Point": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "t": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "honey": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^(0|[1-9][0-9]{0,29})$"
+          },
+          "pollen": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^(0|[1-9][0-9]{0,29})$"
+          },
+          "capacity": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^(0|[1-9][0-9]{0,29})$"
+          }
+        },
+        "required": [
+          "t"
+        ]
+      },
+      "Snapshot": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "inventory",
+              "collections"
+            ]
+          },
+          "items": {
+            "type": "object",
+            "maxProperties": 128,
+            "propertyNames": {
+              "pattern": "^[1-9][0-9]{0,5}$"
+            },
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "items"
+        ]
+      },
+      "Preferences": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "rev": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "stats": {
+            "type": "boolean"
+          },
+          "history": {
+            "type": "boolean"
+          },
+          "bag": {
+            "type": "boolean"
+          },
+          "inventory": {
+            "type": "boolean"
+          },
+          "diagnostics": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "rev",
+          "stats",
+          "history",
+          "bag",
+          "inventory",
+          "diagnostics"
+        ]
+      },
+      "Ack": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ack": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "duplicate": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ack",
+          "duplicate"
+        ]
+      },
+      "Page": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "maxItems": 500
+          },
+          "next_cursor": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "rev": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "rows",
+          "next_cursor",
+          "rev"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "device": {
+        "type": "http",
+        "scheme": "bearer"
+      },
+      "cookie": {
+        "type": "apiKey",
+        "name": "__Host-kk",
+        "in": "cookie"
+      },
+      "csrf": {
+        "type": "apiKey",
+        "name": "X-CSRF",
+        "in": "header"
+      }
+    }
+  }
+}

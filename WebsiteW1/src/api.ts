@@ -8,6 +8,7 @@ export type Appearance = {
   collections: boolean;
 };
 export type User = {
+  telemetry_lab?: boolean;
   username: string;
   kkid: number;
   role: "owner" | "moderator" | "admin" | "user";
@@ -56,7 +57,8 @@ export async function api<T = Reply>(
   op: string,
   data: object = {},
 ): Promise<T> {
-  const res = await fetch("/kk/v1/" + op, {
+  const url = op.startsWith("w2/") ? "/kk/v2/" + op.slice(3) : "/kk/v1/" + op;
+  const res = await fetch(url, {
     cache: "no-store",
     mode: "same-origin",
     redirect: "error",

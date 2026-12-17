@@ -250,6 +250,7 @@ def install(app, accounts, edge=None):
             require(type(d) == dict)
             if native:
                 auth = req.headers.get("Authorization", "")
+                require(len(req.headers.getall("Authorization", [])) == 1, 401, "device")
                 require(re.fullmatch(r"Bearer kkd_[a-zA-Z0-9_-]{43}", auth), 401, "device")
                 key = hashed(auth)
                 limits.check(("w2", key), 30)
@@ -292,7 +293,9 @@ def install(app, accounts, edge=None):
             if op in ("pair", "telegram/login/start", "telegram/link/start"):
                 limits.check((op, ip), 10)
             if op in (
-                "password", "w2/export", "w2/erase",
+                "password",
+                "w2/export",
+                "w2/erase",
                 "email/start",
                 "email/finish",
                 "deletion",

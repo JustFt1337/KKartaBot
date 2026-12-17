@@ -239,3 +239,43 @@ class Telemetry(unittest.TestCase):
             )
         migrate(db)
         migrate(db)
+
+    def test_openapi_and_partial(self):
+        import json
+        from jsonschema import Draft202012Validator
+
+        spec = json.loads(
+            (Path(__file__).parents[1] / "docs/W2/Telemetry.openapi.json").read_text()
+        )
+        self.assertEqual(
+            set(spec["paths"]), {"/kk/v2/" + op for op in w.DEVICE + w.WEB}
+        )
+        for item in spec["paths"].values():
+            Draft202012Validator.check_schema(
+                item["post"]["requestBody"]["content"]["application/json"]["schema"]
+            )
+        schema = spec["paths"]["/kk/v2/batches"]["post"]["requestBody"]["content"][
+            "application/json"
+        ]["schema"]
+        validator = Draft202012Validator(dict(schema, components=spec["components"]))
+        data = batch(self.sid, 1, (0, None), (10, "10"))
+        data["points"][-1].update(pollen="150", capacity="100")
+        validator.validate(data)
+        self.assertFalse(validator.is_valid(data | dict(uid="other")))
+        self.send("batches", data)
+        latest = self.read("latest")["rows"][0]
+        self.assertEqual(latest["bag_percent"], "150")
+        self.assertIsNone(latest["session"]["net"])
+        self.assertEqual(latest["session"]["coverage"], "0")
+        self.now += 200
+        self.assertFalse(self.read("latest")["rows"][0]["fresh"])
+
+    def test_late_after_expiry_and_stale_revision(self):
+        d = batch(self.sid, 1, (0, "0"))
+        self.now += w.P.detail
+        self.assertRaises(Error, self.send, "batches", d)
+        self.read("consent", **prefs(rev=1, history=False))
+        self.assertRaises(
+            Error, self.send, "batches", batch(self.sid, 2, (w.P.detail, "10"))
+        )
+        self.assertRaises(Error, self.read, "consent", **prefs(rev=1))

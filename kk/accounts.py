@@ -259,7 +259,9 @@ class Accounts:
             "logout-all",
             "deletion",
             "admin",
-            "pilot/import", "w2/export", "w2/erase",
+            "pilot/import",
+            "w2/export",
+            "w2/erase",
         ):
             proof = self.passwords(browser, op, d)
         elif op == "pair/decision" and "pair_ticket" not in d:
@@ -598,6 +600,9 @@ class Accounts:
             return {"_cookie": secret()}
         if op == "me":
             del u["uid"]
+            from .telemetry import enabled
+            if s and enabled():
+                u["telemetry_lab"] = True
             prefs = get(c, "SELECT skin,theme,numbers,motion,hives,statistics,collections FROM appearance WHERE uid=?", uid)
             u["appearance"] = dict(prefs) if prefs else None
             u.update(email=None, telegram=None, sessions=[])
