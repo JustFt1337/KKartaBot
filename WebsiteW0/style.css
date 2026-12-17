@@ -1102,3 +1102,5 @@ body[data-skin="Soft Glass"][data-theme="light"] {--bg:#e9eef6;--panel:#ffffffb8
 .game-face {display:inline-grid;place-items:center;width:90%;height:90%;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);background:var(--bee-body)}
 .game-face>span {width:82%;height:82%;background:var(--bee-face);mask:var(--bee-mask) center/contain no-repeat}
 @media(max-width:600px){.theme-grid{gap:7px}.theme-choice{padding:5px;font-size:12px}.theme-thumb{height:48px}.asset-filters{grid-template-columns:1fr 1fr}.asset-filters label:first-child{grid-column:span 2}.asset-grid{grid-template-columns:1fr}.asset-tile{min-height:66px}}
+
+.asset-tile {justify-content:flex-start}.asset-tile b{display:block;overflow-wrap:anywhere}.asset-filters select{max-width:100%}.asset-filters label{min-width:0}.asset-preview .asset-missing{background:transparent;color:inherit}.asset-preview img{object-fit:contain}.game-raster{border-radius:0}.comb .asset-missing{max-width:80%;background:var(--panel)}

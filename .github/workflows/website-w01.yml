@@ -1,0 +1,41 @@
+name: Website W0.1 isolated browser QA
+on:
+  push:
+    branches: [design/website-w0]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/design/website-w0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: WebsiteW0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/test_assets_pipeline.py
+      - run: python tests/w01.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: karta-w01-screens
+          path: WebsiteW0/w01-screens/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: karta-w01-preview
+          path: |
+            WebsiteW0/*.html
+            WebsiteW0/*.js
+            WebsiteW0/*.css
+            WebsiteW0/*.json
+            WebsiteW0/*.md
+            WebsiteW0/OFL.txt
+            WebsiteW0/game-assets/

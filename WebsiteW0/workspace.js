@@ -106,7 +106,7 @@ function overview() {
           ]
             .map((x, i) =>
               line(
-                x,
+                assetPicture("nectar:"+x,22)+x,
                 `<meter min="0" max="100" value="${[97, 97, 54, 9, 85][i]}"></meter>${["23:10", "23:23", "13:00", "02:05", "20:19"][i]}`,
                 "nectar",
               ),
@@ -304,6 +304,7 @@ function rankings() {
   );
 }
 function picker() {
+  const portraits=assetEntries.filter(e=>e.category==="Bee Portraits"),ready=portraits.filter(e=>approvedAsset(e.key));
   modal(
     "<h2>" +
       t("Выберите аватар|Choose avatar") +
@@ -316,9 +317,9 @@ function picker() {
           "Cub " + i,
         ),
       ) +
-      "</div>" +
-      btn(t("Сбросить|Reset"), "avatar=5;dlg.close();render()"),
+      "</div><h3>"+t("Игровые портреты|Game portraits")+"</h3>"+sub(ready.length+" / "+portraits.length+" · "+t("подтверждено|verified"))+'<div class="picker">'+ready.map(e=>'<button data-portrait="'+esc(e.key)+'" title="'+esc(e.name)+'">'+assetPicture(e.key,54)+'</button>').join("")+"</div>"+(ready.length===0?sub("Портреты появятся после проверки текстур.|Portraits unlock after texture review."):"")+link("assets")+btn(t("Сбросить|Reset"), "avatar=5;dlg.close();render()"),
   );
+  dlg.querySelectorAll("[data-portrait]").forEach(b=>b.onclick=()=>{avatar=b.dataset.portrait;dlg.close();render()});
 }
 function settings() {
   return (

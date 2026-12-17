@@ -11,8 +11,7 @@ const pic = (id, size = 34) => {
   if (/^i\d+$/.test(id)) return itemPicture(+id.slice(1),size);
   return '<img width="'+size+'" height="'+size+'" src="'+assets[id]+'" alt="" title="W0 sample">';
 };
-const av = (id, size = 44) =>
-  `<span class="avatar">${pic("a" + id, size)}</span>`;
+const av = (id, size = 44) => `<span class="avatar">${typeof id==="string" && assetByKey.has(id) ? assetPicture(id,size) : pic("a"+id,size)}</span>`;
 const icon = (key) =>
   `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[key]}"/></svg>`;
 const btn = (label, action, c = "", name = "") =>
