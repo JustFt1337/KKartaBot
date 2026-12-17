@@ -211,7 +211,7 @@ export function Public({ u, page }: { u: User | null; page: string }) {
                           "Состав улья и рекомендации",
                           "Composition and recommendations",
                         ),
-                        t("История позиций игроков", "Player rank history"),
+                        t("Источник рейтингов не подключён", "No ranking source connected"),
                         t(
                           "Материалы и время крафта",
                           "Materials and crafting time",

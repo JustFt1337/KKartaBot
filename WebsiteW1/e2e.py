@@ -435,7 +435,8 @@ async def run(folder):
                         # W3 adds partial progress and a grouped form. Compare the shared
                         # shell here, and test the changed controls in tests/bond_browser.py.
                         "bond": [".split"],
-                        "rank": [".player"],
+                        # W4 intentionally removes fixture positions from normal W1.
+                        # Both ranking routes are covered by tests/rank_source_browser.py.
                     }.items():
                         if name != "home":
                             await p.evaluate("key => {location.hash=key}", name)
