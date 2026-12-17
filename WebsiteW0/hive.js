@@ -1,7 +1,7 @@
 // Canonical client array is column-major, starting at bottom left.
 const rarityFill = {
-  Common:"#b47a3e", Rare:"#e5e5e5", Epic:"#ffdc20",
-  Legendary:"#52f6de", Mythic:"#d5afff", Event:"#a3ed73"
+  Common:"#ab7931", Rare:"#dbdbdf", Epic:"#f6cf16",
+  Legendary:"#51f3db", Mythic:"#c6a9f6", Event:"#a1e56c"
 };
 function coordinates(cell,i) {
   const x = cell?.x ?? Math.floor(i/10)+1, y = cell?.y ?? i%10+1;

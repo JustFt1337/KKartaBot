@@ -10,11 +10,12 @@ audit="""() => {
  if(document.documentElement.scrollWidth>innerWidth) problems.push("width");
  for(const x of document.querySelectorAll('h1,h2,h3,button,a,input,img,dialog[open]')){
   const r=rect(x);
+  if(x.matches('img') && r.width && !x.closest('.gear') && (r.width<14 || r.height<14 || r.width>innerWidth))problems.push('scale '+x.alt);
   if(!r.width||!r.height||x.closest('.comb,.filters,.art,.client,.plot'))continue;
   const desc=x.tagName+' '+(x.textContent||x.alt||x.ariaLabel||'').trim().slice(0,22);
   if(r.left< -1||r.right>innerWidth+1)problems.push('bounds '+desc);
   if(x.scrollWidth>x.clientWidth+2 && x.matches('button,h1,h2,h3'))problems.push('clip '+desc);
-  if(x.matches('button,a') && r.height<24)problems.push('target '+desc);
+  if(x.matches('button,a') && (r.height<24 || r.width<24))problems.push('target '+desc);
   if(x.matches('img')&&x.complete&&!x.naturalWidth)problems.push('image '+desc);
   if(x.matches('dialog')&&(r.bottom>innerHeight+1||r.top<0))problems.push('modal');
   if(x.matches('h1,h2,h3,button,a'))for(const y of x.parentNode.children){
@@ -65,9 +66,9 @@ with sync_playwright() as pw:
    click('[aria-label=Bee]');shot('bees')
    p.keyboard.press('Escape')
    click('[aria-label=Mutation]');shot('mutations')
-   click('#opt-7');pick('Value',1)
+   click('#opt-7');click('[aria-label=Value]');shot('values');click('#opt-1')
    click('[aria-label=Beequip]');shot('spicy')
-   p.fill('dialog input','Bubble');click('[role=option]')
+   p.fill('dialog input','Bubble');shot('bubble');click('[role=option]')
    pick('Level',0);shot('conflict');click('#unequip')
    assert p.evaluate('!hive[49].equip && hive[49].level===1')
    pick('Level',19)
@@ -87,7 +88,14 @@ with sync_playwright() as pw:
     click('[aria-label=Menu]');shot('menu');p.keyboard.press('Escape')
    go('product');click('section:nth-child(2) button:not([disabled])');shot('activation');p.keyboard.press('Escape')
    go('rank');click('.player button');click('.heading button');assert p.evaluate('favorites.size===1')
-   go('recipe');pick('Recipe',2);go('bond');click('.heading button')
+   shot('follow');go('recipe');pick('Recipe',2);shot('recipe');go('bond');click('.heading button');shot('bond')
+   go('advisor');shot('advisor')
+   for k in ['register','verify','recover','reset','profiles','device','confirm','cancel','expired']:
+    go(k);p.screenshot(path=str(out/f'{width}-{k}.png'),scale='css')
+   for i,style in enumerate(['Graphite','SoftGlass','Native']):
+    p.evaluate('i=>{en=true;chooseStyle(i);chooseMode(1)}',i)
+    go('builder');shot(style+'-light-en')
+   p.evaluate('en=false;chooseStyle(2);chooseMode(0)')
   if width in (320,360,412,768,1024,1920):
    for k in ['home','rank','builder','settings','dash','recipe','bond']:
     go(k);p.screenshot(path=str(out/f'{width}-{k}.png'),scale='css')

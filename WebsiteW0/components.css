@@ -141,3 +141,13 @@ nav button.bare{width:auto}
   header nav{gap:8px;margin:0}
   header nav a,header nav button{white-space:nowrap}
 }
+@media(min-width:681px) and (max-width:1120px){
+  .public .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .public .tile{padding:14px}
+  .public .tile h2{font-size:16px}
+  .public .tile .line{gap:4px}
+}
+@media(min-width:681px) and (max-width:900px){
+  .hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:24px}
+  .hero .pitch h1{font-size:30px}
+}

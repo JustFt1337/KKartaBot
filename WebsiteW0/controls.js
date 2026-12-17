@@ -63,7 +63,8 @@ function openChoices(trigger) {
   };
   if(search) {
     search.oninput=()=>update();
-    search.focus();
+    if(matchMedia("(pointer:fine)").matches || trigger.matches(":focus-visible")) search.focus();
+    else dlg.querySelector(".close").focus();
   }
   dlg.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{
     b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true");

@@ -332,7 +332,7 @@ function showAvatar() {
     choices
       .map(
         (e) =>
-          `<button class="${pickedAvatar === e.key ? "on" : ""}" data-pick="${esc(e.key)}">${assetPicture(e.key, 54)}<span>${esc(e.name.replace(/ Bee$/, ""))}</span></button>`,
+          `<button class="${(cubKeys[pickedAvatar] || pickedAvatar) === e.key ? "on" : ""}" data-pick="${esc(e.key)}">${assetPicture(e.key, 54)}<span>${esc(e.name.replace(/ Bee$/, ""))}</span></button>`,
       )
       .join("") ||
     sub("Нет доступных портретов|No matching portraits");
@@ -341,6 +341,7 @@ function showAvatar() {
       (x.onclick = () => {
         pickedAvatar = x.dataset.pick;
         showAvatar();
+        grid.querySelector(".on")?.focus({preventScroll:true});
       }),
   );
 }
