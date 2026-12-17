@@ -1,0 +1,610 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:karta:telemetry:owner-read:1",
+  "title": "W2 isolated owner-read response projections",
+  "description": "Use the $defs variant for the requested operation. Empty pages match multiple variants. Contract checked against KKartaBot 775d0e3; not an authorization or routing rule.",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/latest"
+    },
+    {
+      "$ref": "#/$defs/sessions-list"
+    },
+    {
+      "$ref": "#/$defs/range-raw"
+    },
+    {
+      "$ref": "#/$defs/range-hour"
+    },
+    {
+      "$ref": "#/$defs/snapshots"
+    },
+    {
+      "$ref": "#/$defs/reports"
+    }
+  ],
+  "$defs": {
+    "epoch": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1099511627776
+    },
+    "maybe_epoch": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/epoch"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647
+    },
+    "sid": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "pid": {
+      "type": "string",
+      "minLength": 1
+    },
+    "balance": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^(?:0|[1-9][0-9]{0,29})$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "net": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^-?(?:0|[1-9][0-9]{0,29})$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "ratio": {
+      "anyOf": [
+        {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^-?[0-9]+(?:\\.[0-9]+)?(?:[Ee][+-]?[0-9]+)?$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sid": {
+          "$ref": "#/$defs/sid"
+        },
+        "started": {
+          "$ref": "#/$defs/epoch"
+        },
+        "last_rx": {
+          "$ref": "#/$defs/epoch"
+        },
+        "ended": {
+          "$ref": "#/$defs/maybe_epoch"
+        },
+        "last_at": {
+          "$ref": "#/$defs/maybe_epoch"
+        },
+        "balance": {
+          "$ref": "#/$defs/balance"
+        },
+        "high": {
+          "$ref": "#/$defs/count",
+          "description": "Highest accepted batch sequence; not a balance."
+        },
+        "elapsed": {
+          "$ref": "#/$defs/maybe_epoch"
+        },
+        "net": {
+          "$ref": "#/$defs/net"
+        },
+        "honey_hour": {
+          "$ref": "#/$defs/ratio"
+        }
+      },
+      "required": [
+        "sid",
+        "started",
+        "last_rx",
+        "ended",
+        "last_at",
+        "balance",
+        "high",
+        "elapsed",
+        "net",
+        "honey_hour"
+      ]
+    },
+    "live_summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sid": {
+          "$ref": "#/$defs/sid"
+        },
+        "started": {
+          "$ref": "#/$defs/epoch"
+        },
+        "last_rx": {
+          "$ref": "#/$defs/epoch"
+        },
+        "ended": {
+          "$ref": "#/$defs/maybe_epoch"
+        },
+        "last_at": {
+          "$ref": "#/$defs/maybe_epoch"
+        },
+        "balance": {
+          "$ref": "#/$defs/balance"
+        },
+        "high": {
+          "$ref": "#/$defs/count",
+          "description": "Highest accepted batch sequence; not a balance."
+        },
+        "elapsed": {
+          "$ref": "#/$defs/maybe_epoch"
+        },
+        "net": {
+          "$ref": "#/$defs/net"
+        },
+        "honey_hour": {
+          "$ref": "#/$defs/ratio"
+        },
+        "coverage": {
+          "$ref": "#/$defs/ratio"
+        }
+      },
+      "required": [
+        "sid",
+        "started",
+        "last_rx",
+        "ended",
+        "last_at",
+        "balance",
+        "high",
+        "elapsed",
+        "net",
+        "honey_hour",
+        "coverage"
+      ]
+    },
+    "raw_point": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sid": {
+          "$ref": "#/$defs/sid"
+        },
+        "at": {
+          "$ref": "#/$defs/epoch"
+        },
+        "honey": {
+          "$ref": "#/$defs/balance"
+        },
+        "pollen": {
+          "$ref": "#/$defs/balance"
+        },
+        "capacity": {
+          "$ref": "#/$defs/balance"
+        },
+        "expires": {
+          "$ref": "#/$defs/epoch"
+        }
+      },
+      "required": [
+        "sid",
+        "at",
+        "honey",
+        "pollen",
+        "capacity",
+        "expires"
+      ]
+    },
+    "latest_row": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pid": {
+          "$ref": "#/$defs/pid"
+        },
+        "sid": {
+          "$ref": "#/$defs/sid"
+        },
+        "at": {
+          "$ref": "#/$defs/epoch"
+        },
+        "honey": {
+          "$ref": "#/$defs/balance"
+        },
+        "pollen": {
+          "$ref": "#/$defs/balance"
+        },
+        "capacity": {
+          "$ref": "#/$defs/balance"
+        },
+        "expires": {
+          "$ref": "#/$defs/epoch"
+        },
+        "bag_percent": {
+          "$ref": "#/$defs/ratio"
+        },
+        "session": {
+          "$ref": "#/$defs/live_summary"
+        },
+        "fresh": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "pid",
+        "sid",
+        "at",
+        "honey",
+        "pollen",
+        "capacity",
+        "expires",
+        "bag_percent"
+      ],
+      "dependentRequired": {
+        "session": [
+          "fresh"
+        ],
+        "fresh": [
+          "session"
+        ]
+      }
+    },
+    "hour_row": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sid": {
+          "$ref": "#/$defs/sid"
+        },
+        "at": {
+          "$ref": "#/$defs/epoch"
+        },
+        "first_at": {
+          "$ref": "#/$defs/maybe_epoch"
+        },
+        "last_at": {
+          "$ref": "#/$defs/maybe_epoch"
+        },
+        "first": {
+          "$ref": "#/$defs/balance"
+        },
+        "last": {
+          "$ref": "#/$defs/balance"
+        },
+        "low": {
+          "$ref": "#/$defs/balance"
+        },
+        "high": {
+          "$ref": "#/$defs/balance",
+          "description": "Maximum known honey within hour, not sequence."
+        },
+        "samples": {
+          "$ref": "#/$defs/count"
+        },
+        "known": {
+          "$ref": "#/$defs/count"
+        },
+        "covered": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3600,
+          "description": "Seconds with observed coverage, not count of positive balances."
+        },
+        "expires": {
+          "$ref": "#/$defs/epoch"
+        }
+      },
+      "required": [
+        "sid",
+        "at",
+        "first_at",
+        "last_at",
+        "first",
+        "last",
+        "low",
+        "high",
+        "samples",
+        "known",
+        "covered",
+        "expires"
+      ]
+    },
+    "snapshot_row": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pid": {
+          "$ref": "#/$defs/pid"
+        },
+        "sid": {
+          "$ref": "#/$defs/sid"
+        },
+        "kind": {
+          "enum": [
+            "inventory",
+            "collections"
+          ]
+        },
+        "at": {
+          "$ref": "#/$defs/epoch"
+        },
+        "items": {
+          "type": "object",
+          "maxProperties": 128,
+          "propertyNames": {
+            "pattern": "^[1-9][0-9]{0,5}$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/count"
+          }
+        },
+        "expires": {
+          "$ref": "#/$defs/epoch"
+        }
+      },
+      "required": [
+        "pid",
+        "sid",
+        "kind",
+        "at",
+        "items",
+        "expires"
+      ]
+    },
+    "incident_row": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pid": {
+          "$ref": "#/$defs/pid"
+        },
+        "id": {
+          "$ref": "#/$defs/sid"
+        },
+        "at": {
+          "$ref": "#/$defs/epoch"
+        },
+        "reason": {
+          "enum": [
+            "disconnect",
+            "kick",
+            "unknown"
+          ]
+        },
+        "expires": {
+          "$ref": "#/$defs/epoch"
+        }
+      },
+      "required": [
+        "pid",
+        "id",
+        "at",
+        "reason",
+        "expires"
+      ]
+    },
+    "latest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rows": {
+          "type": "array",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/latest_row"
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000500
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rev": {
+          "$ref": "#/$defs/count"
+        }
+      },
+      "required": [
+        "rows",
+        "next_cursor",
+        "rev"
+      ]
+    },
+    "sessions-list": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rows": {
+          "type": "array",
+          "maxItems": 500,
+          "items": {
+            "$ref": "#/$defs/summary"
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000500
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rev": {
+          "$ref": "#/$defs/count"
+        }
+      },
+      "required": [
+        "rows",
+        "next_cursor",
+        "rev"
+      ]
+    },
+    "range-raw": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rows": {
+          "type": "array",
+          "maxItems": 500,
+          "items": {
+            "$ref": "#/$defs/raw_point"
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000500
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rev": {
+          "$ref": "#/$defs/count"
+        }
+      },
+      "required": [
+        "rows",
+        "next_cursor",
+        "rev"
+      ]
+    },
+    "range-hour": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rows": {
+          "type": "array",
+          "maxItems": 500,
+          "items": {
+            "$ref": "#/$defs/hour_row"
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000500
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rev": {
+          "$ref": "#/$defs/count"
+        }
+      },
+      "required": [
+        "rows",
+        "next_cursor",
+        "rev"
+      ]
+    },
+    "snapshots": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rows": {
+          "type": "array",
+          "maxItems": 2,
+          "items": {
+            "$ref": "#/$defs/snapshot_row"
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000500
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rev": {
+          "$ref": "#/$defs/count"
+        }
+      },
+      "required": [
+        "rows",
+        "next_cursor",
+        "rev"
+      ]
+    },
+    "reports": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rows": {
+          "type": "array",
+          "maxItems": 500,
+          "items": {
+            "$ref": "#/$defs/incident_row"
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000500
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rev": {
+          "$ref": "#/$defs/count"
+        }
+      },
+      "required": [
+        "rows",
+        "next_cursor",
+        "rev"
+      ]
+    }
+  }
+}
