@@ -262,6 +262,118 @@ class Schedule(unittest.IsolatedAsyncioTestCase):
         await close_render_lane(fresh)
         self.assertFalse(other.is_alive())
 
+    async def test_reopen_after_missed_slot_skips_fresh_data_then_runs_next_slot(self):
+        def fresh(run):
+            sid = telemetry.write(self.db, token(0), "sessions", opening(i=run))["sid"]
+            self.now += 60
+            telemetry.write(
+                self.db, token(0), "batches", batch(sid, 1, (0, "12"), (60, "0"))
+            )
+
+        original_due = self.st["next_at"]
+        self.now = original_due + 86400 + 36 * 60
+        fresh(99)
+        self.db = AccountStats(self.db.path, clock=lambda: self.now, w25_lab=True)
+        recover(self.db)
+        worker = Scheduler(self.db, self.sink)
+        self.assertTrue(await worker.step())
+        self.assertEqual(self.sink.count, 0)
+        st = settings(self.db, 101, "p0")
+        self.assertIsNone(st["last"])
+        self.assertGreater(st["next_at"], self.now)
+        self.assertFalse(await worker.step())
+        self.now = st["next_at"] - 60
+        fresh(100)
+        self.assertTrue(await worker.step())
+        self.assertEqual(self.sink.count, 1)
+
+    async def test_retry_after_does_not_extend_original_slot_deadline(self):
+        from kk.telegram_w2_schedule import SLOT_TTL
+
+        class Later(Local):
+            calls = 0
+
+            async def send(sn, chat, result):
+                sn.calls += 1
+                raise TelegramRetryAfter(
+                    method=SendMessage(chat_id=101, text="synthetic"),
+                    message="fixture retry",
+                    retry_after=10,
+                )
+
+        receiver = Later()
+        deadline = self.st["next_at"] + SLOT_TTL
+        self.now = deadline - 5
+        worker = Scheduler(self.db, receiver, lambda *_: Result("fixture", None))
+        self.assertTrue(await worker.step())
+        with self.db.tx() as c:
+            row = c.execute("SELECT slot,expires,state FROM w25_job").fetchone()
+        self.assertEqual(tuple(row), (self.st["next_at"], deadline, "failed"))
+        self.now = deadline + 5
+        await worker.step()
+        self.assertEqual(receiver.calls, 1)
+
+    async def test_full_queue_preserves_nominal_slot_and_skips_it_on_expiry(self):
+        from kk.telegram_w2_schedule import SLOT_TTL
+
+        clock = [NOW]
+        db = AccountStats(
+            self.directory / "capacity", clock=lambda: clock[0], w25_lab=True
+        )
+        seed(db, 33)
+        with db.tx() as c:
+            c.executemany(
+                "INSERT INTO identities VALUES(?,'telegram',?,?)",
+                [(f"u{i}", str(2000 + i), NOW) for i in range(33)],
+            )
+        ids = []
+        for i in range(33):
+            settings(
+                db, 2000 + i, f"p{i}", hours=1, rev=0, consent_rev=1, update_id=1000 + i
+            )
+            ids.append(telemetry.write(db, token(i), "sessions", opening(i))["sid"])
+        clock[0] += 60
+        slot = clock[0]
+        for i, sid in enumerate(ids):
+            telemetry.write(
+                db, token(i), "batches", batch(sid, 1, (0, "12"), (60, "0"))
+            )
+        with db.tx() as c:
+            c.execute("UPDATE w25_schedule SET next_at=?", (slot,))
+        for _ in range(32):
+            self.assertTrue(one_due(db))
+        with db.tx() as c:
+            stalled = c.execute(
+                "SELECT pid FROM w25_schedule WHERE next_at=?", (slot,)
+            ).fetchone()[0]
+            self.assertEqual(
+                c.execute(
+                    "SELECT count(*) FROM w25_job WHERE state='queued'"
+                ).fetchone()[0],
+                32,
+            )
+        clock[0] += 30
+        self.assertFalse(one_due(db))
+        with db.tx() as c:
+            self.assertEqual(
+                c.execute(
+                    "SELECT next_at FROM w25_schedule WHERE pid=?", (stalled,)
+                ).fetchone()[0],
+                slot,
+            )
+        clock[0] = slot + SLOT_TTL
+        self.assertTrue(one_due(db))
+        with db.tx() as c:
+            self.assertGreater(
+                c.execute(
+                    "SELECT next_at FROM w25_schedule WHERE pid=?", (stalled,)
+                ).fetchone()[0],
+                clock[0],
+            )
+            self.assertIsNone(
+                c.execute("SELECT 1 FROM w25_job WHERE pid=?", (stalled,)).fetchone()
+            )
+
     async def test_real_partial_png_and_dedup_without_fresh_observations(self):
         await self.worker.step()
         self.assertEqual(self.state()["state"], "sent")

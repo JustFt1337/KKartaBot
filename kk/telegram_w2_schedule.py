@@ -26,6 +26,11 @@ from .telegram_w2 import (
 )
 
 
+# The existing 30-minute delivery budget starts at the nominal schedule slot,
+# never at a later restart, queue drain, or retry.
+SLOT_TTL = 30 * 60
+
+
 def _binding(c, chat, pid, now):
     require(type(chat) is int and chat > 0 and type(pid) is str and 0 < len(pid) <= 64)
     row = rights.one(
@@ -152,15 +157,17 @@ def one_due(db):
         if not sub:
             return False
         pid = sub["pid"]
+        deadline = sub["next_at"] + SLOT_TTL
         if (
-            rights.one(
+            now < deadline
+            and rights.one(
                 c,
                 "SELECT count(*) FROM w25_job WHERE state IN ('queued','render','sending')",
             )[0]
             >= 32
         ):
-            # Try on a later pass, with fair ordering.
-            c.execute("UPDATE w25_schedule SET next_at=? WHERE pid=?", (now + 30, pid))
+            # Preserve the original deadline. The caller still drains one ready
+            # job, or sleeps on idle; pressure must not revive an overdue slot.
             return False
         c.execute(
             "UPDATE w25_schedule SET next_at=? WHERE pid=?",
@@ -171,6 +178,8 @@ def one_due(db):
         except Error:
             c.execute("DELETE FROM w25_schedule WHERE pid=?", (pid,))
             return True
+        if now >= deadline:
+            return True  # Never backfill an expired slot with freshly arrived data.
         try:
             ident, session, _, end, prefs = _source(c, chat, pid, now)
         except Error:
@@ -196,7 +205,7 @@ def one_due(db):
                 session["sid"],
                 end,
                 now,
-                now + 1800,
+                deadline,
             ),
         )
         c.execute(
