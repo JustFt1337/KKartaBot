@@ -127,6 +127,34 @@ class ManualClassic(unittest.IsolatedAsyncioTestCase):
             await ManualReports(self.db, self.local, revoke).send(101, "p0", 1, 8)
         self.assertEqual(self.local.count, 0)
 
+    async def test_same_chat_reverified_or_source_reissued_during_render(self):
+        for i, edits in enumerate(
+            [
+                [
+                    "UPDATE identities SET verified=verified+1 WHERE uid='u0' AND kind='telegram'"
+                ],
+                [
+                    "UPDATE licenses SET generation=generation+1 WHERE uid='u0'",
+                    "UPDATE devices SET generation=generation+1 WHERE did='d0'",
+                ],
+                [
+                    "UPDATE profiles SET rev=rev+1 WHERE pid='p0'",
+                    "UPDATE devices SET profile_rev=profile_rev+1 WHERE did='d0'",
+                ],
+            ],
+            100,
+        ):
+
+            def reissue(*args):
+                with self.db.tx() as c:
+                    for statement in edits:
+                        c.execute(statement)
+                return build(*args)
+
+            with self.subTest(case=i), self.assertRaisesRegex(Error, "source_changed"):
+                await ManualReports(self.db, self.local, reissue).send(101, "p0", 1, i)
+        self.assertEqual(self.local.count, 0)
+
     async def test_restart_same_update_and_changed_payload(self):
         await self.report.send(101, "p0", 1, 10)
         with self.assertRaisesRegex(Error, "duplicate"):
