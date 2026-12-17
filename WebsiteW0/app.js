@@ -30,7 +30,7 @@ ${reg ? input("Username", "text", "demo_user") : ""}
 ${login || reg || page === "recover" ? input("Email", "email", "demo@example.invalid") : ""}
 ${login || reg || page === "reset" ? input(t("Пароль|Password"), "password", "demo-only", 'minlength="8"') : ""}
 ${page === "device" || page === "verify" ? input(t("Демокод|Demo code"), "text", "123456", 'pattern="123456"') : ""}
-${page === "confirm" ? sub("Разрешить доступ KartaUI? · 123456|Allow access for KartaUI? · 123456") + link("cancel", t("Отмена|Cancel")) + " · " + link("expired", t("Истёк|Expired")) : ""}
+${page === "confirm" ? sub("Разрешить доступ KartaUI? · 123456|Allow access for KartaUI? · 123456") + line(link("cancel", t("Отмена|Cancel")),link("expired", t("Код истёк|Code expired")), "spread") : ""}
 ${page === "profiles" ? select([...accounts.map((x) => x[0]), t("Создать|Create")], idx, "idx=+this.value", "Profile") + (idx === 6 ? input(t("Имя|Name"), "text", "Demo") : "") : ""}
 <button class="primary">${t(login ? "Войти|Sign in" : reg ? "Создать аккаунт|Create account" : "Продолжить|Continue")}${icon("arrow")}</button></form>
 ${login ? btn("Telegram", "location.hash='confirm'", "secondary") + line(link("recover", t("Забыли пароль?|Forgot password?")), link("register"), "spread") + link("device") : link("login")}</div>`,

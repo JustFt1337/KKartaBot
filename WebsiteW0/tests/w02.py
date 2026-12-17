@@ -31,8 +31,7 @@ with sync_playwright() as pw:
  for width in [390,1440,320,360,412,768,1024,1920]:
   mobile=width<=768
   size=dict(width=width,height=844 if mobile else 1000)
-  p=b.new_page(viewport=size,is_mobile=mobile,has_touch=mobile,device_scale_factor=2 if mobile else 1,
-    **(dict(record_video_dir=str(out),record_video_size=size) if width==390 else {}))
+  p=b.new_page(viewport=size,is_mobile=mobile,has_touch=mobile,device_scale_factor=2 if mobile else 1)
   p.set_default_timeout(12000)
   p.on('pageerror',lambda e:issues.append(str(e)))
   p.on('requestfailed',lambda r:issues.append(r.url[:100]))
