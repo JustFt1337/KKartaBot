@@ -25,7 +25,7 @@ jobs:
           node tests/mutations.cjs
           python tests/review02.py
           mkdir -p "$RUNNER_TEMP/base"
-          git archive 28cefd1853a32ee79bee0450ebb14167842ac2c4 WebsiteW0 | tar -x -C "$RUNNER_TEMP/base"
+          git -C "$GITHUB_WORKSPACE" archive 28cefd1853a32ee79bee0450ebb14167842ac2c4 WebsiteW0 | tar -x -C "$RUNNER_TEMP/base"
           cp -r private review.js "$RUNNER_TEMP/base/WebsiteW0/"
           python tests/review03.py
           # Only the owner preview can decrypt the verified supplement.
@@ -55,7 +55,7 @@ jobs:
           QpKGoJTNoOcywou9T+fVLbynra+eHoyTE4ONmChWz8hyEAFTD9QkzbKYAA==
           -----END CERTIFICATE-----
           CERT
-          tar -czf "$RUNNER_TEMP/verified.tgz" private/hd-*.png private/candidate-*.png
+          find private -maxdepth 1 -type f \( -name "hd-*.png" -o -name "candidate-*.png" \) -print0 | tar -czf "$RUNNER_TEMP/verified.tgz" --null -T -
           openssl cms -encrypt -binary -aes-256-cbc -outform DER -in "$RUNNER_TEMP/verified.tgz" -out "$RUNNER_TEMP/verified.cms" "$RUNNER_TEMP/recipient.pem"
       - uses: actions/upload-artifact@v4
         with:
