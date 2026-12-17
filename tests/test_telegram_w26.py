@@ -183,8 +183,20 @@ class Diagnostics(unittest.IsolatedAsyncioTestCase):
         self.post(reason="unknown")
         page = ui()
         title = await page.screen("w2d:p0")
-        self.assertIn("unknown", title)
+        # The account locale, not the Telegram client locale, controls this screen.
+        self.assertIn("Причина не указана", title)
+        self.assertIn("Принято сервером:", title)
+        self.assertIn("не подтверждённая причина", title)
+        self.assertNotIn("unknown", title)
         self.assertIn("w26:", str(page.rows))
+        urls = [b.url for r in page.rows for b in r if b.url]
+        self.assertEqual(urls, [accounts.origin + "/account"])
+        with self.db.tx() as c:
+            c.execute("UPDATE users SET lang='en' WHERE uid='u0'")
+        english = await ui().screen("w2d:p0")
+        self.assertIn("Reason unknown", english)
+        self.assertIn("Received by server:", english)
+        self.assertIn("not a verified cause", english)
         with self.assertRaises(Error):
             await ui().screen("w2d:p1")
 

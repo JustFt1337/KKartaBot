@@ -226,22 +226,50 @@ class Cabinet:
         admin = me["role"] in ("moderator", "admin", "owner")
         if key == "w2d":
             from .telegram_w26 import latest, registry
-            require(registry(self.accounts.db) is not None,404,"lab_disabled")
+
+            require(registry(self.accounts.db) is not None, 404, "lab_disabled")
             if not arg:
                 for p in me["profiles"][:40]:
                     if p["active"]:
                         self.add((p["name"], "w2d:" + p["pid"]))
                 self.add((t("Назад", "Back"), "home"))
-                return t("Диагностика · выберите свой профиль.", "Diagnostics · choose your profile.")
-            row=await asyncio.to_thread(latest,self.accounts.db,int(self.sender),arg)
+                return t(
+                    "Диагностика · выберите свой профиль.",
+                    "Diagnostics · choose your profile.",
+                )
+            row = await asyncio.to_thread(
+                latest, self.accounts.db, int(self.sender), arg
+            )
             self.add((t("Профили", "Profiles"), "w2d"))
+            self.add((t("Открыть кабинет", "Open dashboard"), "/account"))
             if not row:
-                return t("Нет доступного отчёта, принятого после запуска этого стенда.",
-                         "No eligible report received since this lab started.")
-            self.add((t("Получить JSON · стенд", "Get JSON · local lab"), "w26:" + row["ref"]))
-            return (t("Последнее сообщение устройства", "Latest device notice") + ": " +
-                    row["reason"] + "\n" + t("Принято сервером: ", "Received by server: ") +
-                    stamp(row["received_at"]))
+                return t(
+                    "Нет доступного отчёта, принятого после запуска этого стенда.",
+                    "No eligible report received since this lab started.",
+                )
+            self.add(
+                (
+                    t("Получить JSON · стенд", "Get JSON · local lab"),
+                    "w26:" + row["ref"],
+                )
+            )
+            categories = {
+                "disconnect": ("Отключение", "Disconnect"),
+                "kick": ("Кик", "Kick"),
+                "unknown": ("Причина не указана", "Reason unknown"),
+            }
+            return (
+                t("Последнее сообщение устройства: ", "Latest device notice: ")
+                + t(*categories[row["reason"]])
+                + "\n"
+                + t("Принято сервером: ", "Received by server: ")
+                + stamp(row["received_at"])
+                + "\n"
+                + t(
+                    "Категория указана устройством; это не подтверждённая причина или точное время отключения.",
+                    "The device reported this category; it is not a verified cause or exact disconnect time.",
+                )
+            )
         if key in ("w2p", "w2h"):
             from .telegram_w2_schedule import settings
 
