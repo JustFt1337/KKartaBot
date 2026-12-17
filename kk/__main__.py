@@ -35,6 +35,17 @@ def runtime_mode(env):
     return mode
 
 
+def w25_schema(env, mode):
+    """Only an explicitly enabled, tokenless local account process opts in to 008."""
+    return (
+        mode == "local"
+        and env.get("KK_MODE") == "local"
+        and not configured_token(env)
+        and env.get("KK_W2_LAB") == "1"
+        and env.get("KK_W25_REPORTS") == "1"
+    )
+
+
 def account_runtime(env, mode):
     from .accounts import validate_public_origin
 
@@ -104,7 +115,7 @@ def main():
             config["KK_EDGE_SECRET"] = resolved
         public_origin, edge, smtp = account_runtime(config, mode)
         mail = SMTP(env) if smtp else MemoryMail()
-        db = AccountStats(path)
+        db = AccountStats(path, w25_lab=w25_schema(env, mode))
         accounts = Accounts(
             db, mail,
             origin=public_origin,
@@ -144,6 +155,9 @@ def main():
     app = application(db, transport, readiness=polling_ok)
     if phase:
         install(app, accounts, edge)
+        from .telegram_w2_schedule import install as install_w25
+
+        install_w25(app, db, transport)
     if bot:
 
         async def poll(app):

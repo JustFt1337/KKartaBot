@@ -1,0 +1,327 @@
+"""Transactional local schedule/outbox and errors; no external provider."""
+
+import asyncio
+import os
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from aiogram.exceptions import TelegramRetryAfter, TelegramForbiddenError
+from aiogram.methods import SendMessage
+from kk import telemetry
+from kk.account_backup import backup, restore
+from kk.account_stats import AccountStats
+from kk.protocol import Error, DEFAULT
+from kk.pipeline import Local
+from kk.telegram_w2_schedule import Scheduler, one_due, recover, settings, _transition
+from kk_classic.preview import Result
+from tests.test_telemetry import NOW, seed, opening, batch, token, prefs
+from tests.test_telegram_w2 import Capture
+
+
+class Schedule(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        env = patch.dict(
+            os.environ, {"KK_MODE": "local", "KK_W2_LAB": "1", "KK_W25_REPORTS": "1"}
+        )
+        env.start()
+        self.addCleanup(env.stop)
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        self.directory = Path(t.name)
+        self.now = NOW
+        self.db = AccountStats(
+            self.directory / "lab", clock=lambda: self.now, w25_lab=True
+        )
+        seed(self.db, 2)
+        with self.db.tx() as c:
+            c.execute(
+                "INSERT INTO identities VALUES('u0','telegram','101',?)", (self.now,)
+            )
+            c.execute(
+                "INSERT INTO identities VALUES('u1','telegram','202',?)", (self.now,)
+            )
+        self.sink = Capture()
+        self.worker = Scheduler(self.db, self.sink)
+        self.st = settings(
+            self.db, 101, "p0", hours=1, rev=0, consent_rev=1, update_id=10
+        )
+        self.now = self.st["next_at"] - 60
+        self.sid = telemetry.write(self.db, token(0), "sessions", opening())["sid"]
+        self.now += 60
+        telemetry.write(
+            self.db, token(0), "batches", batch(self.sid, 1, (0, "12"), (60, "0"))
+        )
+
+    def state(self):
+        return settings(self.db, 101, "p0")["last"]
+
+    async def test_dispatch_schedule_settings_for_private_chat(self):
+        from aiogram import Bot
+        from aiogram.types import Update
+        from unittest.mock import Mock, AsyncMock
+        from kk.account_bot import dispatcher
+
+        accounts = Mock(db=self.db)
+        accounts.bot.return_value = dict(
+            state="active", display="Test", lang="en", kkid=1000, role="user"
+        )
+        bot = Bot("100:placeholder")
+        bot.session = AsyncMock()
+        dp = dispatcher(accounts, self.sink)
+
+        async def feed(route, i, chat=101):
+            q = {
+                "id": "local",
+                "from": {"id": 101, "is_bot": False, "first_name": "Demo"},
+                "message": {
+                    "chat": {"id": chat, "type": "private"},
+                    "message_id": 1,
+                    "date": 1,
+                },
+                "chat_instance": "test",
+                "data": "a:" + route,
+            }
+            await dp.feed_update(
+                bot, Update.model_validate({"update_id": i, "callback_query": q})
+            )
+
+        await feed("w2p:p0", 410)
+        self.assertIn("W2.5 / Local delivery", str(bot.session.call_args))
+        await feed("w2h:p0:3:1:1", 411, chat=102)
+        self.assertEqual(settings(self.db, 101, "p0")["hours"], 1)
+        await feed("w2h:p0:3:1:1", 412)
+        self.assertEqual(settings(self.db, 101, "p0")["hours"], 3)
+        await feed("w2h:p0:0:1:1", 413)  # stale UI
+        self.assertEqual(settings(self.db, 101, "p0")["hours"], 3)
+        await feed("w2h:p0:0:2:1", 414)
+        self.assertEqual(settings(self.db, 101, "p0")["hours"], 0)
+
+    async def test_real_partial_png_and_dedup_without_fresh_observations(self):
+        await self.worker.step()
+        self.assertEqual(self.state()["state"], "sent")
+        self.assertTrue(self.sink.items[0][1].png.startswith(b"\x89PNG"))
+        self.assertEqual(self.sink.items[0][0], 101)
+        self.assertFalse(await self.worker.step())
+        self.now = settings(self.db, 101, "p0")["next_at"]
+        self.assertTrue(await self.worker.step())
+        self.assertEqual(self.sink.count, 1)
+
+    async def test_quiet_and_empty_are_not_fixtures(self):
+        import json
+
+        with self.db.tx() as c:
+            hh = (self.now // 60) % 1440
+            c.execute(
+                "INSERT INTO pilot(profile,owner,binding,device,prefs) VALUES('p0','u0','','',?)",
+                (json.dumps(dict(DEFAULT, quiet=[hh, (hh + 60) % 1440])),),
+            )
+        self.assertTrue(await self.worker.step())
+        self.assertIsNone(self.state())
+        self.assertEqual(self.sink.count, 0)
+        settings(self.db, 202, "p1", hours=1, rev=0, consent_rev=1, update_id=15)
+        self.now = settings(self.db, 202, "p1")["next_at"]
+        for _ in range(3):
+            await self.worker.step()
+        self.assertIsNone(settings(self.db, 202, "p1")["last"])
+        self.assertEqual(self.sink.count, 0)
+
+    async def test_stop_binding_rights_and_restart(self):
+        self.assertTrue(one_due(self.db))
+        with self.assertRaises(Error):
+            settings(self.db, 202, "p0", hours=0, rev=1, consent_rev=1, update_id=11)
+        with self.assertRaisesRegex(Error, "revision"):
+            settings(self.db, 101, "p0", hours=0, rev=0, consent_rev=1, update_id=12)
+        j, _ = _transition(self.db)
+        self.assertEqual(self.state()["state"], "render")
+        recover(self.db)
+        self.assertEqual(self.state()["state"], "queued")
+        _transition(self.db)
+        _transition(self.db, j)
+        recover(self.db)
+        self.assertEqual(self.state()["state"], "unknown")
+        self.assertFalse(await self.worker.step())
+        self.assertEqual(self.sink.count, 0)
+        settings(self.db, 101, "p0", hours=0, rev=1, consent_rev=1, update_id=13)
+        self.assertIsNone(self.state())
+        with self.db.tx() as c:
+            c.execute("DELETE FROM identities WHERE uid='u0' AND kind='telegram'")
+            self.assertEqual(
+                c.execute("SELECT count(*) FROM w25_schedule").fetchone()[0], 0
+            )
+
+    async def test_cancel_during_render_and_do_not_reenable_after_consent_changes(self):
+        def stop(*args):
+            with self.db.tx() as c:
+                telemetry.owner(
+                    c, "u0", "consent", prefs(rev=1, history=False), self.now
+                )
+            return Result("synthetic", None)
+
+        service = Scheduler(self.db, self.sink, stop)
+        self.assertTrue(await service.step())
+        with self.db.tx() as c:
+            self.assertEqual(
+                c.execute("SELECT count(*) FROM w25_schedule").fetchone()[0], 0
+            )
+            self.assertEqual(c.execute("SELECT count(*) FROM w25_job").fetchone()[0], 0)
+            telemetry.owner(c, "u0", "consent", prefs(rev=2, history=True), self.now)
+        self.assertEqual(settings(self.db, 101, "p0")["hours"], 0)
+        self.assertEqual(self.sink.count, 0)
+
+    async def test_rate_limit_retry_and_ambiguous_never_replayed(self):
+        class Flaky(Local):
+            calls = 0
+
+            async def send(sn, chat, result):
+                sn.calls += 1
+                if sn.calls == 1:
+                    raise TelegramRetryAfter(
+                        method=SendMessage(chat_id=101, text="synthetic"),
+                        message="retry",
+                        retry_after=5,
+                    )
+                raise TimeoutError("synthetic lost result")
+
+        flaky = Flaky()
+        w = Scheduler(self.db, flaky, lambda *args: Result("synthetic", None))
+        await w.step()
+        self.assertEqual(self.state()["state"], "queued")
+        self.now += 4
+        self.assertFalse(await w.step())
+        self.now += 1
+        self.assertTrue(await w.step())
+        self.assertEqual(self.state()["state"], "unknown")
+        recover(self.db)
+        self.assertFalse(await w.step())
+        self.assertEqual(flaky.calls, 2)
+
+    async def test_restore_manifest_and_owner_erase(self):
+        self.assertTrue(one_due(self.db))
+        dest = self.directory / "backup.sqlite"
+        info = backup(self.db.path, dest)
+        self.assertEqual(info["schema_versions"][-1], 8)
+        self.assertEqual(info["tables"]["w25_job"], 1)
+        restored = restore(dest, self.directory / "restored.sqlite")
+        self.assertEqual(restored["tables"]["w25_job"], 0)
+        self.assertEqual(restored["tables"]["w25_schedule"], 0)
+        # Our source DB was not modified by restoration.
+        self.assertEqual(self.state()["state"], "queued")
+        with self.db.tx() as c:
+            telemetry.owner(
+                c, "u0", "erase", {"pid": "p0", "rev": 1, "password": "test"}, self.now
+            )
+            self.assertEqual(
+                c.execute("SELECT count(*) FROM w25_schedule").fetchone()[0], 0
+            )
+            self.assertEqual(c.execute("SELECT count(*) FROM w25_job").fetchone()[0], 0)
+
+    async def test_known_forbidden_disables_only_the_current_schedule(self):
+        class Refuses(Local):
+            async def send(sn, chat, result):
+                raise TelegramForbiddenError(
+                    method=SendMessage(chat_id=101, text="synthetic"),
+                    message="forbidden",
+                )
+
+        await Scheduler(
+            self.db, Refuses(), lambda *args: Result("fixture", None)
+        ).step()
+        st = settings(self.db, 101, "p0")
+        self.assertEqual((st["hours"], st["last"]["state"]), (0, "failed"))
+
+    async def test_migration_008_rolls_back_without_altering_w2(self):
+        from kk.accounts import migrate
+
+        # Reconstruct the v007 starting point only inside this temporary DB.
+        with self.db.tx() as c:
+            triggers = [
+                r[0]
+                for r in c.execute(
+                    "SELECT name FROM sqlite_master WHERE type='trigger' AND name GLOB 'w25_*'"
+                )
+            ]
+            for t in triggers:
+                c.execute(f'DROP TRIGGER "{t}"')
+            c.execute("DROP TABLE w25_job")
+            c.execute("DROP TABLE w25_schedule")
+            c.execute("DELETE FROM schema_versions WHERE v=8")
+        orig = Path.read_text
+
+        def damaged(path, *args, **kwargs):
+            s = orig(path, *args, **kwargs)
+            return s + "\nINVALID SQL;" if path.name == "008.sql" else s
+
+        with patch.object(Path, "read_text", damaged):
+            with self.assertRaises(sqlite3.DatabaseError):
+                migrate(self.db, w25_lab=True)
+        with self.db.tx() as c:
+            self.assertIsNone(
+                c.execute("SELECT 1 FROM sqlite_master WHERE name='w25_job'").fetchone()
+            )
+            self.assertEqual(c.execute("SELECT COUNT(*) FROM w_point").fetchone()[0], 2)
+        migrate(self.db, w25_lab=True)
+        self.assertEqual(settings(self.db, 101, "p0")["hours"], 0)
+
+    async def test_default_and_restore_compatibility(self):
+        from kk.__main__ import w25_schema
+        from kk.accounts import migrate
+        from kk.account_backup import verify
+
+        # Even with flags in this test's environment, a generic AccountStats/CLI
+        # caller has not explicitly opted this database into the lab schema.
+        db = AccountStats(self.directory / "standard")
+        with db.tx() as c:
+            self.assertEqual(
+                list(
+                    r[0] for r in c.execute("SELECT v FROM schema_versions ORDER BY v")
+                ),
+                list(range(2, 8)),
+            )
+            self.assertIsNone(
+                c.execute(
+                    "SELECT 1 FROM sqlite_master WHERE name='w25_schedule'"
+                ).fetchone()
+            )
+        plain = backup(db.path, self.directory / "standard-backup")
+        self.assertEqual(plain["schema_versions"], list(range(2, 8)))
+        self.assertEqual(
+            restore(self.directory / "standard-backup", self.directory / "from-007")[
+                "schema_versions"
+            ],
+            list(range(2, 8)),
+        )
+        base = {"KK_MODE": "local", "KK_W2_LAB": "1", "KK_W25_REPORTS": "1"}
+        self.assertTrue(w25_schema(base, "local"))
+        for env, mode in [
+            ({}, "local"),
+            (base | {"KK_W25_REPORTS": "0"}, "local"),
+            (base | {"KK_W2_LAB": "0"}, "local"),
+            (base, "telegram"),
+            (base | {"BOT_TOKEN": "synthetic"}, "local"),
+        ]:
+            self.assertFalse(w25_schema(env, mode))
+        migrate(db, w25_lab=True)
+        self.assertEqual(verify(db.path)["schema_versions"][-1], 8)
+        # Disabling the feature leaves data/schema intact, but no scheduler starts.
+        migrate(db)
+        with db.tx() as c:
+            c.execute("UPDATE schema_versions SET checksum='damaged' WHERE v=8")
+        with self.assertRaisesRegex(Error, "schema_checksum"):
+            migrate(db)
+
+    async def test_no_default_schedules(self):
+        # Paired profile and S1 preferences alone are not authorization for this path.
+        self.assertEqual(settings(self.db, 202, "p1")["hours"], 0)
+        before = self.now
+        st = settings(self.db, 101, "p0", hours=6, rev=1, consent_rev=1, update_id=33)
+        self.assertTrue(before < st["next_at"] <= before + 6 * 3600)
+        with patch.dict(os.environ, {"KK_MODE": "telegram"}):
+            with self.assertRaisesRegex(Error, "lab_disabled"):
+                await self.worker.step()
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -180,6 +180,32 @@ class Cabinet:
         self.ru = me["lang"] == "ru"
         name = f"{me['display']}  ·  KK {me['kkid']}"
         admin = me["role"] in ("moderator", "admin", "owner")
+        if key in ("w2p", "w2h"):
+            from .telegram_w2_schedule import settings
+
+            pieces = arg.split(":")
+            pid = pieces[0]
+            options = {}
+            if key == "w2h":
+                require(len(pieces) == 4)
+                options = dict(hours=int(pieces[1]), rev=int(pieces[2]), consent_rev=int(pieces[3]),
+                               update_id=self.update_id)
+            else:
+                require(len(pieces) == 1)
+            info = await asyncio.to_thread(settings, self.accounts.db, int(self.sender), pid, **options)
+            for hours in (0, 1, 3, 6):
+                label = (t("Выключить", "Off") if hours == 0 else
+                         t("Интервал", "Interval") + f": {hours} " + t("ч", "h"))
+                self.add((("● " if hours == info["hours"] else "○ ") + label,
+                          f"w2h:{pid}:{hours}:{info['rev']}:{info['consent_rev']}"))
+            self.add((t("К профилю", "Back to profile"), f"stats:{pid}"))
+            last = info["last"]
+            return ("W2.5 / " + t("Локальная доставка", "Local delivery") + "\n" +
+                    t("Только стенд: без отправки в Telegram. Тихие часы из настроек отчёта.",
+                      "Lab only: no Telegram sends. Report quiet hours apply.") + "\n" +
+                    t("Следующий запуск: ", "Next run: ") + stamp(info["next_at"]) + "\n" +
+                    t("Последнее окно: ", "Latest window: ") +
+                    (stamp(last["end_at"]) + " · " + last["state"] if last else "—"))
         if key in ("home", "create"):
             self.add(
                 (t("Мой аккаунт", "My account"), "account"),
@@ -429,6 +455,7 @@ class Cabinet:
 
         if w25_enabled():
             self.add((t("Отчёт W2 · стенд", "W2 report · local lab"), "w25:" + callback))
+            self.add((t("Расписание W2 · стенд", "W2 schedule · local lab"), "w2p:" + pid))
         status = data["status"] or "—"
         title = (
             "Statistics  /  "
@@ -510,6 +537,12 @@ def dispatcher(accounts, transport):
             )
             if isinstance(exc, Error) and exc.status == 429:
                 detail = ui.tr("Повторите позже.", "Please try again later.")
+            if isinstance(exc, Error) and exc.reason in ("consent","no_history"):
+                detail = (ui.tr("Разрешите статистику и историю в настройках профиля.",
+                                "Enable statistics and history in profile settings.")
+                          if exc.reason == "consent" else
+                          ui.tr("Пока нет подходящего окна наблюдений.",
+                                "No eligible observation window yet."))
             if query:
                 await query.answer(detail, show_alert=True)
             else:

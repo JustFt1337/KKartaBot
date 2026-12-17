@@ -135,11 +135,11 @@ def import_pilot(c, uid, pid, now, source_pid):
 
 
 class AccountStats(Store):
-    def __init__(self, path, clock=time.time, limit=32):
+    def __init__(self, path, clock=time.time, limit=32, *, w25_lab=False):
         from .accounts import migrate
 
         super().__init__(path, [], clock, limit)
-        migrate(self)
+        migrate(self, w25_lab=w25_lab)
 
     def clean(self, c):
         super().clean(c)

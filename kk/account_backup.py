@@ -19,7 +19,8 @@ from pathlib import Path
 from .runtime_lock import acquire_lock
 from .storage import digest
 
-SUPPORTED = (2, 3, 4, 5, 6, 7)
+SUPPORTED = (2, 3, 4, 5, 6, 7, 8)
+W25_TABLES = ("w25_schedule", "w25_job")
 W2_TABLES = (
     "w_pair", "w_scope", "w_consent", "w_session", "w_batch",
     "w_point", "w_latest", "w_hour", "w_incident", "w_snapshot",
@@ -91,11 +92,13 @@ def _inspect(path, *, hash_file=False):
                 raise ValueError("backup_schema_checksum")
         counts = {
             name: c.execute(f"SELECT count(*) FROM {name}").fetchone()[0]
-            for name in TABLES + W2_TABLES
+            for name in TABLES + W2_TABLES + W25_TABLES
             if _exists(c, name)
         }
     if 7 in present and not set(W2_TABLES) <= counts.keys():
         raise ValueError("backup_w2_incomplete")
+    if 8 in present and not set(W25_TABLES) <= counts.keys():
+        raise ValueError("backup_w25_incomplete")
     info = {
         "schema_versions": present,
         "tables": counts,
@@ -190,7 +193,16 @@ def restore(backup_path, target):
         temp = Path(temp_name)
         _copy(backup_path, temp)
         os.chmod(temp, 0o600)
-        verify(temp)
+        image = verify(temp)
+        # Replaying a restored outbox could resend an old report to an identity
+        # revoked since backup. Restore never re-enables W2.5 delivery. The
+        # backup remains untouched; require fresh enrollment after reconciliation.
+        if 8 in image["schema_versions"]:
+            with closing(sqlite3.connect(temp)) as c:
+                c.execute("PRAGMA foreign_keys=ON")
+                c.execute("DELETE FROM w25_schedule")
+                c.commit()
+            verify(temp)
         if old_stat is not None and hasattr(os, "chown"):
             try:
                 os.chown(temp, old_stat.st_uid, old_stat.st_gid)
