@@ -1,66 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, type User } from "./api";
+import type { User } from "./api";
+import { readGrantedPage, safeEpoch, usePage, type Result } from "./owner-page";
 import { amount } from "./live-format";
 import { t } from "./ui";
 import { HoneyPlot, type Sample } from "./honey-plot";
 import { SessionCompare, type Session } from "./session-compare";
 
-type Pref = { rev: number; stats: boolean; history: boolean };
 type Raw = { sid: string; at: number; honey: string | null };
 type Hour = { sid: string; at: number; last: string | null; last_at: number | null };
-type Page<T> = { rev: number; rows: T[]; next_cursor: number | null };
-type Read<T> = { kind: "ok"; value: Page<T> } | { kind: "off" | "changed" };
-type Result<T> = Read<T> | { kind: "loading" | "error" | "denied" };
 type Invalid = "off" | "changed" | "denied";
-const safeEpoch = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= 2 ** 40;
-
-async function historyRead<T>(op: "range" | "sessions-list", pid: string, args: Record<string, unknown>, signal: AbortSignal, rev?: number): Promise<Read<T>> {
-  const prefs = await api<Pref>("w2/preferences", { pid }, signal);
-  if (!prefs.stats || !prefs.history) return { kind: "off" };
-  if (rev !== undefined && prefs.rev !== rev) return { kind: "changed" };
-  const page = await api<Page<T>>("w2/" + op, { ...args, pid }, signal);
-  if (!Array.isArray(page.rows) || page.rows.length > Number(args.limit) ||
-      !(page.next_cursor === null || (Number.isSafeInteger(page.next_cursor) && page.next_cursor > Number(args.cursor))))
-    throw Error("invalid_history_page");
-  return prefs.rev === page.rev ? { kind: "ok", value: page } : { kind: "changed" };
-}
-function usePage<T>(read: (signal: AbortSignal) => Promise<Read<T>>, refresh: number, watch: boolean) {
-  const [result, set] = useState<Result<T>>({ kind: "loading" });
-  useEffect(() => {
-    let active: AbortController | undefined, disposed = false, timer: ReturnType<typeof setTimeout>;
-    const clear = () => { clearTimeout(timer); active?.abort(); active = undefined; };
-    const load = async () => {
-      if (disposed || document.visibilityState !== "visible" || active) return;
-      const request = new AbortController();
-      active = request;
-      const valid = () => !disposed && active === request && !request.signal.aborted;
-      let repeat = watch;
-      try {
-        const next = await read(request.signal);
-        if (valid()) set(next);
-      } catch (e) {
-        if (valid()) {
-          const denied = [401,403,404].includes((e as {status?: number}).status ?? 0);
-          repeat = false;
-          set({ kind: denied ? "denied" : "error" });
-        }
-      } finally {
-        if (valid()) {
-          active = undefined;
-          if (repeat) timer = setTimeout(load, 60000 + Math.random() * 5000);
-        }
-      }
-    };
-    const visible = () => {
-      clear(); set({ kind: "loading" });
-      if (document.visibilityState === "visible") void load();
-    };
-    visible();
-    document.addEventListener("visibilitychange", visible);
-    return () => { disposed = true; clear(); document.removeEventListener("visibilitychange", visible); };
-  }, [read, refresh, watch]);
-  return result;
-}
 function Status({ state }: { state: Exclude<Result<never>["kind"], "ok"> }) {
   const text = {
     loading: t("Загрузка…", "Loading…"),
@@ -85,7 +33,7 @@ export function SessionHistory({ u, pid }: { u: User; pid: string }) {
   </section>;
 }
 function SessionList({ u, pid, offset, setOffset }: { u: User; pid: string; offset: number; setOffset: (n: number) => void }) {
-  const read = useCallback((signal: AbortSignal) => historyRead<Session>("sessions-list",pid,{ cursor: offset, limit: 25 },signal),[pid,offset]);
+  const read = useCallback((signal: AbortSignal) => readGrantedPage<Session>("sessions-list",pid,{ cursor: offset, limit: 25 },signal),[pid,offset]);
   const result = usePage(read, 0, true);
   const [choice, choose] = useState("");
   const [blocked, invalidate] = useState<Invalid | null>(null);
@@ -139,7 +87,7 @@ function Range(props: RangeProps) {
   return <RangePage key={offset} {...props} offset={offset} setOffset={setOffset}/>;
 }
 function RangePage({u,pid,rev,sid,start,end,step,offset,setOffset,invalidate}: RangeProps & { offset: number; setOffset: (n: number) => void }) {
-  const read = useCallback((signal: AbortSignal) => historyRead<Raw|Hour>("range",pid,{ sid, from:start, to:end, step, cursor:offset, limit:500 },signal,rev),
+  const read = useCallback((signal: AbortSignal) => readGrantedPage<Raw|Hour>("range",pid,{ sid, from:start, to:end, step, cursor:offset, limit:500 },signal,rev),
     [pid,rev,sid,start,end,step,offset]);
   const result = usePage(read,0,false);
   useEffect(() => {

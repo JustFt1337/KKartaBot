@@ -42,3 +42,7 @@
   .history-compare .compare-row[data-wide] { grid-template-columns: 1fr; }
   .history-compare .compare-row[data-wide] dd { display: grid; grid-template-columns: 3rem minmax(0,1fr); align-items: baseline; }
 }
+.lab-session-stack { display:grid; gap:16px; }
+.incident-history .incident-rows { padding-inline-start:1.75rem; }
+.incident-history .incident-rows li { padding:8px 0; border-bottom:1px solid var(--edge); }
+.incident-history .incident-rows time { display:block; color:var(--muted); font-size:.875rem; overflow-wrap:anywhere; }

@@ -257,11 +257,38 @@ async def run(root):
                 assert not c.execute("SELECT 1 FROM w_latest WHERE pid='p0'").fetchone()
                 assert c.execute("SELECT honey FROM w_latest WHERE pid='p1'").fetchone()[0] == "777"
                 assert c.execute("SELECT 1 FROM users WHERE uid='u0'").fetchone()
+            # Diagnostic retention/consent is independent from stats/history and sends no reports.
+            incidents = page.locator('[data-live="incidents"]')
+            await expect(incidents.get_by_role("button",name="Показать сообщения")).to_be_visible()
+            assert "reports" not in live
+            await incidents.get_by_role("button",name="Показать сообщения").click()
+            await expect(incidents.get_by_text("Диагностика этого профиля выключена.",exact=False)).to_be_visible()
+            assert "reports" not in live
+            with db.tx() as c:
+                w.owner(c,"u0","consent",prefs(rev=7,stats=False,history=False,bag=False,inventory=False,diagnostics=True),now)
+            for i in range(28):
+                now += 1
+                w.write(db,token(0),"incidents",dict(schema=1,rev=8,id=f"{i:032x}",reason=("disconnect","kick","unknown")[i%3]))
+            await incidents.get_by_role("button",name="Обновить сообщения").click()
+            await expect(incidents.locator("li")).to_have_count(25)
+            await expect(incidents.locator("li").first).to_contain_text("Отключение")
+            assert await incidents.locator("time").first.get_attribute("datetime") is not None
+            await incidents.get_by_role("button",name="Следующие сообщения").click()
+            await expect(incidents.locator("li")).to_have_count(3)
+            await expect(incidents.locator("li").first).to_contain_text("Причина не указана")
+            await capture("w26-mobile-light-receipts")
+            previous = live.count("reports")
+            with db.tx() as c:
+                w.owner(c,"u0","consent",prefs(rev=8,stats=False,history=False,bag=False,inventory=False,diagnostics=False),now)
+            await incidents.get_by_role("button",name="Обновить сообщения").click()
+            await expect(incidents.get_by_text("Диагностика этого профиля выключена.",exact=False)).to_be_visible()
+            assert live.count("reports") == previous and not await incidents.locator("li").count()
+            assert "incidents" not in live, "reading owner receipts must never send a device incident"
             assert not errors, errors
             await browser.close()
     finally:
         await runner.cleanup()
-    print("W2.4 loopback HTTPS / Chromium: empty, exact metrics, stale, RU/EN, desktop/mobile, both themes, consent off, latest-only isolation, gated session history, raw/hour, exact chart, keyboard/gaps, same-profile comparison without extra reads, scoped JSON export, exact confirmation, stale erase revision and profile-only erasure OK")
+    print("W2.4 loopback HTTPS / Chromium: empty, exact metrics, stale, RU/EN, desktop/mobile, both themes, consent off, latest-only isolation, gated session history, raw/hour, exact chart, keyboard/gaps, same-profile comparison without extra reads, scoped JSON export, exact confirmation, stale erase revision profile-only erasure, independent diagnostic consent, receipt pagination and revocation OK")
 
 
 if __name__ == "__main__":
