@@ -302,7 +302,12 @@ def ingest(c, token, op, d, now, *, accepted=None):
                 (pid, ident, now, d["reason"], now + P.diagnostics),
             )
             if accepted is not None:
-                accepted.append((uid, pid, did, prefs["rev"], ident, now, now + P.diagnostics))
+                # RAM-only provenance. A later reissue of the same device identity
+                # is not authority to hand off a previously captured incident.
+                accepted.append((
+                    uid, pid, did, dev["generation"], dev["profile_rev"],
+                    prefs["rev"], ident, now, now + P.diagnostics,
+                ))
         return {"ok": True}
     if op == "sessions":
         require(

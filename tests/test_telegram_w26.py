@@ -293,6 +293,39 @@ class Diagnostics(unittest.IsolatedAsyncioTestCase):
             with self.assertRaisesRegex(Error, "lab_disabled"):
                 await Documents(self.db, self.sink).send(101, ref, 22)
 
+    async def test_prior_receipt_not_rebound_to_reissued_authority(self):
+        for i, edits in enumerate(
+            [
+                [
+                    "UPDATE licenses SET generation=generation+1 WHERE uid='u0'",
+                    "UPDATE devices SET generation=generation+1 WHERE did='d0'",
+                ],
+                [
+                    "UPDATE profiles SET rev=rev+1 WHERE pid='p0'",
+                    "UPDATE devices SET profile_rev=profile_rev+1 WHERE did='d0'",
+                ],
+            ],
+            1,
+        ):
+            ident = f"{i:032x}"
+            self.post(event=ident)
+            ref = latest(self.db, 101, "p0")["ref"]
+            with self.db.tx() as c:
+                for stmt in edits:
+                    c.execute(stmt)
+            with self.subTest(case=i):
+                self.assertIsNone(latest(self.db, 101, "p0"))
+                with self.assertRaises(Error):
+                    await Documents(self.db, self.sink).send(101, ref, 500 + i)
+                self.assertEqual(self.sink.count, 0)
+                self.post(event=ident)  # idempotent retry cannot refresh provenance
+                self.assertIsNone(latest(self.db, 101, "p0"))
+        self.post(event="f" * 32)  # truly new observation under the new authority
+        await Documents(self.db, self.sink).send(
+            101, latest(self.db, 101, "p0")["ref"], 510
+        )
+        self.assertEqual(self.sink.count, 1)
+
     async def test_registry_is_bounded_and_no_default_activation(self):
         self.db.w26_receipts = Receipts(limit=2)
         for event in ("a", "b", "c"):

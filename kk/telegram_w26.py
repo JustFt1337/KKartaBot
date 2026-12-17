@@ -25,6 +25,8 @@ class Receipt:
     uid: str
     pid: str
     did: str
+    license_generation: int
+    profile_revision: int
     revision: int
     incident: str
     received: int
@@ -139,6 +141,7 @@ def _eligible(c, receipt, gate, now):
         c,
         """SELECT i.at,i.reason FROM w_incident i
         JOIN devices d ON d.did=? AND d.uid=? AND d.pid=i.pid AND d.expires>?
+           AND d.generation=? AND d.profile_rev=?
         JOIN w_scope sc ON sc.did=d.did AND sc.diagnostics=1
         JOIN profiles p ON p.pid=d.pid AND p.uid=d.uid AND d.profile_rev=p.rev
         JOIN licenses l ON l.uid=p.uid AND l.generation=d.generation
@@ -146,6 +149,8 @@ def _eligible(c, receipt, gate, now):
         receipt.did,
         uid,
         now,
+        receipt.license_generation,
+        receipt.profile_revision,
         receipt.pid,
         receipt.incident,
         receipt.received,
