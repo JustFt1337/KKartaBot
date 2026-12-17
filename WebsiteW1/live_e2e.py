@@ -3,6 +3,7 @@ Real loopback HTTPS + browser + SQLite; synthetic account/device only.
 W1_BROWSER optionally selects Chromium, W2_SCREENSHOTS optionally saves PNGs.
 """
 import asyncio
+import json
 import os
 import ssl
 import subprocess
@@ -23,10 +24,13 @@ async def run(root):
     assert Path("kk/w1/app.js").is_file(), "Build WebsiteW1 first"
     now = NOW
     db = AccountStats(root / "test.sqlite", clock=lambda: now)
-    seed(db, 1)
+    seed(db, 2)
+    w.write(db, token(1), "permissions", {"schema": 1})  # initial device handshake before advancing the fixture clock
     accounts = Accounts(db, MemoryMail())
     with db.tx() as c:
         cookie = issue(c, "u0", "local-test", now)["_cookie"]
+        fixture_password = "synthetic-W2-browser-fixture"
+        c.execute("INSERT INTO credentials VALUES(?,?)", ("u0", accounts.ph.hash(fixture_password)))
         w.owner(c, "u0", "consent", prefs(rev=1, history=False, inventory=False, diagnostics=False), now)
         c.execute("UPDATE users SET lang='en',display='Lab reviewer' WHERE uid='u0'")
         c.execute("UPDATE profiles SET name='W2 fixture' WHERE pid='p0'")
@@ -146,11 +150,81 @@ async def run(root):
             await expect(history.get_by_text("История для этого профиля выключена.",exact=False)).to_be_visible()
             assert live.count("range") == count and not await history.locator("svg").count()
             await expect(history.locator("select")).to_have_count(0)
+            # Exercise user-requested rights only against two disposable fixtures.
+            other = w.write(db,token(1),"sessions",opening(i=1))["sid"]
+            w.write(db,token(1),"batches",dict(schema=1,rev=1,sid=other,seq=1,points=[dict(t=0,honey="777")]))
+            privacy = page.locator('[data-live="privacy"]')
+            await privacy.get_by_role("button",name="Управление данными").click()
+            await privacy.get_by_role("button",name="Экспорт в JSON").click()
+            export = privacy.locator('[data-action="export"]')
+            await export.locator("select[name=section]").select_option("sessions-list")
+            await export.locator("input[name=password]").fill(fixture_password)
+            await export.get_by_role("button",name="Подготовить страницу JSON").click()
+            link = export.get_by_role("link",name="Скачать эту страницу JSON")
+            await expect(link).to_be_visible()
+            assert await export.locator("input[name=password]").input_value() == ""
+            async with page.expect_download() as downloaded:
+                await link.click()
+            download = await downloaded.value
+            assert download.suggested_filename == "karta-w2-p0-sessions-list-0.json"
+            body = Path(await download.path()).read_text()
+            b = json.loads(body)
+            assert b["profile_id"] == "p0" and b["section"] == "sessions-list" and len(b["rows"]) == 1
+            assert b["rows"][0]["sid"] == sid and b["next_cursor"] is None
+            assert fixture_password not in body and cookie not in body and "password" not in body
+            # A deliberately malformed synthetic response must not be made downloadable.
+            async def drift(route):
+                await route.fulfill(json={"rev":5,"rows":[{"sid":sid,"password":"unexpected-column"}],"next_cursor":None})
+            await page.route("**/kk/v2/export",drift)
+            await export.locator("input[name=password]").fill(fixture_password)
+            await export.get_by_role("button",name="Подготовить страницу JSON").click()
+            await expect(export.get_by_role("alert")).to_be_visible()
+            await expect(export.locator("a[download]")).to_have_count(0)
+            await page.unroute("**/kk/v2/export",drift)
+            await export.get_by_role("button",name="Отмена").click()
+            await privacy.get_by_role("button",name="Подготовить удаление…").click()
+            erase = privacy.locator('[data-action="erase"]')
+            async def prepare():
+                await erase.get_by_role("button",name="Проверить выбранный профиль").click()
+                await expect(erase.locator("[name=confirmation]")).to_be_visible()
+            async def fill():
+                await erase.locator("[name=confirmation]").fill("УДАЛИТЬ p0")
+                await erase.locator("[name=ack]").check()
+                await erase.locator("[name=password]").fill(fixture_password)
+            submit = erase.get_by_role("button",name="Удалить данные этого профиля")
+            await prepare()
+            await erase.locator("[name=confirmation]").fill("УДАЛИТЬ p1")
+            await erase.locator("[name=ack]").check()
+            await expect(submit).to_be_disabled()
+            assert "erase" not in live
+            await fill()
+            # A change after preparation must cause CAS conflict, not a deletion.
+            with db.tx() as c:
+                w.owner(c,"u0","consent",prefs(rev=5,stats=True,history=False,bag=False,inventory=False,diagnostics=False),now)
+            async with page.expect_response(lambda r:r.url.endswith("/kk/v2/erase")) as response:
+                await submit.click()
+            assert (await response.value).status == 409
+            await expect(erase.get_by_role("alert")).to_contain_text("Настройки профиля изменились")
+            with db.tx() as c:
+                assert c.execute("SELECT COUNT(*) FROM w_session WHERE pid='p0'").fetchone()[0] > 0
+            await prepare()
+            await fill()
+            async with page.expect_response(lambda r:r.url.endswith("/kk/v2/erase")) as response:
+                await submit.click()
+            assert (await response.value).status == 200
+            await expect(privacy.get_by_role("status")).to_contain_text("удалены из текущей базы")
+            with db.tx() as c:
+                config = w.preferences(c,"p0")
+                assert config["rev"] == 7 and all(config[k] is False for k in w.FLAGS)
+                assert not c.execute("SELECT 1 FROM w_session WHERE pid='p0'").fetchone()
+                assert not c.execute("SELECT 1 FROM w_latest WHERE pid='p0'").fetchone()
+                assert c.execute("SELECT honey FROM w_latest WHERE pid='p1'").fetchone()[0] == "777"
+                assert c.execute("SELECT 1 FROM users WHERE uid='u0'").fetchone()
             assert not errors, errors
             await browser.close()
     finally:
         await runner.cleanup()
-    print("W2.4 loopback HTTPS / Chromium: empty, exact metrics, stale, RU/EN, desktop/mobile, both themes, consent off, latest-only isolation, gated session history, raw/hour, exact chart, keyboard and gaps OK")
+    print("W2.4 loopback HTTPS / Chromium: empty, exact metrics, stale, RU/EN, desktop/mobile, both themes, consent off, latest-only isolation, gated session history, raw/hour, exact chart, keyboard/gaps, scoped JSON export, exact confirmation, stale erase revision and profile-only erasure OK")
 
 
 if __name__ == "__main__":

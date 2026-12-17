@@ -21,3 +21,11 @@
 .history-pane .honey-mark { stroke: var(--panel); stroke-width: 1.5; }
 .history-pane .honey-figure figcaption { display: grid; gap: 4px; padding: 8px 0; overflow-wrap: anywhere; }
 .history-pane .honey-figure input[type=range] { width: 100%; accent-color: var(--accent); }
+.lab-privacy .privacy-form, .lab-privacy .privacy-form fieldset, .lab-privacy .privacy-form label,
+.lab-privacy .privacy-download { display:grid; gap: 8px; min-width: 0; }
+.lab-privacy .privacy-form fieldset { border:1px solid var(--edge); border-radius:var(--r); padding:12px; }
+.lab-privacy .privacy-form input, .lab-privacy .privacy-form select { min-width:0; max-width:100%; }
+.lab-privacy .privacy-form .privacy-ack { display:flex; align-items:center; gap:8px; }
+.lab-privacy .privacy-ack input { width:auto; }
+.lab-privacy .danger { color:var(--loss); }
+.lab-privacy code { overflow-wrap:anywhere; }

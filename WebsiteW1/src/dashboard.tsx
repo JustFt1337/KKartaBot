@@ -2,6 +2,7 @@ import { useState, CSSProperties } from "react";
 import { User } from "./api";
 import { LiveOverview } from "./live-overview";
 import { SessionHistory } from "./session-history";
+import { LabPrivacy } from "./lab-privacy";
 import { Icon, Picker, Tabs, t } from "./ui";
 import { stockNames } from "../generated/rules";
 import { entries, itemKey } from "./assets";
@@ -19,7 +20,8 @@ export function Dashboard({
   const [list, mode] = useState(false),
     [filter, set] = useState(0),
     [tab, show] = useState(0),
-    [interval, period] = useState(0);
+    [interval, period] = useState(0),
+    [dataEpoch, refreshData] = useState(0);
   const profiles = u.profiles,
     assigned = profiles.filter((x) => x.active).length;
   const options = [
@@ -69,7 +71,7 @@ export function Dashboard({
           change={show}
         />
         {tab === 0 && u.telemetry_lab && profile.active ? (
-          <LiveOverview key={u.kkid + ":" + profile.pid} u={u} pid={profile.pid} />
+          <LiveOverview key={[u.kkid, profile.pid, dataEpoch].join(":")} u={u} pid={profile.pid} />
         ) : tab === 0 && (
           <>
             <div className="metrics">
@@ -187,7 +189,7 @@ export function Dashboard({
           </section>
         )}
         {tab === 3 && u.telemetry_lab && profile.active ? (
-          <SessionHistory key={u.kkid + ":" + profile.pid} u={u} pid={profile.pid} />
+          <SessionHistory key={[u.kkid, profile.pid, dataEpoch].join(":")} u={u} pid={profile.pid} />
         ) : tab === 3 && (
           <section>
             <h2>{t("Журнал сессий", "Session log")}</h2>
@@ -197,6 +199,7 @@ export function Dashboard({
             <a href="/stats">{t("Отчёты", "Reports")}</a>
           </section>
         )}
+        {u.telemetry_lab && <LabPrivacy key={u.kkid + ":" + profile.pid} scope={profile} invalidate={() => refreshData(n => n + 1)}/>}
         <section>
           <h2>{t("Устройства", "Devices")}</h2>
           {devices.map((d) => (
