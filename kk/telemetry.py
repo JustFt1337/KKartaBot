@@ -249,7 +249,7 @@ def aggregate(c, sid, h):
     )
 
 
-def ingest(c, token, op, d, now):
+def ingest(c, token, op, d, now, *, accepted=None):
     require(type(d) is dict and integer(d["schema"]) == 1)
     dev = rights.device(c, token, now)
     uid, pid, did = dev["uid"], dev["pid"], dev["did"]
@@ -290,6 +290,8 @@ def ingest(c, token, op, d, now):
                 "INSERT INTO w_incident VALUES(?,?,?,?,?)",
                 (pid, ident, now, d["reason"], now + P.diagnostics),
             )
+            if accepted is not None:
+                accepted.append((uid, pid, did, prefs["rev"], ident, now, now + P.diagnostics))
         return {"ok": True}
     if op == "sessions":
         require(
@@ -462,6 +464,9 @@ def ingest(c, token, op, d, now):
 
 
 def clean(db):
+    index = getattr(db, "w26_receipts", None)
+    if index is not None:
+        index.prune(db.now())
     backlog = False
     for table in (
         "point",
@@ -484,8 +489,24 @@ def clean(db):
 def write(db, token, op, d):
     if op in ("batches", "sessions", "incidents"):
         require(shutil.disk_usage(db.path.parent).free > P.reserve, 503, "capacity")
+    index = getattr(db, "w26_receipts", None) if op == "incidents" else None
+    if index is not None:
+        from .telegram_w26 import registry
+        index = registry(db)
+    accepted = [] if index is not None else None
     with db.tx() as c:
-        return ingest(c, token, op, d, db.now())
+        result = ingest(c, token, op, d, db.now(), accepted=accepted)
+    # No provenance before COMMIT or for an old idempotent retry.
+    if accepted:
+        from .telegram_w26 import after_commit
+        for fields in accepted:
+            try:
+                after_commit(db,index,fields)
+            except sqlite3.Error:
+                # The incident itself committed. Fail closed on optional delivery eligibility,
+                # not the authoritative receipt; an old duplicate must never mint provenance.
+                logging.warning("Local incident delivery receipt unavailable")
+    return result
 
 
 async def maintenance(app):

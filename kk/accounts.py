@@ -602,7 +602,11 @@ class Accounts:
             require(telemetry.enabled() and action in telemetry.WEB and s, 404, "private")
             if action in ("erase", "export"):
                 require(proof and proof[0] == uid and proof[1], 401, "unauthorized")
-            return telemetry.owner(c, uid, action, d, now)
+            result = telemetry.owner(c, uid, action, d, now)
+            index = getattr(self.db, "w26_receipts", None)
+            if index is not None and action in ("consent","erase"):
+                index.forget(d["pid"])   # Conservative even if a later commit fails.
+            return result
         if op == "logout":
             c.execute("DELETE FROM web_sessions WHERE sid=?", (s["sid"],))
             return {"_cookie": secret()}

@@ -116,6 +116,8 @@ def main():
         public_origin, edge, smtp = account_runtime(config, mode)
         mail = SMTP(env) if smtp else MemoryMail()
         db = AccountStats(path, w25_lab=w25_schema(env, mode))
+        from . import telegram_w26
+        telegram_w26.install(db, local_diagnostics=(mode == "local" and not token and telegram_w26.enabled()))
         accounts = Accounts(
             db, mail,
             origin=public_origin,

@@ -180,6 +180,24 @@ class Cabinet:
         self.ru = me["lang"] == "ru"
         name = f"{me['display']}  ·  KK {me['kkid']}"
         admin = me["role"] in ("moderator", "admin", "owner")
+        if key == "w2d":
+            from .telegram_w26 import latest, registry
+            require(registry(self.accounts.db) is not None,404,"lab_disabled")
+            if not arg:
+                for p in me["profiles"][:40]:
+                    if p["active"]:
+                        self.add((p["name"], "w2d:" + p["pid"]))
+                self.add((t("Назад", "Back"), "home"))
+                return t("Диагностика · выберите свой профиль.", "Diagnostics · choose your profile.")
+            row=await asyncio.to_thread(latest,self.accounts.db,int(self.sender),arg)
+            self.add((t("Профили", "Profiles"), "w2d"))
+            if not row:
+                return t("Нет доступного отчёта, принятого после запуска этого стенда.",
+                         "No eligible report received since this lab started.")
+            self.add((t("Получить JSON · стенд", "Get JSON · local lab"), "w26:" + row["ref"]))
+            return (t("Последнее сообщение устройства", "Latest device notice") + ": " +
+                    row["reason"] + "\n" + t("Принято сервером: ", "Received by server: ") +
+                    stamp(row["received_at"]))
         if key in ("w2p", "w2h"):
             from .telegram_w2_schedule import settings
 
@@ -227,6 +245,10 @@ class Cabinet:
                 (t("Веб-кабинет", "Web cabinet"), "/account"),
                 (t("Поддержка", "Support"), "support"),
             )
+            from .telegram_w26 import registry as w26_registry
+            if (w26_registry(self.accounts.db) is not None and
+                    "diagnostics" in ((me.get("license") or {}).get("features") or [])):
+                self.add((t("Диагностика · стенд", "Diagnostics · local lab"), "w2d"))
             if admin:
                 self.add((t("Управление", "Administration"), "admin"))
             return "KARTA    /    " + name
@@ -487,6 +509,9 @@ def dispatcher(accounts, transport):
     from .telegram_w2 import ManualReports
 
     reports = ManualReports(accounts.db, transport)
+    from .telegram_w26 import Documents
+
+    documents = Documents(accounts.db, transport)
 
     async def show(message, sender, update, route, args="", query=None):
         if (
@@ -500,6 +525,10 @@ def dispatcher(accounts, transport):
         nonlocal last_demo
         ui = Cabinet(accounts, sender, update.update_id)
         try:
+            if query and route.startswith("w26:"):
+                await documents.send(sender.id,route[4:],update.update_id)
+                await query.answer(ui.tr("JSON готов на стенде", "JSON ready in the local lab"))
+                return
             if query and route.startswith("w25:"):
                 _, pid, rev = route.split(":")
                 await reports.send(sender.id, pid, int(rev), update.update_id)
