@@ -56,13 +56,14 @@ type Reply = { csrf?: string; error?: string; pair_ticket?: string };
 export async function api<T = Reply>(
   op: string,
   data: object = {},
+  signal?: AbortSignal,
 ): Promise<T> {
   const url = op.startsWith("w2/") ? "/kk/v2/" + op.slice(3) : "/kk/v1/" + op;
   const res = await fetch(url, {
     cache: "no-store",
     mode: "same-origin",
     redirect: "error",
-    signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]),
+    signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000), ...(signal ? [signal] : [])]),
     ...(op === "csrf"
       ? {}
       : {

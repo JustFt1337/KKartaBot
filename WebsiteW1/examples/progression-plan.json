@@ -1,0 +1,36 @@
+{
+  "schema": "kk.progress-plan/1",
+  "targets": [
+    "finish"
+  ],
+  "resources": [
+    {
+      "id": "ticket",
+      "available": "8"
+    },
+    {
+      "id": "glue",
+      "available": null
+    }
+  ],
+  "goals": [
+    {
+      "id": "prep",
+      "title": "Подготовить запас",
+      "spend": {
+        "ticket": "5"
+      }
+    },
+    {
+      "id": "finish",
+      "title": "Проверить итог",
+      "after": [
+        "prep"
+      ],
+      "spend": {
+        "ticket": "6",
+        "glue": null
+      }
+    }
+  ]
+}

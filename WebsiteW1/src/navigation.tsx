@@ -3,6 +3,7 @@ import { titles } from "../generated/rules";
 import { Icon, t, Modal } from "./ui";
 import { User, allowed } from "./api";
 export const titleOf = (id: string) => {
+  if (id === "progression") return t("План развития", "Progression plan");
   const [ru, en] = titles[id as keyof typeof titles]?.split("|") || [id];
   return t(ru, en || ru);
 };
@@ -41,6 +42,7 @@ export function Navigation({
         "builder",
         "recipe",
         "bond",
+        "progression",
         "settings",
         "home",
       ].map((id, i) => (
@@ -49,7 +51,7 @@ export function Navigation({
             <small>Workspace</small>
           ) : i === 1 ? (
             <small>{t("Инструменты", "Game tools")}</small>
-          ) : i === 6 ? (
+          ) : id === "settings" ? (
             <small>{t("Профиль", "Profile")}</small>
           ) : null}
           <a
@@ -71,7 +73,7 @@ export function Navigation({
                 : ""
             }
           >
-            <Icon id={id} />
+            <Icon id={id === "progression" ? "table" : id} />
             {titleOf(id)}
           </a>
         </Fragment>

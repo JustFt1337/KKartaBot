@@ -219,6 +219,17 @@ def owner(c, uid, op, d, now):
     )
 
 
+def _before_boundary(c, sid, boundary):
+    """Seconds in the earlier hour from the only edge straddling its end."""
+    left = rights.one(c, """SELECT at,honey FROM w_point WHERE sid=? AND at>=? AND at<?
+        ORDER BY at DESC LIMIT 1""", sid, boundary - 60, boundary)
+    right = rights.one(c, """SELECT at,honey FROM w_point WHERE sid=? AND at>=? AND at<?
+        ORDER BY at LIMIT 1""", sid, boundary, boundary + 60)
+    if not left or not right:
+        return 0
+    return sum(boundary - a for a, _, _, _ in segments([tuple(left), tuple(right)], 60))
+
+
 def aggregate(c, sid, h):
     # Include the next hour's first minute only for clipping a crossing segment.
     points = [
@@ -249,7 +260,7 @@ def aggregate(c, sid, h):
     )
 
 
-def ingest(c, token, op, d, now):
+def ingest(c, token, op, d, now, *, accepted=None):
     require(type(d) is dict and integer(d["schema"]) == 1)
     dev = rights.device(c, token, now)
     uid, pid, did = dev["uid"], dev["pid"], dev["did"]
@@ -290,6 +301,13 @@ def ingest(c, token, op, d, now):
                 "INSERT INTO w_incident VALUES(?,?,?,?,?)",
                 (pid, ident, now, d["reason"], now + P.diagnostics),
             )
+            if accepted is not None:
+                # RAM-only provenance. A later reissue of the same device identity
+                # is not authority to hand off a previously captured incident.
+                accepted.append((
+                    uid, pid, did, dev["generation"], dev["profile_rev"],
+                    prefs["rev"], ident, now, now + P.diagnostics,
+                ))
         return {"ok": True}
     if op == "sessions":
         require(
@@ -374,6 +392,7 @@ def ingest(c, token, op, d, now):
     ttl = P.detail if history else P.live
     last = -1
     hours = set()
+    protected = {}
     for p in points:
         require(
             type(p) is dict
@@ -394,12 +413,26 @@ def ingest(c, token, op, d, now):
         for v in values:
             number(v)
         if history:
+            hour = t // 3600 * 3600
+            offset = t - hour
+            hours.add(hour)
+            # Inserting a late point (including null) can create or split a
+            # <=60s observed edge on either side of the UTC bucket boundary.
+            if offset < 60:
+                if hour - 3600 - 59 <= now - ttl:
+                    # An entering edge at the PREVIOUS hour's start could have
+                    # expired. Preserve its aggregate; only its ending edge can
+                    # change. The intake cutoff rules out new points before this
+                    # boundary in this batch, so this is the pre-batch value.
+                    if hour not in protected:
+                        protected[hour] = _before_boundary(c, sid, hour)
+                else:
+                    hours.add(hour - 3600)
+            elif offset > 3600 - 60:
+                hours.add(hour + 3600)
             c.execute(
                 "INSERT INTO w_point VALUES(?,?,?,?,?,?)", (sid, t, *values, t + ttl)
             )
-            hours.add(t // 3600 * 3600)
-            if t % 3600 < 60:
-                hours.add(t // 3600 * 3600 - 3600)
         if t == s["started"]:
             c.execute("UPDATE w_session SET base=? WHERE sid=?", (values[0], sid))
     if not history:
@@ -437,6 +470,13 @@ def ingest(c, token, op, d, now):
         )
     for h in hours:
         aggregate(c, sid, h)
+    for boundary, old in protected.items():
+        change = _before_boundary(c, sid, boundary) - old
+        if change:
+            # Positive coverage requires a retained point in that previous hour,
+            # whose own ingestion created the hourly row. No row synthesis.
+            c.execute("UPDATE w_hour SET covered=covered+? WHERE sid=? AND at=?",
+                      (change, sid, boundary - 3600))
     c.execute("INSERT INTO w_batch VALUES(?,?,?,?)", (sid, seq, digest, last + ttl))
     c.execute(
         """UPDATE w_session SET high=max(high,?),last_rx=?,expires=?,
@@ -462,6 +502,9 @@ def ingest(c, token, op, d, now):
 
 
 def clean(db):
+    index = getattr(db, "w26_receipts", None)
+    if index is not None:
+        index.prune(db.now())
     backlog = False
     for table in (
         "point",
@@ -484,8 +527,24 @@ def clean(db):
 def write(db, token, op, d):
     if op in ("batches", "sessions", "incidents"):
         require(shutil.disk_usage(db.path.parent).free > P.reserve, 503, "capacity")
+    index = getattr(db, "w26_receipts", None) if op == "incidents" else None
+    if index is not None:
+        from .telegram_w26 import registry
+        index = registry(db)
+    accepted = [] if index is not None else None
     with db.tx() as c:
-        return ingest(c, token, op, d, db.now())
+        result = ingest(c, token, op, d, db.now(), accepted=accepted)
+    # No provenance before COMMIT or for an old idempotent retry.
+    if accepted:
+        from .telegram_w26 import after_commit
+        for fields in accepted:
+            try:
+                after_commit(db,index,fields)
+            except sqlite3.Error:
+                # The incident itself committed. Fail closed on optional delivery eligibility,
+                # not the authoritative receipt; an old duplicate must never mint provenance.
+                logging.warning("Local incident delivery receipt unavailable")
+    return result
 
 
 async def maintenance(app):

@@ -1,5 +1,11 @@
 import { useState, CSSProperties } from "react";
 import { User } from "./api";
+import { LiveOverview } from "./live-overview";
+import { SessionHistory } from "./session-history";
+import { LabPrivacy } from "./lab-privacy";
+import { IncidentHistory } from "./incident-history";
+import { SnapshotNotebook } from "./snapshot-notebook";
+import { ManualSummary, ProfileCardReadout } from "./manual-summary";
 import { Icon, Picker, Tabs, t } from "./ui";
 import { stockNames } from "../generated/rules";
 import { entries, itemKey } from "./assets";
@@ -17,7 +23,8 @@ export function Dashboard({
   const [list, mode] = useState(false),
     [filter, set] = useState(0),
     [tab, show] = useState(0),
-    [interval, period] = useState(0);
+    [interval, period] = useState(0),
+    [dataEpoch, refreshData] = useState(0);
   const profiles = u.profiles,
     assigned = profiles.filter((x) => x.active).length;
   const options = [
@@ -63,10 +70,13 @@ export function Dashboard({
             t("Прогресс", "Progress"),
             t("Сессии", "Sessions"),
           ]}
+          groupLabel={t("Раздел профиля", "Profile section")}
           index={tab}
           change={show}
         />
-        {tab === 0 && (
+        {tab === 0 && u.telemetry_lab && profile.active ? (
+          <LiveOverview key={[u.kkid, profile.pid, dataEpoch].join(":")} u={u} pid={profile.pid} />
+        ) : tab === 0 && (
           <>
             <div className="metrics">
               {[
@@ -139,7 +149,9 @@ export function Dashboard({
             </div>
           </>
         )}
-        {tab === 1 && (
+        {tab === 1 && u.telemetry_lab && profile.active ? (
+          <SnapshotNotebook key={[u.kkid, profile.pid, dataEpoch].join(":")} u={u} pid={profile.pid}/>
+        ) : tab === 1 && (
           <section>
             <h2>{t("Изменения инвентаря", "Inventory changes")}</h2>
             {stockNames.slice(3).map((x, i) => (
@@ -182,7 +194,12 @@ export function Dashboard({
             <a href="/#builder">Hive Builder →</a>
           </section>
         )}
-        {tab === 3 && (
+        {tab === 3 && u.telemetry_lab && profile.active ? (
+          <div className="lab-session-stack" key={[u.kkid, profile.pid, dataEpoch].join(":")}>
+            <SessionHistory u={u} pid={profile.pid} />
+            <IncidentHistory u={u} pid={profile.pid} />
+          </div>
+        ) : tab === 3 && (
           <section>
             <h2>{t("Журнал сессий", "Session log")}</h2>
             <p>{missing}</p>
@@ -191,6 +208,7 @@ export function Dashboard({
             <a href="/stats">{t("Отчёты", "Reports")}</a>
           </section>
         )}
+        {u.telemetry_lab && <LabPrivacy key={u.kkid + ":" + profile.pid} scope={profile} invalidate={() => refreshData(n => n + 1)}/>}
         <section>
           <h2>{t("Устройства", "Devices")}</h2>
           {devices.map((d) => (
@@ -242,7 +260,7 @@ export function Dashboard({
               key={x}
               className={list === !!i ? "on" : "bare"}
               aria-pressed={list === !!i}
-              aria-label={x}
+              aria-label={i ? t("Таблица","Table") : t("Сетка","Grid")}
               onClick={() => mode(!!i)}
             >
               <Icon id={i ? "table" : "dash"} />
@@ -250,15 +268,18 @@ export function Dashboard({
           ))}
         </div>
       </div>
+      <ManualSummary key={JSON.stringify([u.kkid,u.telemetry_lab,u.profiles.map(p=>[p.pid,p.active])])} u={u}>{data =>
       <div className={list ? "rows" : "grid"}>
         {visible.map((x) => (
-          <button className="account" key={x.pid} onClick={() => change(x.pid)}>
+          <button className="account" key={x.pid} onClick={() => change(x.pid)}
+            aria-labelledby={"account-name-"+x.pid}
+            aria-describedby={["account-state-"+x.pid, ...(data.has(x.pid)||!list ? ["account-readout-"+x.pid] : [])].join(" ")}>
             <div className="line spread">
               <div className="line">
                 <Avatar id={u.avatar} />
                 <div>
-                  <h3>{x.name}</h3>
-                  <span className={"status " + (x.active ? "" : "off")}>
+                  <h3 id={"account-name-"+x.pid}>{x.name}</h3>
+                  <span id={"account-state-"+x.pid} className={"status " + (x.active ? "" : "off")}>
                     {x.active
                       ? t("Место назначено", "Assigned")
                       : t("Без места", "Unassigned")}
@@ -267,22 +288,25 @@ export function Dashboard({
               </div>
               <Icon id="next" />
             </div>
+            {data.has(x.pid) ? <ProfileCardReadout id={"account-readout-"+x.pid} result={data.get(x.pid)!} u={u}/> : <>
             <div className="line spread nums">
               <strong>—</strong>
               <span className="rate">
                 <Icon id="up" /> —/{t("ч", "h")}
               </span>
             </div>
-            {!list && <div className="plot empty">{missing}</div>}
+            {!list && <div id={"account-readout-"+x.pid} className="plot empty">{missing}</div>}
             <div className="line meta">
               <Icon id="time" />—<span className="grow" />
               <span className="planter-state">
                 {t("Плантеры", "Planters")} · —
               </span>
             </div>
+            </>}
           </button>
         ))}
       </div>
+      }</ManualSummary>
       {!visible.length && (
         <section>
           <p>

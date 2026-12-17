@@ -84,6 +84,50 @@ def stamp(ts):
     return datetime.fromtimestamp(ts, UTC).strftime("%d.%m.%Y %H:%M UTC") if ts else "—"
 
 
+def quiet_label(quiet, tz, translate):
+    if quiet is None:
+        return translate("выкл", "off") + " · " + tz
+    return "–".join(f"{n // 60:02d}:{n % 60:02d}" for n in quiet) + " " + tz
+
+
+def w25_status(info, translate):
+    from .bot import NAMES
+
+    t = translate
+    p = info["presentation"]
+    names = [t(*NAMES[k]) for k in p["visible"]]
+    state_names = {
+        "queued": ("в очереди", "queued"),
+        "render": ("подготовка", "preparing"),
+        "sending": ("передаётся локально", "handing off locally"),
+        "sent": ("PNG принят стендом", "PNG accepted locally"),
+        "text": ("текст принят стендом", "text accepted locally"),
+        "unknown": ("результат неизвестен; без повтора", "outcome unknown; no replay"),
+        "failed": ("ошибка", "failed"),
+        "cancelled": ("отменено", "cancelled"),
+        "expired": ("срок истёк", "expired"),
+    }
+    last = info["last"]
+    return "\n".join(
+        [
+            "W2.5 / " + t("Локальная доставка", "Local delivery"),
+            t("Только стенд: без отправки в Telegram.", "Lab only: no Telegram sends."),
+            t("Язык подписи: ", "Caption language: ")
+            + {"en": "English", "ru": "Русский"}[p["lang"]],
+            t("Доп. панели: ", "Optional panels: ")
+            + (", ".join(names) or t("нет", "none")),
+            t("Тихие часы: ", "Quiet hours: ") + quiet_label(p["quiet"], p["tz"], t),
+            t("Следующий запуск: ", "Next run: ") + stamp(info["next_at"]),
+            t("Последнее окно расписания: ", "Latest scheduled window: ")
+            + (
+                stamp(last["end_at"]) + " · " + t(*state_names[last["state"]])
+                if last
+                else "—"
+            ),
+        ]
+    )
+
+
 class Cabinet:
     def __init__(self, accounts, sender, update_id):
         self.accounts = accounts
@@ -180,6 +224,73 @@ class Cabinet:
         self.ru = me["lang"] == "ru"
         name = f"{me['display']}  ·  KK {me['kkid']}"
         admin = me["role"] in ("moderator", "admin", "owner")
+        if key == "w2d":
+            from .telegram_w26 import latest, registry
+
+            require(registry(self.accounts.db) is not None, 404, "lab_disabled")
+            if not arg:
+                for p in me["profiles"][:40]:
+                    if p["active"]:
+                        self.add((p["name"], "w2d:" + p["pid"]))
+                self.add((t("Назад", "Back"), "home"))
+                return t(
+                    "Диагностика · выберите свой профиль.",
+                    "Diagnostics · choose your profile.",
+                )
+            row = await asyncio.to_thread(
+                latest, self.accounts.db, int(self.sender), arg
+            )
+            self.add((t("Профили", "Profiles"), "w2d"))
+            self.add((t("Открыть кабинет", "Open dashboard"), "/account"))
+            if not row:
+                return t(
+                    "Нет доступного отчёта, принятого после запуска этого стенда.",
+                    "No eligible report received since this lab started.",
+                )
+            self.add(
+                (
+                    t("Получить JSON · стенд", "Get JSON · local lab"),
+                    "w26:" + row["ref"],
+                )
+            )
+            categories = {
+                "disconnect": ("Отключение", "Disconnect"),
+                "kick": ("Кик", "Kick"),
+                "unknown": ("Причина не указана", "Reason unknown"),
+            }
+            return (
+                t("Последнее сообщение устройства: ", "Latest device notice: ")
+                + t(*categories[row["reason"]])
+                + "\n"
+                + t("Принято сервером: ", "Received by server: ")
+                + stamp(row["received_at"])
+                + "\n"
+                + t(
+                    "Категория указана устройством; это не подтверждённая причина или точное время отключения.",
+                    "The device reported this category; it is not a verified cause or exact disconnect time.",
+                )
+            )
+        if key in ("w2p", "w2h"):
+            from .telegram_w2_schedule import settings
+
+            pieces = arg.split(":")
+            pid = pieces[0]
+            options = {}
+            if key == "w2h":
+                require(len(pieces) == 4)
+                options = dict(hours=int(pieces[1]), rev=int(pieces[2]), consent_rev=int(pieces[3]),
+                               update_id=self.update_id)
+            else:
+                require(len(pieces) == 1)
+            info = await asyncio.to_thread(settings, self.accounts.db, int(self.sender), pid, **options)
+            for hours in (0, 1, 3, 6):
+                label = (t("Выключить", "Off") if hours == 0 else
+                         t("Интервал", "Interval") + f": {hours} " + t("ч", "h"))
+                self.add((("● " if hours == info["hours"] else "○ ") + label,
+                          f"w2h:{pid}:{hours}:{info['rev']}:{info['consent_rev']}"))
+            self.add((t("К профилю", "Back to profile"), f"stats:{pid}"))
+            self.add((t("Открыть кабинет", "Open dashboard"), "/account"))
+            return w25_status(info, t)
         if key in ("home", "create"):
             self.add(
                 (t("Мой аккаунт", "My account"), "account"),
@@ -201,6 +312,10 @@ class Cabinet:
                 (t("Веб-кабинет", "Web cabinet"), "/account"),
                 (t("Поддержка", "Support"), "support"),
             )
+            from .telegram_w26 import registry as w26_registry
+            if (w26_registry(self.accounts.db) is not None and
+                    "diagnostics" in ((me.get("license") or {}).get("features") or [])):
+                self.add((t("Диагностика · стенд", "Diagnostics · local lab"), "w2d"))
             if admin:
                 self.add((t("Управление", "Administration"), "admin"))
             return "KARTA    /    " + name
@@ -374,7 +489,7 @@ class Cabinet:
             quiet = (
                 t("Тишина", "Quiet")
                 + " · "
-                + ("22–08 " + data["tz"] if data["quiet"] else t("выкл", "off"))
+                + quiet_label(data["quiet"], data["tz"], t)
             )
             self.add(
                 (quiet, "quiet" + suffix),
@@ -425,6 +540,11 @@ class Cabinet:
             (t("Настройки", "Preferences"), "options:" + callback),
             (t("Тестовый отчёт", "Test report"), "test:" + callback),
         )
+        from .telegram_w2 import enabled as w25_enabled
+
+        if w25_enabled():
+            self.add((t("Отчёт W2 · стенд", "W2 report · local lab"), "w25:" + callback))
+            self.add((t("Расписание W2 · стенд", "W2 schedule · local lab"), "w2p:" + pid))
         status = data["status"] or "—"
         title = (
             "Statistics  /  "
@@ -453,6 +573,12 @@ def dispatcher(accounts, transport):
     dp = Dispatcher()
     demo = asyncio.Lock()
     last_demo = 0.0
+    from .telegram_w2 import ManualReports
+
+    reports = ManualReports(accounts.db, transport)
+    from .telegram_w26 import Documents
+
+    documents = Documents(accounts.db, transport)
 
     async def show(message, sender, update, route, args="", query=None):
         if (
@@ -466,6 +592,15 @@ def dispatcher(accounts, transport):
         nonlocal last_demo
         ui = Cabinet(accounts, sender, update.update_id)
         try:
+            if query and route.startswith("w26:"):
+                await documents.send(sender.id,route[4:],update.update_id)
+                await query.answer(ui.tr("JSON готов на стенде", "JSON ready in the local lab"))
+                return
+            if query and route.startswith("w25:"):
+                _, pid, rev = route.split(":")
+                await reports.send(sender.id, pid, int(rev), update.update_id)
+                await query.answer(ui.tr("Готово на стенде", "Ready in the local lab"))
+                return
             if query and route.startswith("test:"):
                 from kk_classic.preview import Result, build
 
@@ -498,6 +633,12 @@ def dispatcher(accounts, transport):
             )
             if isinstance(exc, Error) and exc.status == 429:
                 detail = ui.tr("Повторите позже.", "Please try again later.")
+            if isinstance(exc, Error) and exc.reason in ("consent","no_history"):
+                detail = (ui.tr("Разрешите статистику и историю в настройках профиля.",
+                                "Enable statistics and history in profile settings.")
+                          if exc.reason == "consent" else
+                          ui.tr("Пока нет подходящего окна наблюдений.",
+                                "No eligible observation window yet."))
             if query:
                 await query.answer(detail, show_alert=True)
             else:

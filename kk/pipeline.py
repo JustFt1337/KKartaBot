@@ -37,6 +37,14 @@ class Local:
         return "local-" + str(self.count) if result.png else None
 
 
+    async def document(self, chat, name, mime, body):
+        """Local diagnostics handoff; accept only the fixed, bounded JSON document."""
+        if name != "KK-Disconnect.json" or mime != "application/json" or type(body) is not bytes or len(body) > 1024:
+            raise ValueError("unsupported local document")
+        self.count += 1
+        return "local-" + str(self.count)
+
+
 class Worker:
     def __init__(self, db, transport):
         self.db = db

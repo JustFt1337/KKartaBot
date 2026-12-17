@@ -208,13 +208,13 @@ export function Public({ u, page }: { u: User | null; page: string }) {
                     {
                       [
                         t(
-                          "Состав улья и рекомендации",
-                          "Composition and recommendations",
+                          "Состав улья · модель Blue",
+                          "Hive composition · Blue model",
                         ),
-                        t("История позиций игроков", "Player rank history"),
+                        t("Источник рейтингов не подключён", "No ranking source connected"),
                         t(
-                          "Материалы и время крафта",
-                          "Materials and crafting time",
+                          "Материалы · время Blender",
+                          "Materials · base Blender time",
                         ),
                       ][i]
                     }

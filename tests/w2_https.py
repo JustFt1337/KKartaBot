@@ -1,6 +1,6 @@
 """python -m tests.w2_https ../KonturnayaKarta. Fixture identity, real loopback TLS."""
 
-import asyncio, os, ssl, subprocess, sys, tempfile
+import argparse, asyncio, json, os, ssl, subprocess, tempfile
 from pathlib import Path
 from unittest.mock import patch
 from aiohttp import web, ClientSession
@@ -11,9 +11,9 @@ from kk.pipeline import Local
 from tests.test_telemetry import seed, NOW, AccountStats, token
 
 
-async def main(client):
+async def main(client, manual_retry=False):
     with tempfile.TemporaryDirectory() as folder, patch.dict(
-        os.environ, KK_MODE="local", KK_W2_LAB="1"
+        os.environ, KK_MODE="local", KK_W2_LAB="1", KK_W26_REPORTS="1" if manual_retry else "0"
     ):
         root = Path(folder)
         cert, key = root / "cert.pem", root / "key.pem"
@@ -43,6 +43,11 @@ async def main(client):
         tls.load_cert_chain(cert, key)
         db = AccountStats(root / "local.sqlite", clock=lambda: NOW)
         seed(db, 2)
+        if manual_retry:
+            from kk import telegram_w26
+            telegram_w26.install(db, local_diagnostics=True)
+            with db.tx() as c:
+                c.execute("INSERT INTO identities VALUES('u0','telegram','101',?)",(NOW,))
         accounts = Accounts(db, MemoryMail())
         with db.tx() as c:
             cookie = issue(c, "u0", "test", NOW)["_cookie"]
@@ -97,7 +102,26 @@ async def main(client):
                     "export", dict(**pid, section="latest", password="local-only")
                 )
                 assert result == latest
+                if manual_retry:
+                    rows = (await post("reports", pid))["rows"]
+                    assert len(rows) == 1 and rows[0]["id"] == "a"*32 and rows[0]["reason"] == "unknown"
+                    note = telegram_w26.latest(db,101,"p0")
+                    assert note and note["reason"] == "unknown"
+
+                    class ReceiptLocal(Local):
+                        async def document(self,chat,name,mime,body):
+                            assert chat == 101 and json.loads(body) == {
+                                "schema":"kk.diagnostics.receipt/1", "reason":"unknown", "received_at": NOW
+                            }
+                            return await super().document(chat,name,mime,body)
+
+                    local = ReceiptLocal()
+                    await telegram_w26.Documents(db,local).send(101,note["ref"],98765)
+                    assert local.count == 1
                 await post("erase", dict(**pid, rev=1, password="local-only"))
+                if manual_retry:
+                    assert not db.w26_receipts.candidates("p0", NOW)
+                    print("Luau manual incident → local TLS retry → one SQLite event → local JSON → erase OK")
                 assert not (await post("latest", pid))["rows"]
                 with db.tx() as c:
                     c.execute("DELETE FROM devices WHERE did='d0'")
@@ -110,4 +134,8 @@ async def main(client):
 
 
 if __name__ == "__main__":
-    asyncio.run(main(Path(sys.argv[1]).resolve()))
+    parser=argparse.ArgumentParser()
+    parser.add_argument("client", type=Path)
+    parser.add_argument("--manual-retry",action="store_true",help="Require the paired W2.6 Luau client acceptance case")
+    args=parser.parse_args()
+    asyncio.run(main(args.client.resolve(), args.manual_retry))

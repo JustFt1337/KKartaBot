@@ -21,12 +21,20 @@ from .storage import digest
 AVATARS = json.loads(Path(__file__).with_name("avatars.json").read_text())
 
 
-def migrate(db):
+def migrate(db, *, w25_lab=False):
+    """Default schema is 002–007. Only an explicit isolated W2.5 opt-in adds 008."""
+    require(type(w25_lab) is bool, 503, "schema_mode")
     with db.tx() as c:
         c.execute(
             "CREATE TABLE IF NOT EXISTS schema_versions(v INTEGER PRIMARY KEY, checksum TEXT, applied INTEGER)"
         )
-        for v in (2, 3, 4, 5, 6, 7):
+        seen = {v for (v,) in c.execute("SELECT v FROM schema_versions")}
+        require(seen <= {2, 3, 4, 5, 6, 7, 8}, 503, "schema_unsupported")
+        versions = (2, 3, 4, 5, 6, 7)
+        if w25_lab or 8 in seen:
+            # Existing extensions are checksum-verified even if currently disabled.
+            versions += (8,)
+        for v in versions:
             body = Path(__file__).with_name(f"{v:03}.sql").read_text(encoding="utf-8")
             checksum = digest(body.encode())
             row = c.execute(
@@ -594,7 +602,11 @@ class Accounts:
             require(telemetry.enabled() and action in telemetry.WEB and s, 404, "private")
             if action in ("erase", "export"):
                 require(proof and proof[0] == uid and proof[1], 401, "unauthorized")
-            return telemetry.owner(c, uid, action, d, now)
+            result = telemetry.owner(c, uid, action, d, now)
+            index = getattr(self.db, "w26_receipts", None)
+            if index is not None and action in ("consent","erase"):
+                index.forget(d["pid"])   # Conservative even if a later commit fails.
+            return result
         if op == "logout":
             c.execute("DELETE FROM web_sessions WHERE sid=?", (s["sid"],))
             return {"_cookie": secret()}

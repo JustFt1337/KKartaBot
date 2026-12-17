@@ -288,13 +288,23 @@ async def run(folder):
             )
             await shot(p, "Account")
             await goto(p, "/account")
-            await p.get_by_role("button", name="Table", exact=True).click()
+            await p.get_by_role("button", name="Таблица", exact=True).click()
             assert await p.locator(".rows .account").count() == 1
-            await p.get_by_role("button", name="Grid", exact=True).click()
+            await p.get_by_role("button", name="Сетка", exact=True).click()
             await p.locator(".grid .account").click()
-            assert await p.locator(".metrics strong").all_text_contents() == ["—"] * 4
+            if os.getenv("KK_W2_LAB") == "1" and os.getenv("KK_MODE") == "local":
+                await p.locator('[data-live="overview"]').get_by_text(
+                    "Передача статистики выключена для этого профиля."
+                ).wait_for()
+            else:
+                assert await p.locator(".metrics strong").all_text_contents() == ["—"] * 4
             await p.locator("main > .tabs button").nth(1).click()
-            assert await p.locator("main section .row").count() == 13
+            if os.getenv("KK_W2_LAB") == "1" and os.getenv("KK_MODE") == "local":
+                notebook = p.locator('[data-live="snapshots"]')
+                await notebook.get_by_role("button", name="Показать снимки").click()
+                await notebook.get_by_text("Нет разрешения на чтение снимков.", exact=False).wait_for()
+            else:
+                assert await p.locator("main section .row").count() == 13
             await p.locator('main > a[href="/account"]').click()
             await shot(p, "Desktop")
             await goto(p, "/admin")
@@ -421,9 +431,12 @@ async def run(folder):
                     for name, selectors in {
                         "home": [".hero", ".studio-window", ".tile"],
                         "builder": [".comb", ".inspect", ".cell"],
-                        "recipe": [".ingredient", ".split"],
-                        "bond": [".row input[type=number]", ".split"],
-                        "rank": [".player"],
+                        "recipe": [".split"],  # W3 intentionally replaces the single-goal tree.
+                        # W3 adds partial progress and a grouped form. Compare the shared
+                        # shell here, and test the changed controls in tests/bond_browser.py.
+                        "bond": [".split"],
+                        # W4 intentionally removes fixture positions from normal W1.
+                        # Both ranking routes are covered by tests/rank_source_browser.py.
                     }.items():
                         if name != "home":
                             await p.evaluate("key => {location.hash=key}", name)
@@ -437,7 +450,12 @@ async def run(folder):
                             geometry[name] = metrics
                         else:
                             for a, b in zip(geometry[name], metrics):
-                                assert max(abs(i-j) for i,j in zip(a,b)) <= 1, (width,name,a,b)
+                                indices = (0, 2) if name in ("bond", "recipe") else (0, 1, 2, 3)
+                                assert max(abs(a[i]-b[i]) for i in indices) <= 1, (width,name,a,b)
+                            if name in ("bond", "recipe"):
+                                control = ".bond-fields input" if name == "bond" else ".craft-goal input"
+                                await p.locator(control).first.wait_for()
+                                assert await p.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
                 delta = ImageStat.Stat(ImageChops.difference(*frames)).mean
                 print("W0.3 Studio crop", width, delta, flush=True)
                 assert max(delta) < 8

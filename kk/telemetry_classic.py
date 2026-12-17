@@ -40,6 +40,9 @@ def window(rows, session, start, end):
         start=start,
         duration=duration,
         partial=True,
+        # W2 has direct observations but no verified activity-phase channel.
+        # Keep true metric gaps while drawing available measurements neutrally.
+        unclassified_observations=True,
         honey=honey,
         bag=bag,
         panel=[],

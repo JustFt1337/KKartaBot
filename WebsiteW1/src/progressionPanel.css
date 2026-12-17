@@ -1,0 +1,21 @@
+.progression-preview {min-inline-size:0}
+.progression-preview .split>section {min-inline-size:0}
+.progression-preview textarea {width:100%;max-width:100%;min-width:0;resize:vertical;display:block;margin:.45rem 0 .75rem;padding:.75rem;color:var(--fg);background:var(--bg);border:1px solid var(--edge);border-radius:var(--r);font: .85rem/1.45 ui-monospace,monospace}
+.progression-preview button {min-height:44px;white-space:normal}
+.progression-preview details {margin-top:1rem}
+.progression-preview summary {cursor:pointer;font-weight:700;min-height:32px}
+.kp-budget {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(12rem,100%),1fr));gap:.6rem}
+.kp-budget>div {border:1px solid var(--edge);border-radius:var(--r);padding:.7rem;overflow-wrap:anywhere}
+.kp-budget dt {font-weight:700}.kp-budget dd {margin:0;color:var(--muted)}
+.kp-goals {padding-inline-start:1.75rem}.kp-goals li {margin-block:.65rem;overflow-wrap:anywhere}
+.progression-preview code {font-size:.8rem;color:var(--muted);overflow-wrap:anywhere}
+
+.kp-guided {margin-block:1rem}
+.kp-guided form {display:grid;gap:.45rem;min-width:0}
+.kp-guided fieldset {border:1px solid var(--edge);border-radius:var(--r);min-width:0;margin:.35rem 0;padding:.65rem}
+.kp-guided legend {font-weight:700}
+.kp-guided input:not([type=checkbox]),.kp-guided select {width:100%;min-width:0;max-width:100%;font:inherit;border:1px solid var(--edge);background:var(--bg);color:var(--fg);border-radius:var(--r);padding:.5rem;min-height:44px}
+.kp-guided select {display:block}
+.kp-guided .kp-check {display:flex;align-items:center;gap:.45rem;min-height:40px;overflow-wrap:anywhere;flex-wrap:wrap}
+.kp-guided input[type=checkbox] {width:1.15rem;height:1.15rem;margin:0}
+.kp-guided small {color:var(--muted)}

@@ -1,0 +1,9 @@
+{
+  "schema": "kk.studio-preview/1",
+  "fixture": "partial",
+  "synthetic": true,
+  "renderer": "kk_classic.render",
+  "art_pack": "none",
+  "layout_sha256": "166415d74416b98800a41c5988391d1eb3ba7aa1d0ce06ce0d918c0b358b2bb2",
+  "png_sha256": "b7ab7e4649232d3c0c702f167398da933e61a05b8317b726b7c27506a8a9f074"
+}

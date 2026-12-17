@@ -1,0 +1,5 @@
+.ticket-planner {margin-block:16px}.ticket-planner summary {cursor:pointer;font-weight:700}
+.ticket-planner .ticket-inputs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+.ticket-planner .ticket-inputs input {width:100%;min-width:0}.ticket-planner .ticket-result {overflow-wrap:anywhere}
+.ticket-planner button {white-space:normal}.ticket-planner li {margin-block:6px}
+@media (max-width:520px) {.ticket-planner .ticket-inputs {grid-template-columns:1fr}}

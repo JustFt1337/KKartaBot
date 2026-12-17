@@ -1,0 +1,18 @@
+{
+  "source": "fresh synthetic SQLite via W2 ingestion; Local transport, no network",
+  "private_game_art_used": false,
+  "files": {
+    "KK-Classic-lab.png": {
+      "bytes": 249583,
+      "sha256": "0b30de4361aaababeaa0791fce14fb8d854cf4994db635a194e1e165ed836948"
+    },
+    "KK-Classic-caption.ru.txt": {
+      "bytes": 408,
+      "sha256": "0a20623a368f53271c61bb6f6d12ce4d9689e29f58305b4cbda419207cd147da"
+    },
+    "KK-Disconnect.json": {
+      "bytes": 82,
+      "sha256": "c71e1189f408b2abb1349879622b5169501cf4b0f7a3bfe99d5c149f6141656e"
+    }
+  }
+}

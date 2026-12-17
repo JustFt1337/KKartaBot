@@ -1,0 +1,10 @@
+.craft-goal,.craft-stock {border:1px solid var(--edge);border-radius:var(--r);padding:10px 14px;min-inline-size:0;margin:0 0 12px}
+.craft-goal legend,.craft-stock legend {padding-inline:5px;font-weight:700}
+.craft-goal label,.craft-stock label {margin:8px 0}
+.craft-supplies {margin-top:20px}.craft-supplies summary {cursor:pointer;font-weight:700}
+.craft-stock>div,.craft-line dl {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+.craft-stock input {width:100%;min-width:0}
+.craft-line dl {margin:10px 0}.craft-line dt {font-size:.875rem;color:var(--muted)}
+.craft-line dd {margin:4px 0;font-weight:700}
+.craft-line .bare {height:auto;min-height:44px;width:auto;white-space:normal}
+@media (max-width:340px) {.craft-stock>div {grid-template-columns:1fr}}

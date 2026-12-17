@@ -160,17 +160,20 @@ export function Tabs({
   labels,
   index,
   change,
+  groupLabel,
 }: {
+  groupLabel?: string;
   labels: string[];
   index: number;
   change: (i: number) => void;
 }) {
   return (
-    <div className="tabs">
+    <div className="tabs" role={groupLabel ? "group" : undefined} aria-label={groupLabel}>
       {labels.map((x, i) => (
         <button
           type="button"
           className={index === i ? "on" : ""}
+          aria-pressed={groupLabel ? index === i : undefined}
           key={x}
           onClick={() => change(i)}
         >
