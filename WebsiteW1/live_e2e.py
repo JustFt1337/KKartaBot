@@ -74,6 +74,16 @@ async def run(root):
             async def refresh():
                 async with page.expect_response(lambda r: r.url.endswith("/kk/v2/latest")):
                     await section.get_by_role("button", name="Refresh", exact=True).click()
+            # Damaged owner responses must not turn a string "false" or absent revision into consent.
+            # Real browser transport + synthetic responses; no production traffic.
+            for bad_pref in ({"stats":"false","bag":False,"rev":2},{"stats":True,"bag":False}):
+                async def broken(route): await route.fulfill(status=200,json=bad_pref)
+                await page.route("**/kk/v2/preferences",broken)
+                before=live.count("latest")
+                await visit()
+                await expect(section.get_by_text("Observations could not be refreshed.",exact=False)).to_be_visible()
+                assert live.count("latest")==before
+                await page.unroute("**/kk/v2/preferences",broken)
             # Optional visual probes purposely hold one LOCAL response and simulate a 503.
             # Never mistake these transient-state captures for observed production failures.
             if os.getenv("W2_SCREENSHOTS"):

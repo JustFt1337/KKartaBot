@@ -18,7 +18,12 @@ type View =
   | { kind: "loading" | "disabled" | "denied" | "empty" | "error" | "unavailable" }
   | { kind: "ready"; row: Row; bag: boolean };
 type Permissions = { rev: number; stats: boolean; bag: boolean };
-type Latest = { rev: number; rows: Row[] };
+type Latest = { rev: number; rows: Row[]; next_cursor: number | null };
+function verifiedConsent(p: Permissions) {
+  if (!p || !Number.isSafeInteger(p.rev) || p.rev < 0 ||
+      typeof p.stats !== "boolean" || typeof p.bag !== "boolean") throw Error("invalid_consent");
+  return p;
+}
 
 function useLive(pid: string, auto: boolean, attempt: number): View {
   const [view, setView] = useState<View>({ kind: "loading" });
@@ -43,7 +48,7 @@ function useLive(pid: string, auto: boolean, attempt: number): View {
         if (!revision || !revision.stats) {
           const value = await prefs();
           if (!valid()) return;
-          revision = value;
+          revision = verifiedConsent(value);
         }
         if (!revision.stats) { failures = 0; show({ kind: "disabled" }); return; }
         const data = await api<Latest>("w2/latest", { pid, limit: 1 }, request.signal);
@@ -53,13 +58,13 @@ function useLive(pid: string, auto: boolean, attempt: number): View {
           show({ kind: "loading" });
           const value = await prefs();
           if (!valid()) return;
-          revision = value;
+          revision = verifiedConsent(value);
           if (!value.stats) { failures = 0; show({ kind: "disabled" }); return; }
           if (data.rev !== value.rev) throw Error("revision_changed");
         }
-        if (!Array.isArray(data.rows) || data.rows.length > 1) throw Error("invalid_latest");
+        if (!Array.isArray(data.rows) || data.rows.length > 1 || data.next_cursor !== null) throw Error("invalid_latest");
         const row = data.rows[0];
-        if (row && (row.pid !== pid || !Number.isSafeInteger(row.at) || row.at < 0 || row.at > 2 ** 40))
+        if (data.rows.length && (!row || row.pid !== pid || !Number.isSafeInteger(row.at) || row.at < 0 || row.at > 2 ** 40))
           throw Error("invalid_latest");
         show(row ? { kind: "ready", row, bag: revision.bag } : { kind: "empty" });
         failures = 0;
@@ -81,10 +86,8 @@ function useLive(pid: string, auto: boolean, attempt: number): View {
     const visibility = () => {
       stop();
       revision = undefined;
-      if (document.visibilityState === "visible") {
-        setView({ kind: "loading" });
-        void read();
-      }
+      setView({ kind: "loading" });
+      if (document.visibilityState === "visible") void read();
     };
     setView({ kind: "loading" });
     document.addEventListener("visibilitychange", visibility);
