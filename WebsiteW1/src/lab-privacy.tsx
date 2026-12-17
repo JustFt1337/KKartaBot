@@ -34,11 +34,10 @@ function validateExportRow(row: Record<string,unknown>, section: Section, filter
       else if (k === "kind") { if (v!=="inventory" && v!=="collections") throw Error("export_kind"); }
       else if (k === "reason") { if (v!=="disconnect" && v!=="kick" && v!=="unknown") throw Error("export_reason"); }
       else if (k === "items") {
-        if (typeof v !== "string" || v.length > 16384) throw Error("export_items");
-        const items=JSON.parse(v);
-        if (!items || Array.isArray(items) || typeof items!=="object" || Object.keys(items).length>128 ||
-          Object.entries(items).some(([id,count])=>!(/^[1-9]\d{0,5}$/.test(id) && typeof count==="number" &&
-            Number.isSafeInteger(count) && count>=0))) throw Error("export_items");
+        // The owner API decodes SQLite JSON text before returning its numeric ID/count map.
+        if (!v || Array.isArray(v) || typeof v!=="object" || Object.keys(v).length>128 ||
+          Object.entries(v).some(([id,count])=>!(/^[1-9]\d{0,5}$/.test(id) && typeof count==="number" &&
+            Number.isSafeInteger(count) && count>=0 && count<=2147483647))) throw Error("export_items");
       } else if (!(v === null || (typeof v==="number" && Number.isSafeInteger(v)) ||
           (typeof v==="string" && v.length<=100 && /^-?\d+(?:\.\d+)?(?:E[+-]?\d{1,2})?$/i.test(v)))) {
         throw Error("export_value");

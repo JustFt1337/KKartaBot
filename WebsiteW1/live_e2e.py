@@ -110,7 +110,7 @@ async def run(root):
 
             # Same synthetic profile now explicitly enables history in the isolated store.
             with db.tx() as c:
-                w.owner(c,"u0","consent",prefs(rev=3,stats=True,history=True,bag=False,inventory=False,diagnostics=False),now)
+                w.owner(c,"u0","consent",prefs(rev=3,stats=True,history=True,bag=False,inventory=True,diagnostics=False),now)
             sid = w.write(db,token(0),"sessions",opening(i=2,history=True) | {"rev":4, "bag":False})["sid"]
             now += 900
             obs = [(k, None if k == 360 else str(huge + (k//30*11)%23)) for k in range(0,901,30) if k not in (600,630)]
@@ -120,7 +120,10 @@ async def run(root):
                     batches.append([])
                 batches[-1].append(dict(t=at,honey=value))
             for n,points in enumerate(batches,1):
-                w.write(db,token(0),"batches",dict(schema=1,rev=4,sid=sid,seq=n,points=points))
+                packet = dict(schema=1,rev=4,sid=sid,seq=n,points=points)
+                if n == len(batches):
+                    packet["snapshot"] = dict(kind="inventory",items={"1":0,"35":12})
+                w.write(db,token(0),"batches",packet)
             await history.get_by_role("button",name="Обновить список").click()
             series = history.locator('[data-live="series"]')
             await expect(series.locator("svg")).to_be_visible()
@@ -198,6 +201,14 @@ async def run(root):
             assert b["profile_id"] == "p0" and b["section"] == "sessions-list" and len(b["rows"]) == 3
             assert {row["sid"] for row in b["rows"]} == {sid,sid_b,sid_c} and b["next_cursor"] is None
             assert fixture_password not in body and cookie not in body and "password" not in body
+            await export.locator("select[name=section]").select_option("snapshots")
+            await export.locator("input[name=password]").fill(fixture_password)
+            await export.get_by_role("button",name="Подготовить страницу JSON").click()
+            async with page.expect_download() as downloaded:
+                await link.click()
+            snapshot = json.loads(Path(await (await downloaded.value).path()).read_text())
+            assert snapshot["section"] == "snapshots" and snapshot["rows"][0]["items"] == {"1":0,"35":12}
+            await export.locator("select[name=section]").select_option("sessions-list")
             # A deliberately malformed synthetic response must not be made downloadable.
             async def drift(route):
                 await route.fulfill(json={"rev":5,"rows":[{"sid":sid,"password":"unexpected-column"}],"next_cursor":None})
