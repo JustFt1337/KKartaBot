@@ -10,7 +10,7 @@ audit="""() => {
  if(document.documentElement.scrollWidth>innerWidth) problems.push("width");
  for(const x of document.querySelectorAll('h1,h2,h3,button,a,input,img,dialog[open]')){
   const r=rect(x);
-  if(x.matches('img') && r.width && !x.closest('.gear') && (r.width<14 || r.height<14 || r.width>innerWidth))problems.push('scale '+x.alt);
+  if(x.matches('img') && r.width && !x.closest('.gear') && (r.width<14 || r.height<14 || r.width>innerWidth))problems.push('scale '+x.alt+' '+r.width+'x'+r.height);
   if(!r.width||!r.height||x.closest('.comb,.filters,.art,.client,.plot'))continue;
   const desc=x.tagName+' '+(x.textContent||x.alt||x.ariaLabel||'').trim().slice(0,22);
   if(r.left< -1||r.right>innerWidth+1)problems.push('bounds '+desc);
