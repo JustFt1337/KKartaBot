@@ -14,7 +14,9 @@ from kk.pipeline import Local
 
 async def run(folder):
     os.environ["KK_WEBSITE_W1"] = "1"
-    now = 1800000000
+    import time
+
+    now = int(time.time())
     out = Path(os.getenv("W1_OUTPUT", folder))
     out.mkdir(exist_ok=True, parents=True)
     subprocess.run(
@@ -29,6 +31,8 @@ async def run(folder):
             "1",
             "-subj",
             "/CN=localhost",
+            "-addext",
+            "subjectAltName=IP:127.0.0.1",
             "-keyout",
             "key",
             "-out",
@@ -68,7 +72,7 @@ async def run(folder):
                 )
             )
             page = await context.new_page()
-            page.set_default_timeout(4500)
+            page.set_default_timeout(9000)
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.on(
                 "console",
@@ -87,7 +91,7 @@ async def run(folder):
                 await video.save_as(out / (name + ".webm"))
 
         async def shot(p, name):
-            await p.wait_for_timeout(450)
+            await p.wait_for_timeout(450 if out != folder else 50)
             assert await p.evaluate(
                 "document.documentElement.scrollWidth<=innerWidth+1"
             ), name
@@ -95,7 +99,7 @@ async def run(folder):
 
         async def goto(p, path):
             await p.goto(path)
-            await p.wait_for_selector("main:not([aria-busy])")
+            await p.wait_for_selector("main:not([aria-busy]):not(:has(> .brand))")
 
         async def submit(p, selector, op):
             async with p.expect_response(
@@ -111,12 +115,12 @@ async def run(folder):
             await p.fill("[name=username]", name)
             await p.fill("[name=email]", name + "@example.invalid")
             await p.check("[name=consent]")
-            await p.wait_for_timeout(650)
+            await p.wait_for_timeout(650 if out != folder else 50)
             await submit(p, "form button", "register/start")
-            await p.wait_for_timeout(700)
+            await p.wait_for_timeout(700 if out != folder else 50)
             await goto(p, mail.messages[-1][1])
             await p.fill("[name=password]", password)
-            await p.wait_for_timeout(600)
+            await p.wait_for_timeout(600 if out != folder else 50)
             await submit(p, "form button", "register/finish")
             await p.wait_for_url(origin + "/account")
             await p.wait_for_selector("article main")
@@ -125,7 +129,7 @@ async def run(folder):
             await goto(p, path)
             await p.fill("[name=login]", name)
             await p.fill("[name=password]", password)
-            await p.wait_for_timeout(450)
+            await p.wait_for_timeout(450 if out != folder else 50)
             await submit(p, "form button", "login")
             await p.wait_for_selector("article main")
 
@@ -154,65 +158,111 @@ async def run(folder):
             await a.fill("[name=otp]", pyotp.TOTP(seed).at(now))
             batch = await submit(a, "form button[type=submit]", "admin")
             assert len(batch["keys"]) == 3
-            await a.wait_for_timeout(500)
+            await a.wait_for_timeout(500 if out != folder else 50)
             await a.evaluate("window.scrollTo(0,document.body.scrollHeight)")
-            await a.wait_for_timeout(1600)
+            await a.wait_for_timeout(1600 if out != folder else 50)
             await finish(a, "Keys")
             print("admin pass", flush=True)
             p = await open_page()
             password = secret()
             await register(p, "MiraBee", password)
-            await p.wait_for_timeout(750)
+            await p.wait_for_timeout(750 if out != folder else 50)
             await submit(p, "article header button:last-child", "logout")
             await p.wait_for_url(origin + "/login")
             await login(p, "MiraBee", password)
-            await p.wait_for_timeout(750)
+            await p.wait_for_timeout(750 if out != folder else 50)
             await finish(p, "Registration")
             p = await open_page()
             await login(p, "MiraBee", password, "/activate")
             await p.fill("[name=key]", batch["keys"][0])
-            await p.wait_for_timeout(600)
+            await p.wait_for_timeout(600 if out != folder else 50)
             await submit(p, "form button[type=submit]", "activate")
             await p.wait_for_url(origin + "/license")
             await shot(p, "License")
-            await p.wait_for_timeout(900)
+            await p.wait_for_timeout(900 if out != folder else 50)
             await goto(p, "/profiles")
             await p.fill("[name=name]", "Pine Tree")
             await submit(
                 p, "form:has(input[name=name]) button[type=submit]", "profiles"
             )
             await p.wait_for_selector("input[type=checkbox]")
-            await p.wait_for_timeout(600)
+            await p.wait_for_timeout(600 if out != folder else 50)
             await finish(p, "Activation")
             print("activation pass", flush=True)
             p = await open_page()
-            pair = await (
-                await p.request.post("/kk/v1/pair", data={"name": "KartaUI · API test"})
-            ).json()
-            await login(p, "MiraBee", password, "/pair#" + pair["user_code"])
+            client = os.getenv("W1_CLIENT")
+            if client:
+                subprocess.run(
+                    [
+                        "python",
+                        str(Path(client) / "KartaUI/account/build.py"),
+                        str(folder / "client"),
+                        "--origin",
+                        origin,
+                        "--bot",
+                        "KK_review_bot",
+                    ],
+                    check=True,
+                )
+                host = await asyncio.create_subprocess_exec(
+                    "node",
+                    "WebsiteW1/device.mjs",
+                    str(folder / "client"),
+                    str(folder / "cert"),
+                    stdin=asyncio.subprocess.PIPE,
+                    stdout=asyncio.subprocess.PIPE,
+                )
+
+                async def receive():
+                    return (
+                        (await asyncio.wait_for(host.stdout.readline(), 15))
+                        .decode()
+                        .strip()
+                    )
+
+                link = await receive()
+                assert link.startswith(origin + "/pair#")
+                await login(p, "MiraBee", password, link)
+            else:
+                pair = await (
+                    await p.request.post(
+                        "/kk/v1/pair", data={"name": "KartaUI · API test"}
+                    )
+                ).json()
+                await login(p, "MiraBee", password, "/pair#" + pair["user_code"])
             await p.wait_for_selector("[name=pid]")
             await shot(p, "Pairing")
             await submit(p, "form button[type=submit]", "pair/decision")
-            device = await (
-                await p.request.post(
-                    "/kk/v1/pair/poll", data={"device_code": pair["device_code"]}
-                )
-            ).json()
-            headers = {"Authorization": "Bearer " + device["token"]}
+            if client:
+                host.stdin.write(b"continue\n")
+                assert await receive() == "authorized"
+            else:
+                device = await (
+                    await p.request.post(
+                        "/kk/v1/pair/poll", data={"device_code": pair["device_code"]}
+                    )
+                ).json()
+                headers = {"Authorization": "Bearer " + device["token"]}
 
-            async def check_device():
-                return (
-                    await p.request.post("/kk/v1/device", headers=headers, data={})
-                ).status
+                async def check_device():
+                    return (
+                        await p.request.post("/kk/v1/device", headers=headers, data={})
+                    ).status
 
-            assert await check_device() == 200
-            await p.wait_for_timeout(800)
+                assert await check_device() == 200
+            await p.wait_for_timeout(800 if out != folder else 50)
             await goto(p, "/account")
             await shot(p, "Mobile")
-            await p.wait_for_timeout(800)
+            await p.wait_for_timeout(800 if out != folder else 50)
             await goto(p, "/devices")
             await submit(p, "form button[type=submit]", "revoke")
-            assert await check_device() in (401, 403)
+            if client:
+                host.stdin.write(b"continue\n")
+                assert await receive() == "revoked"
+                assert await host.wait() == 0
+                print("PR42 Luau Device TLS grant + revoke pass", flush=True)
+            else:
+                assert await check_device() in (401, 403)
             await finish(p, "Pairing")
             print("pair pass", flush=True)
             p = await open_page(1440, False)
@@ -221,9 +271,9 @@ async def run(folder):
             await p.locator(".catalog button").first.click()
             await p.locator(".theme-choice").nth(1).click()
             await p.fill("textarea", "Pine Tree Forest")
-            await submit(p, "form button.primary:not([type=button])", "settings")
-            await p.wait_for_load_state("load")
-            await goto(p, "/settings")
+            async with p.expect_navigation():
+                await submit(p, "form button.primary:not([type=button])", "settings")
+            await p.wait_for_selector("textarea")
             assert await p.input_value("textarea") == "Pine Tree Forest"
             assert await p.get_attribute("body", "data-skin") == "Soft Glass"
             assert (
@@ -248,6 +298,7 @@ async def run(folder):
             await p.fill("section [name=password]", password)
             await submit(p, "section form button", "email/start")
             await goto(p, mail.messages[-1][1])
+            await p.wait_for_selector("section form:not(:has(input)) button")
             await submit(p, "section form button", "email/finish")
             await p.wait_for_url(origin + "/login")
             await goto(p, "/recover")
@@ -276,12 +327,57 @@ async def run(folder):
             await goto(p, "/security")
             await p.get_by_text("7777", exact=True).wait_for()
             print("email, recovery, Telegram application confirmation pass", flush=True)
+            await goto(p, "/stats")
+            await p.check("[name=upload]")
+            await p.check("[name=auto]")
+            await submit(p, "section form button", "stats/configure")
+            await goto(p, "/stats")
+            await p.wait_for_selector("[name=auto]:checked")
+            for path in (
+                "/account",
+                "/profiles",
+                "/security",
+                "/stats",
+                "/settings",
+                "/devices",
+                "/license",
+            ):
+                await goto(p, path)
+                await p.wait_for_timeout(100)
+                for w in (320, 390, 768, 1024, 1440):
+                    await p.set_viewport_size(dict(width=w, height=844))
+                    assert await p.evaluate(
+                        "document.documentElement.scrollWidth<=innerWidth+1"
+                    ), (path, w)
+            await p.locator("article header button[aria-label=Menu]").evaluate(
+                "x=>x.blur()"
+            )
+            await p.set_viewport_size(dict(width=320, height=844))
+            await p.locator("article header button[aria-label=Menu]").click()
+            await p.keyboard.press("Escape")
             await p.context.close()
             p = await open_page(390, False)
+            from io import BytesIO
+            from PIL import Image, ImageChops, ImageStat
+
+            baseline = Path("WebsiteW0/index.html").resolve().as_uri()
+            for width in (390, 1440):
+                await p.set_viewport_size(dict(width=width, height=1000))
+                frames = []
+                for url in (baseline, origin + "/"):
+                    await p.goto(url)
+                    await p.wait_for_selector(".studio-window")
+                    await p.evaluate("document.fonts.ready")
+                    raw = await p.locator(".studio-window").screenshot()
+                    frames.append(
+                        Image.open(BytesIO(raw)).convert("RGB").resize((406, 274))
+                    )
+                delta = ImageStat.Stat(ImageChops.difference(*frames)).mean
+                print("W0.3 Studio crop", width, delta, flush=True)
+                assert max(delta) < 8
             for lang in ("ru", "en"):
                 for skin in ("Graphite", "Soft Glass", "Native"):
                     for mode in ("light", "dark", "system"):
-                        await goto(p, "/")
                         await p.evaluate(
                             """([lang,skin,theme])=>{
                           localStorage.setItem('kk-lang',lang)

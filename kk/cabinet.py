@@ -285,9 +285,9 @@ def install(app, accounts, edge=None):
     if w1:
         async def bundle(req):
             name = req.match_info["file"]
-            if name not in ("app.js", "app.css"):
+            if name not in ("app.js", "app.css", "Appearance.jpg", "Modal.jpg", "Palette.jpg"):
                 raise web.HTTPNotFound()
-            mime = "text/javascript" if name.endswith(".js") else "text/css"
+            mime = {"js": "text/javascript", "css": "text/css", "jpg": "image/jpeg"}[name.split(".")[-1]]
             return web.Response(body=(dist / name).read_bytes(), content_type=mime)
         app.router.add_get("/w1/{file}", bundle)
     for path in PAGES + ["/style.css", "/app.js"]:

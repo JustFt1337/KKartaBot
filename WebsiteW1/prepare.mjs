@@ -42,12 +42,9 @@ write(
     chunk("const sections =", "function cabinet()"),
     'function panel(){const page=route,u=user,l=u.license,pane=block(),active=u.profiles.filter(x=>x.active),slots=active.length+" / "+l.slots;',
     chunk("  const info = (key", '  if (page === "account")'),
-    "if(false){",
-    chunk(
-      '  } else if (page === "license")',
-      '  } else if (page === "settings")',
-    ),
-    chunk('  } else if (page === "stats")', '  } else if (page === "admin"'),
+
+    chunk('if (page === "license")', '  } else if (page === "settings")'),
+
     "} return pane}",
     chunk("const licensePresets =", "function render()"),
     "return {panel,telegram,errorText,administration(){const pane=block();admin(pane);return pane}}}",

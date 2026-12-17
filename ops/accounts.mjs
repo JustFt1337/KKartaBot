@@ -1,6 +1,6 @@
 // Separate disabled Worker for the Phase A staging origin. Never forward a client edge credential.
 const pages = new Set(
-  "/ /health /login /register /verify /recover /account /license /activate /profiles /devices /pair /security /stats /settings /admin /terms /privacy /style.css /app.js /w1/app.js /w1/app.css /kk/stats/registry /kk/stats/preferences /kk/v1/csrf".split(
+  "/ /health /login /register /verify /recover /account /license /activate /profiles /devices /pair /security /stats /settings /admin /terms /privacy /style.css /app.js /w1/app.js /w1/app.css /w1/Appearance.jpg /w1/Modal.jpg /w1/Palette.jpg /kk/stats/registry /kk/stats/preferences /kk/v1/csrf".split(
     " ",
   ),
 );

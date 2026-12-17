@@ -31,6 +31,10 @@ function App() {
       .then(refresh)
       .catch(() => fail(true));
     const hash = () => {
+      if (route !== "home" && location.hash) {
+        location.reload();
+        return;
+      }
       change(location.hash.slice(1));
       window.scrollTo(0, 0);
     };

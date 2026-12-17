@@ -205,3 +205,37 @@ article header button.bare:not(.mobile) {
 .phase article h2 {
   margin-bottom: 4px;
 }
+main pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.phase [hidden] {
+  display: none;
+}
+.phase article,
+.phase .stack,
+.phase .pair-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 1000px) {
+  .admin form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+  .admin form :is(fieldset, button[type="submit"]) {
+    grid-column: 1/-1;
+  }
+  .admin fieldset {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin label {
+    margin: 4px 0;
+  }
+}
+.gallery {
+  margin: 20px auto;
+}
+.gallery button.client {
+  width: 100%;
+  margin: 0;
+}

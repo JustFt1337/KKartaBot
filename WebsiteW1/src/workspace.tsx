@@ -1,3 +1,4 @@
+import { Reports } from "./reports";
 import { useState, ReactNode } from "react";
 import { allowed, api, User, route } from "./api";
 import { Brand, t, Icon, Modal, Island } from "./ui";
@@ -5,6 +6,7 @@ import { Avatar, Settings } from "./settings";
 import { Email, Flow } from "./auth";
 function Dashboard({ u }: { u: User }) {
   const l = u.license;
+  const [selected, select] = useState("");
   return (
     <>
       <section>
@@ -64,40 +66,58 @@ function Dashboard({ u }: { u: User }) {
           <a href="/profiles">{t("Создать профиль", "Create profile")}</a>
         </section>
       )}
-      {u.profiles.map((p) => {
-        const devices = u.devices.filter(
-          (d) => d.pid === p.pid && d.expires > Date.now() / 1000,
-        );
-        return (
-          <section key={p.pid}>
-            <div className="line spread">
-              <h2>{p.name}</h2>
-              <small>
-                {p.active
-                  ? t("Назначено место", "Assigned")
-                  : t("Нет места", "Unassigned")}
-              </small>
-            </div>
-            {devices.map((d) => (
-              <a key={d.did} href="/devices">
-                {d.name} · {t("Последняя связь", "Last seen")}{" "}
-                {new Date(d.seen * 1000).toLocaleString(u.lang, {
-                  timeZone: u.tz,
-                })}
-              </a>
-            ))}
-            {!devices.length && (
-              <p>{t("Нет подключённых устройств", "No paired devices")}</p>
-            )}
-            <p>
-              {t(
-                "История игровой сессии пока недоступна.",
-                "Session history is not available yet.",
+      {u.profiles.length > 1 && (
+        <div className="tabs">
+          <button className={!selected ? "on" : ""} onClick={() => select("")}>
+            {t("Все", "All")}
+          </button>
+          {u.profiles.map((x) => (
+            <button
+              key={x.pid}
+              className={x.pid === selected ? "on" : ""}
+              onClick={() => select(x.pid)}
+            >
+              {x.name}
+            </button>
+          ))}
+        </div>
+      )}
+      {u.profiles
+        .filter((x) => !selected || x.pid === selected)
+        .map((p) => {
+          const devices = u.devices.filter(
+            (d) => d.pid === p.pid && d.expires > Date.now() / 1000,
+          );
+          return (
+            <section key={p.pid}>
+              <div className="line spread">
+                <h2>{p.name}</h2>
+                <small>
+                  {p.active
+                    ? t("Назначено место", "Assigned")
+                    : t("Нет места", "Unassigned")}
+                </small>
+              </div>
+              {devices.map((d) => (
+                <a key={d.did} href="/devices">
+                  {d.name} · {t("Последняя связь", "Last seen")}{" "}
+                  {new Date(d.seen * 1000).toLocaleString(u.lang, {
+                    timeZone: u.tz,
+                  })}
+                </a>
+              ))}
+              {!devices.length && (
+                <p>{t("Нет подключённых устройств", "No paired devices")}</p>
               )}
-            </p>
-          </section>
-        );
-      })}
+              <p>
+                {t(
+                  "История игровой сессии пока недоступна.",
+                  "Session history is not available yet.",
+                )}
+              </p>
+            </section>
+          );
+        })}
     </>
   );
 }
@@ -232,6 +252,8 @@ export function Workspace({
                   <Dashboard u={u} />
                 ) : route === "settings" ? (
                   <Settings u={u} flow={flow} />
+                ) : route === "stats" ? (
+                  <Reports u={u} flow={flow} />
                 ) : route === "admin" ? (
                   <Administration u={u} flow={flow} />
                 ) : (

@@ -9,14 +9,15 @@ const products: {
   name: string;
   variants: { sku: string; checkout: false }[];
 }[] = [{ slug: "product", name: "Konturnaya Karta", variants: [] }];
-const screenshot = (
+const galleryNames = ["Appearance", "Palette", "Modal"];
+const shot = (src: string) => (
   <svg
     className="studio-window"
     viewBox="216 41 812 548"
     role="img"
     aria-label="KartaUI"
   >
-    <image href={media.client} width="1244" height="630" />
+    <image href={src} width="1244" height="630" />
   </svg>
 );
 export function Controls({ u }: { u: User | null }) {
@@ -60,7 +61,7 @@ export function Controls({ u }: { u: User | null }) {
   );
 }
 export function Public({ u, page }: { u: User | null; page: string }) {
-  const [gallery, show] = useState(false),
+  const [gallery, show] = useState(""),
     detail = page === "product";
   const product = products[0];
   const help: Record<string, [string, string]> = {
@@ -172,20 +173,32 @@ export function Public({ u, page }: { u: User | null; page: string }) {
               <button
                 className="client"
                 aria-label="KartaUI"
-                onClick={() => show(true)}
+                onClick={() => show(media.client)}
               >
-                {screenshot}
+                {shot(media.client)}
               </button>
             </section>
             {gallery && (
-              <Modal title="KartaUI" close={() => show(false)}>
-                {screenshot}
+              <Modal title="KartaUI" close={() => show("")}>
+                {shot(gallery)}
               </Modal>
             )}
             {detail && (
               <section>
                 <h2>KK Account</h2>
                 <p>{help.docs[1]}</p>
+                <div className="grid gallery">
+                  {galleryNames.map((name) => (
+                    <button
+                      className="client"
+                      aria-label={name}
+                      key={name}
+                      onClick={() => show("/w1/" + name + ".jpg")}
+                    >
+                      {shot("/w1/" + name + ".jpg")}
+                    </button>
+                  ))}
+                </div>
                 <button disabled>
                   {t("Покупка отключена", "Checkout disabled")}
                 </button>

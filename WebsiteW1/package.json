@@ -11,5 +11,8 @@
     "build": "node prepare.mjs && tsc && vite build",
     "demo": "node prepare.mjs demo",
     "test": "cd ../WebsiteW0 && node tests/gear.cjs && node tests/cells.cjs && node tests/mutations.cjs"
+  },
+  "devDependencies": {
+    "luau-web": "^1.5.1"
   }
 }
