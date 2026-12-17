@@ -427,7 +427,9 @@ async def run(folder):
                         "home": [".hero", ".studio-window", ".tile"],
                         "builder": [".comb", ".inspect", ".cell"],
                         "recipe": [".ingredient", ".split"],
-                        "bond": [".row input[type=number]", ".split"],
+                        # W3 adds partial progress and a grouped form. Compare the shared
+                        # shell here, and test the changed controls in tests/bond_browser.py.
+                        "bond": [".split"],
                         "rank": [".player"],
                     }.items():
                         if name != "home":
@@ -442,7 +444,11 @@ async def run(folder):
                             geometry[name] = metrics
                         else:
                             for a, b in zip(geometry[name], metrics):
-                                assert max(abs(i-j) for i,j in zip(a,b)) <= 1, (width,name,a,b)
+                                indices = (0, 2) if name == "bond" else (0, 1, 2, 3)
+                                assert max(abs(a[i]-b[i]) for i in indices) <= 1, (width,name,a,b)
+                            if name == "bond":
+                                await p.locator(".bond-fields input").first.wait_for()
+                                assert await p.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
                 delta = ImageStat.Stat(ImageChops.difference(*frames)).mean
                 print("W0.3 Studio crop", width, delta, flush=True)
                 assert max(delta) < 8
