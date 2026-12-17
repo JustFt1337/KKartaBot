@@ -5,7 +5,7 @@ import { Rankings } from "./ranks";
 import { Icon, Modal } from "./ui";
 import { sample } from "../generated/rules";
 import { imageFor } from "./assets";
-import { useEffect, useState, CSSProperties } from "react";
+import { useEffect, useReducer, useState, CSSProperties } from "react";
 import {
   bees,
   bond,
@@ -17,17 +17,12 @@ import {
 } from "../generated/rules";
 import { t, Picker } from "./ui";
 import type { User } from "./api";
-type Cell = {
-  type: number;
-  level: number;
-  gift: boolean;
-  mutation: string;
-  value: number;
-  equip: string;
-};
+import { editDraft, startDraft, type HiveCell as Cell } from "./hiveDraft";
 export function Games({ page, user }: { page: string; user: User | null }) {
-  const [cells, set] = useState<Cell[]>(sample),
-    [i, choose] = useState(0);
+  const [draft, dispatch] = useReducer(editDraft, undefined, () => startDraft(sample()));
+  const {cells, selected:i} = draft.current;
+  const choose = (index:number) => dispatch({type:"select",index});
+  const set = (next:Cell[], index?:number) => dispatch({type:"apply",cells:next,index});
   const bondPlanner = useBondPlanner();
   const craftPlanner = useCraftPlanner();
   const fmt = (n: number | bigint) =>
@@ -153,8 +148,7 @@ export function Games({ page, user }: { page: string; user: User | null }) {
         <h1>Hive {builder ? "Builder" : "Advisor"}</h1>
         <button
           onClick={() => {
-            set(sample());
-            choose(0);
+            set(sample(), 0);
           }}
         >
           {t("Загрузить демо", "Load demo")}
@@ -394,6 +388,15 @@ export function Games({ page, user }: { page: string; user: User | null }) {
           )}
         </section>
       </div>
+      {builder && <section className="draft-tools" aria-label={t("История черновика","Draft history")}>
+        <h2>{t("История черновика", "Draft history")}</h2>
+        <div className="line wrap">
+          <button disabled={!draft.past.length || !!pending} onClick={() => dispatch({type:"undo"})}>{t("Отменить правку","Undo edit")}</button>
+          <button disabled={!draft.future.length || !!pending} onClick={() => dispatch({type:"redo"})}>{t("Вернуть правку","Redo edit")}</button>
+          <small aria-live="polite">{t("Доступно для отмены: ","Edits to undo: ")}{draft.past.length}</small>
+        </div>
+        <p>{t("До 40 последних правок в текущем черновике. История не хранится на сервере и сбрасывается при выходе из редактора или перезагрузке.", "Up to 40 recent edits in this draft. History is not stored on a server and resets when you leave the editor workspace or reload.")}</p>
+      </section>}
       <section>
         <div className="line spread">
           <h2>{t("Состав", "Composition")}</h2>
