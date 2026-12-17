@@ -16,7 +16,7 @@ with sync_playwright() as pw:
         p.on("request",lambda r: errors.append(r.url) if r.url.startswith(("http:","https:")) else None)
         p.set_default_timeout(5000)
         p.on("requestfailed",lambda r: errors.append(r.url[:145]))
-        p.goto((ROOT/"index.html").as_uri()+"#settings")
+        p.goto((ROOT/"index.html").as_uri()+"?dev#settings")
         p.wait_for_function("typeof page==='string' && page==='settings'")
         def capture(name):
             p.evaluate("""async()=>{await document.fonts.ready;await Promise.all([...document.images].filter(x=>x.loading!=='lazy'||x.getBoundingClientRect().top<innerHeight).map(im=>im.decode()))}""")
@@ -58,9 +58,13 @@ with sync_playwright() as pw:
         assert p.locator(".asset-tile").count()==46
         capture('asset-explorer')
         go("builder")
-        assert p.locator('[aria-label=Bee] option').count()==46
+        p.click('[aria-label=Bee]')
+        assert p.locator('[role=option]').count()==46
+        p.keyboard.press('Escape')
         capture('hive-builder')
-        p.select_option('[aria-label=Bee]',label="Honey")
+        p.click('[aria-label=Bee]')
+        p.fill('dialog input','Honey')
+        p.click('[role=option]')
         assert p.evaluate("bees[hive[beeSlot].type]==='Honey'")
         go("settings")
         p.locator(".pickerbtn").click()
@@ -82,12 +86,14 @@ with sync_playwright() as pw:
             p.select_option('#asset-status','problem')
             assert p.locator('[data-asset-key="amulet:Supreme Stick Bug Amulet"]').count()==1
             go('builder')
-            p.select_option('[aria-label="Hive Skin"]','2')
+            assert not p.locator('[aria-label="Hive Skin"]').count()
             p.locator('.comb button').nth(7).click()
-            assert p.evaluate('beeSlot===7 && hiveSkin===2')
-            p.select_option('[aria-label=Bee]',label="Looker")
+            assert p.evaluate('beeSlot===7')
+            p.click('[aria-label=Bee]')
+            p.fill('dialog input','Looker')
+            p.click('[role=option]')
             assert p.locator('.inspector').inner_text().startswith("Looker")
-            p.evaluate('hive=sample();beeSlot=0;hiveSkin=0')
+            p.evaluate('hive=sample();beeSlot=0')
         for route in ["home","dash","overview","recipe","bond","advisor"]:
             go(route)
             capture(route)
