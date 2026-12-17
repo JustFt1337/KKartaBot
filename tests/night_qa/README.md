@@ -12,10 +12,12 @@ python tests/night_qa/privacy_acceptance.py kk/w1
 python tests/night_qa/comparison_acceptance.py kk/w1
 python tests/night_qa/snapshot_export_acceptance.py kk/w1
 python tests/night_qa/snapshot_notebook_acceptance.py kk/w1
+python tests/night_qa/manual_summary_acceptance.py kk/w1
 PYTHONPATH=. python tests/night_qa/full_stack_live.py
 PYTHONPATH=. python tests/night_qa/manual_delivery.py
 PYTHONPATH=. python tests/night_qa/schedule_acceptance.py
 PYTHONPATH=. python tests/night_qa/diagnostics_acceptance.py
+PYTHONPATH=. python tests/night_qa/classic_pixels_acceptance.py
 python tests/night_qa/leaderboard_acceptance.py
 node tests/night_qa/progression_acceptance.mjs
 ```
@@ -35,3 +37,6 @@ node tests/night_qa/progression_acceptance.mjs
 - **Снимки в кабинете:** 15 проверок Chromium. Нет предварительной загрузки, обязательны все три разрешения. Отдельно проверены смена профиля и ревизии, отзыв разрешения, отзывчивость при 360 px, настоящий ноль, неизвестные значения и сброс предыдущего снимка.
 - **Офлайн-контракт рейтинга:** 29 742 синтетические проверки календарных границ UTC и покрытия. Независимый календарный расчёт проверяет оба периода и переходы; все подмножества мест до глубины 8 проверяют разницу между полным и частичным покрытием.
 - **Офлайн-планировщик:** все 32 768 вариантов направленных рёбер с фиксированным топологическим порядком на шести узлах; проверены 9 765 допустимых графов и 23 003 графа с узлами вне выбранной цели. Точная нижняя граница расхода, общий предшественник и нерасходуемое условие. Нужен Node 24, игровые действия не выполняются.
+
+- **Сводка нескольких профилей:** 14 сценариев Chromium. Проверены явное обновление, предел в три назначенных профиля, повторная проверка разрешений перед общим показом, отмена при смене выбора, отказ по 403 и защита от чужой строки. Фоновый опрос и частичная публикация результатов отсутствуют.
+- **Пиксели Classic W2:** синтетические наблюдения. При неизвестной фазе видны положительный и отрицательный темп, пробелы не заполняются, покрытие равно 10%. Рюкзак показывает отдельные точки с нулём и значением 182%; при неизвестной вместимости точки нет. Для отдельной проверки S1 можно запустить `python -m unittest kk_classic.fidelity_checks.Fidelity.test_image_regression -v`.
