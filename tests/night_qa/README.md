@@ -18,6 +18,7 @@ PYTHONPATH=. python tests/night_qa/manual_delivery.py
 PYTHONPATH=. python tests/night_qa/schedule_acceptance.py
 PYTHONPATH=. python tests/night_qa/diagnostics_acceptance.py
 PYTHONPATH=. python tests/night_qa/classic_pixels_acceptance.py
+PYTHONPATH=. python tests/night_qa/hour_boundary_acceptance.py
 python tests/night_qa/leaderboard_acceptance.py
 node tests/night_qa/progression_acceptance.mjs
 ```
@@ -40,3 +41,5 @@ node tests/night_qa/progression_acceptance.mjs
 
 - **Сводка нескольких профилей:** 14 сценариев Chromium. Проверены явное обновление, предел в три назначенных профиля, повторная проверка разрешений перед общим показом, отмена при смене выбора, отказ по 403 и защита от чужой строки. Фоновый опрос и частичная публикация результатов отсутствуют.
 - **Пиксели Classic W2:** синтетические наблюдения. При неизвестной фазе видны положительный и отрицательный темп, пробелы не заполняются, покрытие равно 10%. Рюкзак показывает отдельные точки с нулём и значением 182%; при неизвестной вместимости точки нет. Для отдельной проверки S1 можно запустить `python -m unittest kk_classic.fidelity_checks.Fidelity.test_image_regression -v`.
+
+- **Покрытие на границе UTC-часа:** 72 порядка поступления синтетических пакетов во временные базы SQLite. Независимая проверка по каждой секунде, ровно 60/61 секунда, запоздалый null до, на и после границы, настоящие нули, длинные пропуски и идемпотентный повтор.
