@@ -27,7 +27,10 @@ export default {
       return reject("missing_public_origin");
     }
     const path = url.pathname;
+    const native = /^\/kk\/v2\/(diagnostic-permissions|permissions|sessions|batches|end|incidents)$/.test(path);
+    const owner = /^\/kk\/v2\/(preferences|consent|latest|sessions-list|range|snapshots|reports|erase|export)$/.test(path);
     const allow =
+      (request.method === "POST" && env.KK_W2_LAB === "1" && (native || owner)) ||
       (request.method === "GET" && pages.has(path)) ||
       (request.method === "POST" &&
         (path === "/kk/stats" ||
@@ -101,11 +104,11 @@ export default {
       "X-KK-IP": request.headers.get("cf-connecting-ip") || "unknown",
     });
     for (const k of ["origin", "x-csrf", "authorization", "content-type"])
-      if (request.headers.has(k)) headers.set(k, request.headers.get(k));
+      if ((!native || k === "authorization" || k === "content-type") && (!owner || k !== "authorization") && request.headers.has(k)) headers.set(k, request.headers.get(k));
     const cookie = (request.headers.get("cookie") || "")
       .split(/;\s*/)
       .find((x) => /^__Host-kk=[\w-]{43}$/.test(x));
-    if (cookie) headers.set("cookie", cookie);
+    if (cookie && !native) headers.set("cookie", cookie);
     let r;
     try {
       r = await fetch(new URL(path, origin), {

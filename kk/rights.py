@@ -337,6 +337,8 @@ def pairing_code(d):
 
 
 def pairing(c, uid, op, d, now):
+    from .telemetry import enabled
+
     c.execute("DELETE FROM pairs WHERE expires<=?", (now,))
     c.execute(
         "DELETE FROM devices WHERE expires<=? OR (seen IS NULL AND created<=?)",
@@ -385,6 +387,12 @@ def pairing(c, uid, op, d, now):
                 rev,
             ),
         )
+        if enabled():
+            c.execute(
+                """INSERT INTO w_scope SELECT d.did,p.stats,p.diagnostics
+                FROM devices d CROSS JOIN w_pair p WHERE d.digest=? AND p.secret=?""",
+                (digest(token), secret),
+            )
         c.execute("DELETE FROM pairs WHERE secret=?", (secret,))
         return {"token": token}
     account(c, uid)
@@ -402,7 +410,8 @@ def pairing(c, uid, op, d, now):
         ]
         return dict(
             name=pair["name"],
-            scopes=SCOPES if "stats" in lic["features"] else [],
+            scopes=(SCOPES if "stats" in lic["features"] else [])
+            + (["diagnostics:write"] if enabled() and "diagnostics" in lic["features"] else []),
             profiles=choices,
             free=max(0, lic["slots"] - len(choices)),
             features=lic["features"],
@@ -422,7 +431,12 @@ def pairing(c, uid, op, d, now):
             )["pid"]
         else:
             pid = string(d, "pid")
-        authorize(c, uid, pid, now, None)
+        grant = authorize(c, uid, pid, now, None)
+        if enabled():
+            c.execute(
+                "INSERT INTO w_pair SELECT secret,?,? FROM pairs WHERE code=?",
+                ("stats" in grant["features"], "diagnostics" in grant["features"], code),
+            )
         c.execute(
             "UPDATE pairs SET uid=?,pid=?,name=? WHERE code=?",
             (uid, pid, string(d, "name", default=pair["name"]), code),

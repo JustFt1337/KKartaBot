@@ -19,7 +19,11 @@ from pathlib import Path
 from .runtime_lock import acquire_lock
 from .storage import digest
 
-SUPPORTED = (2, 3, 4, 5, 6)
+SUPPORTED = (2, 3, 4, 5, 6, 7)
+W2_TABLES = (
+    "w_pair", "w_scope", "w_consent", "w_session", "w_batch",
+    "w_point", "w_latest", "w_hour", "w_incident", "w_snapshot",
+)
 TABLES = (
     "users",
     "identities",
@@ -87,9 +91,11 @@ def _inspect(path, *, hash_file=False):
                 raise ValueError("backup_schema_checksum")
         counts = {
             name: c.execute(f"SELECT count(*) FROM {name}").fetchone()[0]
-            for name in TABLES
+            for name in TABLES + W2_TABLES
             if _exists(c, name)
         }
+    if 7 in present and not set(W2_TABLES) <= counts.keys():
+        raise ValueError("backup_w2_incomplete")
     info = {
         "schema_versions": present,
         "tables": counts,

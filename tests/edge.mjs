@@ -124,3 +124,17 @@ for (const name of ["app.js", "app.css", "Appearance.jpg", "Modal.jpg", "Palette
 for (const path of ["/w1/private/foo.png", "/w1/app.js?debug=1","/w1/app.js.map"]) {
   assert.equal((await worker.fetch(new Request(env.KK_PUBLIC_ORIGIN + path),env)).status,404);
 }
+
+const live = (name) => new Request(env.KK_PUBLIC_ORIGIN + "/kk/v2/" + name,{
+  method:"POST",body:"{}",headers:{Cookie:"__Host-kk="+"a".repeat(43),Authorization:"Bearer synthetic"}
+});
+assert.equal((await worker.fetch(live("batches"),env)).status,404);
+const lab={...env,KK_W2_LAB:"1"};
+global.fetch=async (target,{headers})=>{
+  const native=target.pathname==="/kk/v2/batches";
+  assert.equal(headers.has("cookie"),!native);
+  assert.equal(headers.has("authorization"),native);
+  return new Response("{}");
+};
+for (const name of ["batches","latest"]) assert.equal((await worker.fetch(live(name),lab)).status,200);
+assert.equal((await worker.fetch(live("unknown"),lab)).status,404);

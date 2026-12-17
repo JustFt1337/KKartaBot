@@ -1,0 +1,475 @@
+"""W2. Only called inside the account writer transaction. All times UTC seconds."""
+
+import hashlib
+import json
+import os
+import re
+import secrets
+from dataclasses import dataclass
+
+from kk_classic.metrics import delta, ratio, segments
+from . import rights
+from .protocol import require
+
+
+@dataclass(frozen=True)
+class Policy:
+    detail: int = 48 * 3600
+    hourly: int = 30 * 86400
+    sessions: int = 30 * 86400
+    diagnostics: int = 7 * 86400
+    snapshots: int = 30 * 86400
+    live: int = 300
+    cleanup: int = 900
+    portion: int = 500
+    reserve: int = 128 * 1024 * 1024
+
+
+P = Policy()
+FLAGS = ("stats", "history", "bag", "inventory", "diagnostics")
+DEVICE = (
+    "diagnostic-permissions",
+    "permissions",
+    "sessions",
+    "batches",
+    "end",
+    "incidents",
+)
+WEB = (
+    "preferences",
+    "consent",
+    "latest",
+    "sessions-list",
+    "range",
+    "snapshots",
+    "reports",
+    "erase",
+    "export",
+)
+
+
+def enabled():
+    return os.getenv("KK_MODE") == "local" and os.getenv("KK_W2_LAB") == "1"
+
+
+def integer(n, lo=0, hi=2**31 - 1):
+    require(type(n) is int and lo <= n <= hi)
+    return n
+
+
+def identifier(x):
+    require(type(x) is str and re.fullmatch("[a-f0-9]{32}", x))
+    return x
+
+
+def number(x):
+    require(x is None or type(x) is str and re.fullmatch("0|[1-9][0-9]{0,29}", x))
+    return int(x) if x is not None else None
+
+
+def preferences(c, pid):
+    row = rights.one(c, "SELECT * FROM w_consent WHERE pid=?", pid)
+    return dict(
+        rev=row["rev"] if row else 0, **{k: bool(row and row[k]) for k in FLAGS}
+    )
+
+
+def summary(row):
+    d = dict(row)
+    net = delta(d.pop("base"), d["balance"])
+    elapsed = None if d["last_at"] is None else d["last_at"] - d["started"]
+    hourly = ratio(net * 3600 if net is not None else None, elapsed)
+    return dict(
+        d,
+        elapsed=elapsed,
+        net=None if net is None else str(net),
+        honey_hour=None if hourly is None else str(hourly),
+    )
+
+
+def owner(c, uid, op, d, now):
+    pid = d["pid"]
+    require(
+        type(pid) is str
+        and rights.one(c, "SELECT 1 FROM profiles WHERE uid=? AND pid=?", uid, pid),
+        403,
+        "profile",
+    )
+    old = preferences(c, pid)
+    if op == "preferences":
+        return old
+    if op in ("consent", "erase"):
+        require(integer(d["rev"]) == old["rev"], 409, "revision")
+        if op == "erase":
+            c.execute("DELETE FROM w_consent WHERE pid=?", (pid,))
+            flags = dict.fromkeys(FLAGS, False)
+        else:
+            flags = {k: d[k] for k in FLAGS}
+            require(all(type(v) is bool for v in flags.values()))
+            require(
+                flags["stats"]
+                or not any(flags[k] for k in ("bag", "history", "inventory"))
+            )
+            for k in ("stats", "diagnostics"):
+                if flags[k]:
+                    rights.authorize(c, uid, pid, now, k)
+            c.execute(
+                "UPDATE w_session SET ended=? WHERE pid=? AND ended IS NULL", (now, pid)
+            )
+        c.execute(
+            """INSERT INTO w_consent VALUES(?,?,?,?,?,?,?,?)
+        ON CONFLICT(pid) DO UPDATE SET rev=excluded.rev,stats=excluded.stats,history=excluded.history,
+        bag=excluded.bag,inventory=excluded.inventory,diagnostics=excluded.diagnostics""",
+            (pid, uid, old["rev"] + 1, *flags.values()),
+        )
+        return preferences(c, pid)
+    export = op == "export"
+    if export:
+        op = d["section"]
+    else:
+        rights.authorize(
+            c, uid, pid, now, "diagnostics" if op == "reports" else "stats"
+        )
+    limit = integer(d.get("limit", 200), 1, 500)
+    cursor = integer(d.get("cursor", 0), 0, 10000000)
+    params = [pid, now]
+    if op == "range":
+        step = d["step"]
+        require(step in ("raw", "hour"))
+        table, span = ("w_point", P.detail) if step == "raw" else ("w_hour", P.hourly)
+        a, b = integer(d["from"], 0, 2**40), integer(d["to"], 1, 2**40)
+        require(0 < b - a <= span)
+        sql = f"""SELECT x.* FROM {table} x JOIN w_session s USING(sid)
+          WHERE s.pid=? AND x.expires>? AND s.expires>? AND x.sid=? AND x.at>=? AND x.at<? ORDER BY x.at"""
+        params.extend([now, identifier(d["sid"]), a, b])
+    elif op == "sessions-list":
+        sql = """SELECT sid,started,last_rx,ended,last_at,base,balance,high FROM w_session
+        WHERE pid=? AND expires>? AND history=1 ORDER BY started DESC,sid"""
+    else:
+        require(op in ("latest", "snapshots", "reports"))
+        table = {
+            "latest": "w_latest",
+            "snapshots": "w_snapshot",
+            "reports": "w_incident",
+        }[op]
+        sql = f"SELECT * FROM {table} WHERE pid=? AND expires>? ORDER BY at DESC,rowid"
+    rows = [
+        dict(r)
+        for r in c.execute(sql + " LIMIT ? OFFSET ?", (*params, limit + 1, cursor))
+    ]
+    if op == "sessions-list":
+        rows = list(map(summary, rows))
+    if op == "latest" and rows:
+        s = rights.one(
+            c,
+            "SELECT sid,started,last_rx,ended,last_at,base,balance,high FROM w_session WHERE sid=? AND pid=? AND expires>?",
+            rows[0]["sid"],
+            pid,
+            now,
+        )
+        if s:
+            rows[0]["session"] = summary(s)
+    return dict(
+        rows=rows[:limit],
+        next_cursor=cursor + limit if len(rows) > limit else None,
+        rev=old["rev"],
+    )
+
+
+def aggregate(c, sid, h):
+    # Include the next hour's first minute only for clipping a crossing segment.
+    points = [
+        (t, number(v))
+        for t, v in c.execute(
+            "SELECT at,honey FROM w_point WHERE sid=? AND at BETWEEN ? AND ? ORDER BY at",
+            (sid, h - 60, h + 3659),
+        )
+    ]
+    inside = [(t, v) for t, v in points if h <= t < h + 3600]
+    known = [(t, v) for t, v in inside if v is not None]
+    covered = sum(
+        max(0, min(h + 3600, b) - max(h, a)) for a, b, _, _ in segments(points, 60)
+    )
+    if not inside and not covered:
+        return
+    stats = [None] * 6
+    if known:
+        values = [v for _, v in known]
+        stats = [
+            known[0][0],
+            known[-1][0],
+            *map(str, (values[0], values[-1], min(values), max(values))),
+        ]
+    c.execute(
+        "INSERT OR REPLACE INTO w_hour VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+        (sid, h, *stats, len(inside), len(known), covered, h + 3600 + P.hourly),
+    )
+
+
+def ingest(c, token, op, d, now):
+    require(type(d) is dict and integer(d["schema"]) == 1)
+    dev = rights.device(c, token, now)
+    uid, pid, did = dev["uid"], dev["pid"], dev["did"]
+    diag = op in ("incidents", "diagnostic-permissions")
+    feature = "diagnostics" if diag else "stats"
+    rights.authorize(c, uid, pid, now, feature)
+    scope = rights.one(c, "SELECT * FROM w_scope WHERE did=?", did)
+    require(scope and scope[feature], 403, "scope")
+    prefs = preferences(c, pid)
+    if op in ("permissions", "diagnostic-permissions"):
+        require(set(d) == {"schema"})
+        if diag:
+            return dict(rev=prefs["rev"], diagnostics=prefs["diagnostics"])
+        prefs.pop("diagnostics")
+        return prefs
+    require(prefs[feature], 403, "consent")
+    common = {"schema", "rev"}
+    if diag:
+        require(
+            set(d) == common | {"id", "reason"}
+            and d["reason"] in ("disconnect", "kick", "unknown")
+        )
+        ident = identifier(d["id"])
+        require(integer(d["rev"]) == prefs["rev"], 409, "revision")
+        old = rights.one(
+            c, "SELECT reason FROM w_incident WHERE pid=? AND id=?", pid, ident
+        )
+        if old:
+            require(old[0] == d["reason"], 409, "conflict")
+        else:
+            require(
+                rights.one(c, "SELECT count(*) FROM w_incident WHERE pid=?", pid)[0]
+                < 256,
+                429,
+                "rate",
+            )
+            c.execute(
+                "INSERT INTO w_incident VALUES(?,?,?,?,?)",
+                (pid, ident, now, d["reason"], now + P.diagnostics),
+            )
+        return {"ok": True}
+    if op == "sessions":
+        require(
+            set(d) == common | {"run", "history", "bag"}
+            and type(d["history"]) is bool
+            and type(d["bag"]) is bool
+        )
+        require(not d["history"] or prefs["history"], 403, "history")
+        require(not d["bag"] or prefs["bag"], 403, "bag")
+        run = identifier(d["run"])
+        rev = integer(d["rev"])
+        require(rev == prefs["rev"], 409, "revision")
+        s = rights.one(c, "SELECT * FROM w_session WHERE did=? AND run=?", did, run)
+        if s:
+            require(
+                s["rev"] == rev
+                and s["history"] == d["history"]
+                and s["bag"] == d["bag"]
+                and s["ended"] is None
+                and s["expires"] > now,
+                409,
+                "closed",
+            )
+            return dict(sid=s["sid"], rev=rev, started=s["started"])
+        sid = secrets.token_hex(16)
+        c.execute(
+            "UPDATE w_session SET ended=? WHERE did=? AND ended IS NULL", (now, did)
+        )
+        c.execute(
+            """INSERT INTO w_session(sid,pid,did,run,rev,history,bag,started,last_rx,expires)
+          VALUES(?,?,?,?,?,?,?,?,?,?)""",
+            (
+                sid,
+                pid,
+                did,
+                run,
+                rev,
+                d["history"],
+                d["bag"],
+                now,
+                now,
+                now + (P.sessions if d["history"] else P.live),
+            ),
+        )
+        return dict(sid=sid, rev=rev, started=now)
+    sid = identifier(d["sid"])
+    s = rights.one(
+        c,
+        "SELECT * FROM w_session WHERE pid=? AND did=? AND sid=? AND expires>?",
+        pid,
+        did,
+        sid,
+        now,
+    )
+    require(s, 403, "session")
+    require(integer(d["rev"]) == s["rev"] == prefs["rev"], 409, "revision")
+    if op == "end":
+        require(set(d) == common | {"sid"})
+        c.execute(
+            "UPDATE w_session SET ended=coalesce(ended,?) WHERE sid=?", (now, sid)
+        )
+        return {"ok": True}
+    require(
+        op == "batches" and set(d) - {"snapshot"} == common | {"sid", "seq", "points"}
+    )
+    seq = integer(d["seq"], 1)
+    digest = hashlib.sha256(
+        json.dumps(d, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+    ).hexdigest()
+    prior = rights.one(
+        c, "SELECT digest,expires FROM w_batch WHERE sid=? AND seq=?", sid, seq
+    )
+    if prior:
+        require(prior[0] == digest and prior[1] > now, 409, "conflict")
+        return dict(ack=seq, duplicate=True)
+    require(
+        s["ended"] is None and s["high"] - 120 < seq <= s["high"] + 120, 409, "sequence"
+    )
+    points = d["points"]
+    require(type(points) is list and 1 <= len(points) <= 24)
+    history = s["history"]
+    ttl = P.detail if history else P.live
+    last = -1
+    hours = set()
+    for p in points:
+        require(
+            type(p) is dict
+            and "t" in p
+            and set(p) <= {"t", "honey", "pollen", "capacity"}
+        )
+        require(s["bag"] or not {"pollen", "capacity"}.intersection(p), 403, "bag")
+        t = s["started"] + integer(p["t"])
+        # Do not rebuild a partially expired hour from a truncated raw series.
+        earliest = now - ttl + (3660 if history else 0)
+        require(earliest < t <= now + 120 and t > last, 422, "time")
+        if last >= 0:
+            require(t - first <= 120)
+        else:
+            first = t
+        last = t
+        values = [p.get(k) for k in ("honey", "pollen", "capacity")]
+        for v in values:
+            number(v)
+        if history:
+            c.execute(
+                "INSERT INTO w_point VALUES(?,?,?,?,?,?)", (sid, t, *values, t + ttl)
+            )
+            hours.add(t // 3600 * 3600)
+            if t % 3600 < 60:
+                hours.add(t // 3600 * 3600 - 3600)
+        if t == s["started"]:
+            c.execute("UPDATE w_session SET base=? WHERE sid=?", (values[0], sid))
+    if not history:
+        require(
+            seq > s["high"] and (s["last_at"] is None or first > s["last_at"]),
+            409,
+            "stale",
+        )
+        c.execute("DELETE FROM w_batch WHERE sid=?", (sid,))
+    if "snapshot" in d:
+        require(prefs["inventory"] and history, 403, "inventory")
+        snap = d["snapshot"]
+        require(
+            type(snap) is dict
+            and set(snap) == {"kind", "items"}
+            and snap["kind"] in ("inventory", "collections")
+        )
+        items = snap["items"]
+        require(type(items) is dict and len(items) <= 128)
+        for k, v in items.items():
+            require(re.fullmatch("[1-9][0-9]{0,5}", k))
+            integer(v)
+        c.execute(
+            """INSERT INTO w_snapshot VALUES(?,?,?,?,?,?) ON CONFLICT(pid,kind)
+        DO UPDATE SET at=excluded.at,sid=excluded.sid,items=excluded.items,expires=excluded.expires
+        WHERE excluded.at>w_snapshot.at""",
+            (
+                pid,
+                snap["kind"],
+                last,
+                sid,
+                json.dumps(items, sort_keys=True),
+                last + P.snapshots,
+            ),
+        )
+    for h in hours:
+        aggregate(c, sid, h)
+    c.execute("INSERT INTO w_batch VALUES(?,?,?,?)", (sid, seq, digest, last + ttl))
+    c.execute(
+        """UPDATE w_session SET high=max(high,?),last_rx=?,expires=?,
+    balance=CASE WHEN last_at IS NULL OR last_at<? THEN ? ELSE balance END,
+    last_at=max(coalesce(last_at,0),?) WHERE sid=?""",
+        (
+            seq,
+            now,
+            now + (P.sessions if history else P.live),
+            last,
+            values[0],
+            last,
+            sid,
+        ),
+    )
+    c.execute(
+        """INSERT INTO w_latest VALUES(?,?,?,?,?,?,?) ON CONFLICT(pid) DO UPDATE SET
+    sid=excluded.sid,at=excluded.at,honey=excluded.honey,pollen=excluded.pollen,
+    capacity=excluded.capacity,expires=excluded.expires WHERE excluded.at>w_latest.at""",
+        (pid, sid, last, *values, last + ttl),
+    )
+    return dict(ack=seq, duplicate=False)
+
+
+def clean(db):
+    backlog = False
+    for table in (
+        "point",
+        "batch",
+        "hour",
+        "incident",
+        "snapshot",
+        "latest",
+        "session",
+    ):
+        with db.tx() as c:
+            removed = c.execute(
+                f"DELETE FROM w_{table} WHERE rowid IN (SELECT rowid FROM w_{table} WHERE expires<=? LIMIT ?)",
+                (db.now(), P.portion),
+            ).rowcount
+            backlog |= removed == P.portion
+    return backlog
+
+
+def write(db, token, op, d):
+    import shutil
+
+    if op in ("batches", "sessions", "incidents"):
+        require(shutil.disk_usage(db.path.parent).free > P.reserve, 503, "capacity")
+    with db.tx() as c:
+        return ingest(c, token, op, d, db.now())
+
+
+async def maintenance(app):
+    import asyncio
+    import logging
+    import sqlite3
+    from contextlib import suppress
+
+    async def run():
+        while True:
+            try:
+                if await asyncio.to_thread(clean, app[DATABASE]):
+                    await asyncio.sleep(0.05)
+                    continue
+            except sqlite3.Error:
+                logging.warning("W2 cleanup deferred")
+            await asyncio.sleep(P.cleanup)
+
+    task = asyncio.create_task(run())
+    yield
+    task.cancel()
+    with suppress(asyncio.CancelledError):
+        await task
+
+
+from aiohttp.web import AppKey
+
+DATABASE = AppKey("w2_db", object)

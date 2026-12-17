@@ -460,7 +460,7 @@ class Rights(unittest.TestCase):
             with db.tx() as c:
                 self.assertEqual(
                     [r[0] for r in c.execute("SELECT v FROM schema_versions ORDER BY v")],
-                    [2, 3, 4, 5, 6],
+                    [2, 3, 4, 5, 6, 7],
                 )
                 self.assertEqual(
                     c.execute("SELECT badge FROM badges WHERE uid='owner'").fetchone()[0],
