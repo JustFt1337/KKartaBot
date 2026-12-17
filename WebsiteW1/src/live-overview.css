@@ -29,3 +29,16 @@
 .lab-privacy .privacy-ack input { width:auto; }
 .lab-privacy .danger { color:var(--loss); }
 .lab-privacy code { overflow-wrap:anywhere; }
+.history-compare { margin: 12px 0; min-width: 0; }
+.history-compare label { display: grid; gap: 5px; max-width: 100%; }
+.history-compare .compare-row { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; border-bottom: 1px solid var(--edge); padding: 8px 0; }
+.history-compare .compare-row dt { grid-column: 1/-1; color: var(--muted); }
+.history-compare .compare-row dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.history-compare .compare-row dd span { display:block; font-size:.8rem; color:var(--muted); }
+.history-compare .compare-row dd strong { font-size: 1rem; font-variant-numeric: tabular-nums; }
+.history-compare code { overflow-wrap: anywhere; }
+
+@media (max-width: 620px) {
+  .history-compare .compare-row[data-wide] { grid-template-columns: 1fr; }
+  .history-compare .compare-row[data-wide] dd { display: grid; grid-template-columns: 3rem minmax(0,1fr); align-items: baseline; }
+}

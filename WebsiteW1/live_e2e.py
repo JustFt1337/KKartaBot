@@ -142,6 +142,32 @@ async def run(root):
             await expect(series.get_by_text("Последнее известное измерение каждого часа UTC.",exact=False)).to_be_visible()
             assert await series.locator("circle.honey-point").count() >= 1
             assert not await series.locator("path.honey-curve").count()
+            # Compare two *explicitly chosen* retained sessions in this profile, with no second read.
+            sid_b = w.write(db,token(0),"sessions",opening(i=3,history=True) | {"rev":4, "bag":False})["sid"]
+            now += 10
+            w.write(db,token(0),"batches",dict(schema=1,rev=4,sid=sid_b,seq=1,
+                points=[dict(t=0,honey=str(huge+40)),dict(t=10,honey=str(huge+36))]))
+            await history.get_by_role("button",name="Обновить список").click()
+            await expect(series.locator("svg")).to_be_visible()
+            compare = history.locator('[data-live="compare"]')
+            reads = len(live)
+            await compare.get_by_role("button",name="Сравнить две сессии").click()
+            await expect(compare.locator("dl")).to_have_count(0)
+            await compare.locator("[name=comparison]").select_option(sid)
+            values = await compare.locator(".compare-row dd strong").all_text_contents()
+            assert values[2] == "-28" and values[5] == "+12" and values[-1] == "+890", values
+            assert len(live) == reads, "comparison made unexpected API reads"
+            await capture("w24-mobile-light-compare")
+            await compare.get_by_role("button",name="Закрыть сравнение").click()
+            now += 1
+            sid_c = w.write(db,token(0),"sessions",opening(i=4,history=True) | {"rev":4, "bag":False})["sid"]
+            w.write(db,token(0),"batches",dict(schema=1,rev=4,sid=sid_c,seq=1,points=[dict(t=0,honey=None)]))
+            await history.get_by_role("button",name="Обновить список").click()
+            await expect(series.get_by_text("В записях нет измеренного баланса мёда.")).to_be_visible()
+            await compare.get_by_role("button",name="Сравнить две сессии").click()
+            await compare.locator("[name=comparison]").select_option(sid)
+            values = await compare.locator(".compare-row dd strong").all_text_contents()
+            assert values[0] == values[2] == values[3] == values[5] == "—" and values[-3] == "0" and values[-1] == "+900", values
             with db.tx() as c:
                 d = prefs(rev=4,stats=True,history=False,bag=False,inventory=False,diagnostics=False)
                 w.owner(c,"u0","consent",d,now)
@@ -169,8 +195,8 @@ async def run(root):
             assert download.suggested_filename == "karta-w2-p0-sessions-list-0.json"
             body = Path(await download.path()).read_text()
             b = json.loads(body)
-            assert b["profile_id"] == "p0" and b["section"] == "sessions-list" and len(b["rows"]) == 1
-            assert b["rows"][0]["sid"] == sid and b["next_cursor"] is None
+            assert b["profile_id"] == "p0" and b["section"] == "sessions-list" and len(b["rows"]) == 3
+            assert {row["sid"] for row in b["rows"]} == {sid,sid_b,sid_c} and b["next_cursor"] is None
             assert fixture_password not in body and cookie not in body and "password" not in body
             # A deliberately malformed synthetic response must not be made downloadable.
             async def drift(route):
@@ -224,7 +250,7 @@ async def run(root):
             await browser.close()
     finally:
         await runner.cleanup()
-    print("W2.4 loopback HTTPS / Chromium: empty, exact metrics, stale, RU/EN, desktop/mobile, both themes, consent off, latest-only isolation, gated session history, raw/hour, exact chart, keyboard/gaps, scoped JSON export, exact confirmation, stale erase revision and profile-only erasure OK")
+    print("W2.4 loopback HTTPS / Chromium: empty, exact metrics, stale, RU/EN, desktop/mobile, both themes, consent off, latest-only isolation, gated session history, raw/hour, exact chart, keyboard/gaps, same-profile comparison without extra reads, scoped JSON export, exact confirmation, stale erase revision and profile-only erasure OK")
 
 
 if __name__ == "__main__":

@@ -3,10 +3,9 @@ import { api, type User } from "./api";
 import { amount } from "./live-format";
 import { t } from "./ui";
 import { HoneyPlot, type Sample } from "./honey-plot";
+import { SessionCompare, type Session } from "./session-compare";
 
 type Pref = { rev: number; stats: boolean; history: boolean };
-type Session = { sid: string; started: number; last_at: number | null; ended: number | null;
-  net: string | null; honey_hour: string | null };
 type Raw = { sid: string; at: number; honey: string | null };
 type Hour = { sid: string; at: number; last: string | null; last_at: number | null };
 type Page<T> = { rev: number; rows: T[]; next_cursor: number | null };
@@ -106,7 +105,10 @@ function SessionList({ u, pid, offset, setOffset }: { u: User; pid: string; offs
       {page.next_cursor !== null && <button className="bare" onClick={() => setOffset(page.next_cursor!)}>{t("Следующие сессии", "Next sessions")}</button>}
     </div>
     {!selected ? <p>{t("Сохранённых сессий нет.", "No recorded sessions.")}</p> :
-      <SessionDetail key={selected.sid + ":" + page.rev} u={u} pid={pid} session={selected} rev={page.rev} invalidate={invalidate}/>}
+      <div key={selected.sid + ":" + page.rev}>
+        <SessionCompare a={selected} page={page.rows} u={u} offset={offset}/>
+        <SessionDetail u={u} pid={pid} session={selected} rev={page.rev} invalidate={invalidate}/>
+      </div>}
   </>;
 }
 const WINDOWS = [
