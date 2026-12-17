@@ -151,8 +151,11 @@ export function Workspace({
     settings: t("Настройки", "Settings"),
     ...(u && allowed(u) ? { admin: "Administration" } : {}),
   };
+  const activePage = ["register", "login", "recover"].includes(route)
+    ? "account"
+    : route;
   const title =
-    links[route] ||
+    links[activePage] ||
     (
       { pair: "Device Code", activate: t("Активация", "Activation") } as Record<
         string,
@@ -164,7 +167,11 @@ export function Workspace({
     <>
       <Brand />
       {Object.entries(links).map(([id, label], i) => (
-        <a key={id} href={"/" + id} className={id === route ? "active" : ""}>
+        <a
+          key={id}
+          href={"/" + id}
+          className={id === activePage ? "active" : ""}
+        >
           <Icon
             id={
               [
@@ -253,8 +260,7 @@ export function Workspace({
             (u && (
               <>
                 <h1 className="heading">{title}</h1>
-                {route === "account" ||
-                ["register", "login", "recover"].includes(route) ? (
+                {activePage === "account" ? (
                   <Dashboard u={u} />
                 ) : route === "settings" ? (
                   <Settings u={u} flow={flow} />

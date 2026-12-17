@@ -170,6 +170,7 @@ async def run(folder):
             await submit(p, "article header button:last-child", "logout")
             await p.wait_for_url(origin + "/login")
             await login(p, "MiraBee", password)
+            assert await p.locator("main h1").inner_text() == "Dashboard"
             await p.wait_for_timeout(750 if out != folder else 50)
             await finish(p, "Registration")
             p = await open_page()
