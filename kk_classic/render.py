@@ -58,6 +58,12 @@ def scale(d, x, y, h, lo, hi, small=False):
         )
 
 
+def measurement_phases(v):
+    # W2 supplies independent balance observations and no phase attribution.
+    # None selects Classic's existing neutral measurement line; S1 stays unchanged.
+    return None if v.get("unclassified_observations") else v["events"]
+
+
 @widget("line_area")
 def honey(im, d, v):
     title(im, d, "HONEY/SEC")
@@ -66,7 +72,9 @@ def honey(im, d, v):
     if lo == hi:
         hi += 1
     plot = Plot(im, (109, 44, 1229, 273), v["width"], lo, hi, horizontal=4)
-    plot.balance(rate_lines(v["rates"]), v["events"])
+    plot.balance(rate_lines(v["rates"]), measurement_phases(v))
+    if v.get("unclassified_observations"):
+        label(d, (1328, 20), "MEASURED · PHASE UNKNOWN", 13, DIM, True, "rm")
     plot.finish()
     scale(d, 109, 44, 273, lo, hi)
     ticks(d, v["start"], v["width"], 109, 1338, 351)
@@ -77,11 +85,31 @@ def honey(im, d, v):
 @widget("gradient")
 def backpack(im, d, v):
     title(im, d, "BACKPACK")
-    plot = Plot(im, (109, 44, 1229, 137), v["width"], 0, 100, horizontal=2)
-    plot.curve(v["bag"])
+    raw = v.get("unclassified_observations")
+    # Discrete W2 samples have no measured hold interval. Do not join them,
+    # extend them into the next second, or hide observed zeros.
+    high = (
+        max(100, max((n for _, n in v["bag"] if n is not None), default=0))
+        if raw
+        else 100
+    )
+    plot = Plot(im, (109, 44, 1229, 137), v["width"], 0, high, horizontal=2)
+    if raw:
+        plot.observations(v["bag"])
+        label(d, (1328, 20), "DISCRETE SAMPLES", 13, DIM, True, "rm")
+    else:
+        plot.curve(v["bag"])
     plot.finish()
     for i in range(3):
-        label(d, (84, 44 + i * 68), str(100 - i * 50) + "%", 14, TEXT, True, "rm")
+        label(
+            d,
+            (84, 44 + i * 68),
+            compact(high * (2 - i) / 2, 1) + "%",
+            14,
+            TEXT,
+            True,
+            "rm",
+        )
     ticks(d, v["start"], v["width"], 109, 1338, 213)
 
 
@@ -193,7 +221,9 @@ def card(im, d, v, session):
     lo = min(values)
     hi = max(lo + 1, max(values))
     plot = Plot(im, (68, y, 369, 164), width, lo, hi, 6, 4)
-    plot.balance(runs(seq, 240 if session else 60), None if session else v["events"])
+    plot.balance(
+        runs(seq, 240 if session else 60), None if session else measurement_phases(v)
+    )
     plot.finish()
     scale(d, 68, y, 164, lo, hi, True)
     ticks(d, v["start"] + v["width"] - width, width, 68, 437, y + 178, True)

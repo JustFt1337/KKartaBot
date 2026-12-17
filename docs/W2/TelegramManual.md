@@ -29,3 +29,14 @@ python -m unittest -v tests.test_telegram_w2 tests.test_account_bot
 
 
 Отдельное продолжение: [расписание W2.5 и строгие границы схемы 008](TelegramSchedule.md). Дедупликация ручного update означает не более одной попытки за срок записи, а не гарантированную доставку.
+
+## Что видно на изображении
+
+В W2 нейтральная синяя линия означает подтверждённое изменение баланса Honey, а не активность игрока. При неизвестной фазе сектор остаётся «Unknown». Пропуски не соединяются; значения Backpack отмечаются отдельными точками без интерполяции, в том числе при измеренном нуле. Обычные данные S1 сохраняют исходную раскраску.
+
+[Пример PNG](delivery-artifacts/KK-Classic-lab.png) и [подпись на русском](delivery-artifacts/KK-Classic-caption.ru.txt) созданы из синтетических измерений. Для проверки есть [манифест с SHA-256](delivery-artifacts/manifest.json) и [JSON-квитанция](delivery-artifacts/KK-Disconnect.json). В примерах нет данных игроков, приватных игровых изображений или отправок в Telegram. Для воспроизведения укажите новую, несуществующую папку:
+
+```sh
+python -m tests.w2_delivery_artifacts ./w2-report-example
+python -m unittest -v tests.test_telemetry_classic_pixels
+```

@@ -144,6 +144,16 @@ class Plot:
         if self.lo < 0 < self.hi:
             self.draw.line((0, base, self.size[0], base), "#C5C5C5", self.scale)
 
+    def observations(self, points):
+        """Draw values at their actual sample times, without assuming coverage."""
+        radius = self.scale * 3
+        for t, value in points:
+            if value is not None:
+                x, y = self.xy_at(t, value)
+                self.draw.ellipse(
+                    (x - radius, y - radius, x + radius, y + radius), fill="#FECA40"
+                )
+
     def curve(self, points, color=None):
         bag = color is None
         mask = Image.new("L", self.size)

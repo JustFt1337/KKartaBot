@@ -76,16 +76,22 @@ def caption(v, lang="ru"):
             f"{tr('Темп', 'Rate')}   {num(v['rate'])}/{tr('с', 's')}   ·   {tr('Баланс', 'Balance')}   {num(v['balance'], 4)}",
             f"{tr('Покрытие Honey', 'Honey coverage')}   {num(v['coverage'] * 100)}%",
             "",
-            "  ·  ".join(
-                f"{name} {elapsed(v['phases'][key])}"
-                for name, key in zip(
-                    tr(
-                        ["Сбор", "Конвертация", "Прочее", "Пауза", "Нет данных"],
-                        ["Gather", "Convert", "Other", "Paused", "Unknown"],
-                    ),
-                    v["phases"],
+            (
+                tr("Фаза активности неизвестна", "Activity phase unknown")
+                + " "
+                + elapsed(v["phases"]["unknown"])
+                if v.get("unclassified_observations")
+                else "  ·  ".join(
+                    f"{name} {elapsed(v['phases'][key])}"
+                    for name, key in zip(
+                        tr(
+                            ["Сбор", "Конвертация", "Прочее", "Пауза", "Нет данных"],
+                            ["Gather", "Convert", "Other", "Paused", "Unknown"],
+                        ),
+                        v["phases"],
+                    )
+                    if v["phases"][key]
                 )
-                if v["phases"][key]
             ),
             f"🎟 {tr('Билеты', 'Tickets')} {num(c['tickets_net'], plus=True)}   ·   {tr('Боссы', 'Bosses')} {num(c['boss'])}   ·   {tr('Мобы', 'Bugs')} {num(c['bug'])}",
             tr("Синтетические данные · KK Classic", "Synthetic data · KK Classic"),
