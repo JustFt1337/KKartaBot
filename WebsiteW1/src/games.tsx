@@ -1,4 +1,5 @@
 import { Picture } from "./picture";
+import { BondPanel, useBondPlanner } from "./bondPanel";
 import { Rankings } from "./ranks";
 import { Icon, Modal } from "./ui";
 import { sample, demoStock } from "../generated/rules";
@@ -56,18 +57,13 @@ function Num({
 export function Games({ page, user }: { page: string; user: User | null }) {
   const [cells, set] = useState<Cell[]>(sample),
     [i, choose] = useState(0);
-  const [groups, group] = useState([
-      [15, 16, 25],
-      [16, 17, 15],
-    ]),
-    [bonus, boost] = useState(0),
-    [treats, buy] = useState(0);
+  const bondPlanner = useBondPlanner();
   const [product, pick] = useState("Enzymes"),
     [amount, order] = useState(1000),
     [queue, wait] = useState(8),
     [stock, store] = useState<number[]>([...demoStock, 0, 0]),
     [skip, exclude] = useState<number[]>([]);
-  const fmt = (n: number) =>
+  const fmt = (n: number | bigint) =>
     n.toLocaleString(
       user?.appearance && user.appearance.numbers !== "auto"
         ? user.appearance.numbers
@@ -126,114 +122,7 @@ export function Games({ page, user }: { page: string; user: User | null }) {
   }, [page]);
   if (page === "rank" || page === "player")
     return <Rankings detail={page === "player"} />;
-  if (page === "bond") {
-    const total = groups.reduce(
-      (s, [from, to, n]) =>
-        s +
-        n *
-          Math.ceil(
-            (Math.max(0, bond[to - 1] - bond[from - 1]) * 10) / (100 + bonus),
-          ),
-      0,
-    );
-    return (
-      <>
-        <div className="line spread heading">
-          <h1>{t("Прокачка улья", "Bond calculator")}</h1>
-          <button
-            onClick={() =>
-              group(
-                [...new Set(cells.map((c) => c.level))].map((l) => [
-                  l,
-                  Math.min(22, l + 1),
-                  cells.filter((c) => c.level === l).length,
-                ]),
-              )
-            }
-          >
-            {t("Из Hive Builder", "Use builder")}
-          </button>
-        </div>
-        <div className="split">
-          <section>
-            <h2>{t("Группы пчёл", "Bee groups")}</h2>
-            {groups.map((g, j) => (
-              <div className="line row" key={j}>
-                {g.map((n, k) => (
-                  <Num
-                    key={k}
-                    label={
-                      [t("С", "From"), t("До", "To"), t("Пчёлы", "Bees")][k]
-                    }
-                    value={n}
-                    min={k === 1 ? g[0] : 1}
-                    max={k === 2 ? 50 : 22}
-                    update={(v) =>
-                      group(
-                        groups.map((row, l) =>
-                          l === j ? row.map((a, b) => (b === k ? v : a)) : row,
-                        ),
-                      )
-                    }
-                  />
-                ))}
-                <button
-                  className="bare"
-                  aria-label="Remove"
-                  onClick={() => group(groups.filter((_, k) => k !== j))}
-                >
-                  <Icon id="close" />
-                </button>
-              </div>
-            ))}
-            <button onClick={() => group([...groups, [1, 2, 1]])}>
-              <Icon id="plus" />
-              {t("Группа", "Group")}
-            </button>
-            <Num
-              label="Bond bonus, %"
-              value={bonus}
-              max={1000}
-              update={boost}
-            />
-            <Num label="Treat inventory" value={treats} update={buy} />
-          </section>
-          <section>
-            {" "}
-            {groups.some(([a, b]) => a > b) ||
-            groups.reduce((s, g) => s + g[2], 0) > 50 ? (
-              <p>
-                {t(
-                  "Проверьте уровни и лимит 50 пчёл",
-                  "Check levels and the 50 bee limit",
-                )}
-              </p>
-            ) : (
-              <>
-                <div className="line">
-                  <Picture id="item:Treat" size={48} />
-                  <h2>Treats</h2>
-                </div>
-                <p>{t("Всего нужно", "Total needed")}</p>
-                <strong>{fmt(total)}</strong>
-                <p>{t("Осталось купить", "To buy")}</p>
-                <strong>{fmt(Math.max(0, total - treats))}</strong>
-                <p>
-                  {t(
-                    "Полные уровни, без частичного прогресса. Проверьте размер улья и порядок уровней.",
-                    "Full levels only. Check group size and level order.",
-                  )}
-                </p>
-                <a className="primary" href="/#recipe">
-                  {t("К рецептам →", "Recipes →")}
-                </a>
-              </>
-            )}
-          </section>
-        </div>
-      </>
-    );
-  }
+  if (page === "bond") return <BondPanel planner={bondPlanner} builderLevels={cells.map(c => c.level)} fmt={fmt} />;
   if (page === "recipe") {
     const recipes: Record<string, Record<string, number>> = recipe;
     const index = [...stockNames, "Glue", "Blue Extract"].indexOf(product);
