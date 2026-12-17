@@ -18,6 +18,7 @@ from kk.cabinet import MemoryMail, install
 from kk.pipeline import Local
 from kk import telemetry as w
 from tests.test_telemetry import AccountStats, NOW, opening, prefs, seed, token
+from check_dashboard_access import audit_panel, assert_focus
 from check_manual_summary import check_summary
 
 
@@ -129,6 +130,14 @@ async def run(root):
             await expect(section.get_by_text("Fresh observation", exact=True)).to_be_visible()
             assert await section.locator("dd").all_text_contents() == [f"{huge:,}", "-360", "-1", "0", "—", "—"]
             await capture("w24-desktop-dark-latest")
+            await audit_panel(page,section,(".live-label",".live-note",".live-values dt",".live-controls label"),"overview")
+            group=page.get_by_role("group",name="Profile section",exact=True)
+            await expect(group.get_by_role("button",pressed=True)).to_have_text("Overview")
+            await group.get_by_role("button",name="Sessions").focus()
+            await page.keyboard.press("Tab")
+            await assert_focus(section.get_by_role("checkbox",name="Auto-refresh",exact=False))
+            await page.keyboard.press("Tab")
+            await assert_focus(section.get_by_role("button",name="Refresh",exact=True))
             now += 91
             await refresh()
             await expect(section.get_by_text("Stale observation", exact=True)).to_be_visible()
@@ -140,6 +149,7 @@ async def run(root):
             await expect(section.get_by_text("Устаревшее наблюдение", exact=True)).to_be_visible()
             await expect(page.locator("body")).to_have_attribute("data-theme","light")
             await capture("w24-mobile-light-stale")
+            await audit_panel(page,section,(".live-label",".live-note",".live-values dt",".live-controls label"),"overview")
             with db.tx() as c:
                 assert not c.execute("SELECT 1 FROM w_point").fetchone()
                 w.owner(c,"u0","consent",prefs(rev=2,stats=False,bag=False,history=False,inventory=False,diagnostics=False),now)
@@ -182,6 +192,15 @@ async def run(root):
             assert not await notebook.locator("tbody tr").count()
             await field.fill("")
             await capture("w27-mobile-light-inventory")
+            await audit_panel(page,notebook,(".live-label",".live-note","caption","tbody td"),"snapshot notebook")
+            sections=page.get_by_role("group",name="Раздел профиля",exact=True)
+            await expect(sections.get_by_role("button",pressed=True)).to_have_text("Инвентарь")
+            kinds=notebook.get_by_role("group",name="Тип снимка")
+            await expect(kinds.get_by_role("button",pressed=True)).to_have_text("Инвентарь")
+            await kinds.get_by_role("button",name="Коллекции").focus()
+            await page.keyboard.press("Tab")
+            await assert_focus(field)
+            await expect(field).to_have_accessible_name("Точный ID")
             count = live.count("snapshots")
             await notebook.get_by_role("button",name="Коллекции",exact=True).click()
             await expect(notebook.locator("tbody th")).to_have_text("612")
@@ -205,6 +224,9 @@ async def run(root):
             await expect(series.locator("[data-selected-point]")).to_contain_text(expected)
             await slider.press("ArrowRight")
             await capture("w24-mobile-light-history")
+            await audit_panel(page,history,(".honey-axis",".live-note","[data-selected-point]"),"session history")
+            await expect(slider).to_have_accessible_name("Выбранное наблюдение")
+            assert (await slider.get_attribute("aria-valuetext")).strip()
             await history.get_by_role("button",name="24 часа").click()
             await expect(series.get_by_text("Последнее известное измерение каждого часа UTC.",exact=False)).to_be_visible()
             assert await series.locator("circle.honey-point").count() >= 1

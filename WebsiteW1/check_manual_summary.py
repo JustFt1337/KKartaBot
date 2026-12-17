@@ -1,5 +1,7 @@
 """Private, synthetic-only scenario called by live_e2e.py after its single-profile checks."""
+import re
 from playwright.async_api import expect
+from check_dashboard_access import audit_panel
 from kk import telemetry as w
 from kk.rights import digest
 from tests.test_telemetry import token, prefs, opening
@@ -22,7 +24,7 @@ async def check_summary(page, db, now, origin, capture):
     await page.set_viewport_size({"width":1280,"height":900})
     await page.goto(origin+"/account")
     summary=page.locator('[data-live="manual-summary"]')
-    await expect(summary).to_be_visible()
+    await expect(page.get_by_role("region",name="Сводка по профилям")).to_be_visible()
     trace, active = [], set()
     high = 0
     def track(r):
@@ -57,6 +59,9 @@ async def check_summary(page, db, now, origin, capture):
         huge=page.locator(".account").filter(has_text="Fixture 3").locator("dd").first
         assert ''.join((await huge.inner_text()).split()) == str(10**24+1)
         await capture("w24-desktop-light-manual-summary")
+        card=page.get_by_role("button",name="Fixture 2",exact=True)
+        await expect(card).to_have_accessible_description(re.compile(r"Место назначено.*Баланс мёда.*0"))
+        await audit_panel(page,card,(".summary-readout dt",".summary-readout dd",".summary-readout p"),"profile card")
 
         async def wrong_scope(route):
             if route.request.post_data_json["pid"]=="p3":

@@ -70,6 +70,7 @@ export function Dashboard({
             t("Прогресс", "Progress"),
             t("Сессии", "Sessions"),
           ]}
+          groupLabel={t("Раздел профиля", "Profile section")}
           index={tab}
           change={show}
         />
@@ -259,7 +260,7 @@ export function Dashboard({
               key={x}
               className={list === !!i ? "on" : "bare"}
               aria-pressed={list === !!i}
-              aria-label={x}
+              aria-label={i ? t("Таблица","Table") : t("Сетка","Grid")}
               onClick={() => mode(!!i)}
             >
               <Icon id={i ? "table" : "dash"} />
@@ -270,13 +271,15 @@ export function Dashboard({
       <ManualSummary key={JSON.stringify([u.kkid,u.telemetry_lab,u.profiles.map(p=>[p.pid,p.active])])} u={u}>{data =>
       <div className={list ? "rows" : "grid"}>
         {visible.map((x) => (
-          <button className="account" key={x.pid} onClick={() => change(x.pid)}>
+          <button className="account" key={x.pid} onClick={() => change(x.pid)}
+            aria-labelledby={"account-name-"+x.pid}
+            aria-describedby={["account-state-"+x.pid, ...(data.has(x.pid)||!list ? ["account-readout-"+x.pid] : [])].join(" ")}>
             <div className="line spread">
               <div className="line">
                 <Avatar id={u.avatar} />
                 <div>
-                  <h3>{x.name}</h3>
-                  <span className={"status " + (x.active ? "" : "off")}>
+                  <h3 id={"account-name-"+x.pid}>{x.name}</h3>
+                  <span id={"account-state-"+x.pid} className={"status " + (x.active ? "" : "off")}>
                     {x.active
                       ? t("Место назначено", "Assigned")
                       : t("Без места", "Unassigned")}
@@ -285,14 +288,14 @@ export function Dashboard({
               </div>
               <Icon id="next" />
             </div>
-            {data.has(x.pid) ? <ProfileCardReadout result={data.get(x.pid)!} u={u}/> : <>
+            {data.has(x.pid) ? <ProfileCardReadout id={"account-readout-"+x.pid} result={data.get(x.pid)!} u={u}/> : <>
             <div className="line spread nums">
               <strong>—</strong>
               <span className="rate">
                 <Icon id="up" /> —/{t("ч", "h")}
               </span>
             </div>
-            {!list && <div className="plot empty">{missing}</div>}
+            {!list && <div id={"account-readout-"+x.pid} className="plot empty">{missing}</div>}
             <div className="line meta">
               <Icon id="time" />—<span className="grow" />
               <span className="planter-state">

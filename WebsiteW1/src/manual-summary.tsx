@@ -82,8 +82,8 @@ export function ManualSummary({u,children}:{u:User;children:(data:ReadonlyMap<st
     error:t("Не удалось прочитать все выбранные профили. Вся сводка очищена.","Not all selected profiles could be read. The entire summary was cleared."),
   };
   return <>
-    <section className="live-overview manual-summary" data-live="manual-summary">
-      <div className="line spread"><h2>{t("Сводка по профилям","Profile summary")}</h2>
+    <section className="live-overview manual-summary" data-live="manual-summary" aria-labelledby="profile-summary-title">
+      <div className="line spread"><h2 id="profile-summary-title">{t("Сводка по профилям","Profile summary")}</h2>
         <button type="button" className="bare" aria-expanded={open} onClick={()=>{clear();select([]);toggle(!open);}}>
           {open?t("Закрыть сводку","Close summary"):t("Выбрать профили","Choose profiles")}</button></div>
       {open && <>
@@ -101,11 +101,11 @@ export function ManualSummary({u,children}:{u:User;children:(data:ReadonlyMap<st
   </>;
 }
 
-export function ProfileCardReadout({result,u}:{result:Result;u:User}) {
-  if(result.kind!=="ready")return <div className="summary-readout" data-summary-state={result.kind}>
+export function ProfileCardReadout({id,result,u}:{id:string;result:Result;u:User}) {
+  if(result.kind!=="ready")return <div id={id} className="summary-readout" data-summary-state={result.kind}>
     <p>{result.kind==="off"?t("Статистика выключена","Statistics off"):t("Наблюдений нет","No observations")}</p></div>;
   const r=result.value, locale=(u.appearance?.numbers && u.appearance.numbers!=="auto")?u.appearance.numbers:u.lang;
-  return <div className="summary-readout" data-summary-state="ready">
+  return <div id={id} className="summary-readout" data-summary-state="ready">
     <dl>{[
       [t("Баланс мёда","Honey balance"),r.honey],
       [t("Нетто мёда/ч","Net honey/h"),r.session?.honey_hour],

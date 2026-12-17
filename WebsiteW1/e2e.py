@@ -288,9 +288,9 @@ async def run(folder):
             )
             await shot(p, "Account")
             await goto(p, "/account")
-            await p.get_by_role("button", name="Table", exact=True).click()
+            await p.get_by_role("button", name="Таблица", exact=True).click()
             assert await p.locator(".rows .account").count() == 1
-            await p.get_by_role("button", name="Grid", exact=True).click()
+            await p.get_by_role("button", name="Сетка", exact=True).click()
             await p.locator(".grid .account").click()
             if os.getenv("KK_W2_LAB") == "1" and os.getenv("KK_MODE") == "local":
                 await p.locator('[data-live="overview"]').get_by_text(
