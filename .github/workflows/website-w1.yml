@@ -49,7 +49,13 @@ jobs:
               -v kk-w1-test:/app/data -e KK_MODE=local -e KK_EDGE_SECRET="$edge" \
               -e KK_PUBLIC_ORIGIN=https://stage.example.invalid -e KK_WEBSITE_W1="$flag" kk-w1:test
             url=http://127.0.0.1:18110
-            curl -fsS --retry 20 --retry-connrefused --retry-delay 1 "$url/health"
+            ready=0
+            for i in {1..30}; do
+              if curl --max-time 3 -fs "$url/health" >/dev/null; then ready=1; break; fi
+              if test "$(docker inspect -f '{{.State.Running}}' kk-w1)" != true; then break; fi
+              sleep 1
+            done
+            if test "$ready" != 1; then docker logs kk-w1; exit 1; fi
             test "$(curl -s -o /dev/null -w '%{http_code}' "$url/account")" = 404
             page=$(curl -fsS -H "X-KK-Edge: $edge" "$url/account")
             if test "$flag" = 1; then
