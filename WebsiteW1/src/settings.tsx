@@ -7,6 +7,13 @@ import { t, prefs, apply, Modal, Tabs, Picker, Icon } from "./ui";
 import avatars from "../../kk/avatars.json";
 import type { Flow } from "./auth";
 const items = Object.entries(avatars);
+// W0 groups show renderable portraits. Keep every server ID available in search
+// and when the distribution pack contains no artwork for the group.
+const groups = ["bee3d:", "npc:", "cub:"].map((prefix) => {
+  const members = items.filter(([key]) => key.startsWith(prefix));
+  const rendered = members.filter(([key]) => imageFor(key));
+  return rendered.length ? rendered : members;
+});
 function nameOf(id: string) {
   return items.find(([key]) => key === id)?.[1][0] || "KARTA";
 }
@@ -52,14 +59,15 @@ function Catalog({
     [group, set] = useState(
       id.startsWith("npc:") ? 1 : id.startsWith("cub:") ? 2 : 0,
     );
-  const visible = items.filter(([key, [name]]) =>
-    q.trim()
-      ? [name, ...(entries.get(key)?.aliases || [])]
+  const query = q.trim().toLowerCase();
+  const visible = query
+    ? items.filter(([key, [name]]) =>
+        [name, ...(entries.get(key)?.aliases || [])]
           .join(" ")
           .toLowerCase()
-          .includes(q.trim().toLowerCase())
-      : key.startsWith(["bee3d:", "npc:", "cub:"][group]),
-  );
+          .includes(query),
+      )
+    : groups[group];
   return (
     <Modal title="Avatar" close={close}>
       <h2>{t("Выберите аватар", "Choose avatar")}</h2>
