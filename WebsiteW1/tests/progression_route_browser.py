@@ -4,7 +4,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 from playwright.async_api import async_playwright
 
-async def run(url, evidence=None):
+async def run(url, evidence=None, extra_case=None):
     origin=urlparse(url)
     if origin.scheme!="http" or origin.hostname not in {"127.0.0.1","localhost"} or origin.username or origin.password or origin.path not in ("","/") or origin.fragment or origin.query:
         raise ValueError("use a local test origin only")
@@ -55,6 +55,7 @@ async def run(url, evidence=None):
                 assert t("Неизвестно","Unknown") in await panel.locator(".kp-budget>div").nth(1).inner_text()
                 assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
                 if evidence: await page.screenshot(path=evidence/f"mounted-{width}-{lang}-{theme}-offline-preview.png",full_page=True)
+                if extra_case: await extra_case(page,panel,lang,theme,width,evidence)
                 assert await page.evaluate("JSON.stringify([localStorage,sessionStorage])")==storage
                 assert calls==["csrf","me"] and not denied and not errors,(calls,denied,errors)
                 await ctx.set_offline(False);await page.reload();await panel.wait_for()

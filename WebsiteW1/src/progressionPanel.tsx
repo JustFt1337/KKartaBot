@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { previewPlan, fromBeeMilestones, type PlanPreview, type PlanError, type GoalPreview } from "./progressionPlan";
+import { GuidedGoalEditor } from "./progressionGoalForm";
 import { t } from "./ui";
 import "./progressionPanel.css";
 
@@ -13,6 +14,8 @@ function example() {
 }
 function errorText(e: PlanError) {
   switch (e.code) {
+    case "id": return t("Начните ID со строчной латинской буквы. Допускаются буквы, цифры, дефис и _.","Start the ID with a lowercase ASCII letter; use lowercase letters, digits, a hyphen or _.");
+    case "label": return t("Укажите название длиной до 96 символов.","Enter a title up to 96 characters.");
     case "cycle": return t("Есть цикл зависимостей. Уберите ссылку, которая ведёт к предыдущей цели.","A dependency cycle leads back to an earlier goal. Remove that link.");
     case "outside_targets": return t("Эта цель не ведёт ни к одному из выбранных targets.","This goal does not lead to any selected target.");
     case "unknown_dependency": case "targets": return t("Проверьте ссылки: выбранные цели и их предшественники должны существовать.","Check references: targets and prerequisites must exist.");
@@ -63,6 +66,10 @@ export function ProgressionPreviewPanel() {
         'Enter resources as strings ("0" is known zero; null is unknown). Up to 128 goals. Editing clears the old preview.')}</p>
       <div className="line wrap"><button type="button" disabled={!raw.trim()} onClick={parse}>{t("Проверить план","Preview plan")}</button>
         <button type="button" disabled={!!raw} onClick={()=>change(example())}>{t("Загрузить пример","Load an example")}</button></div>
+      <GuidedGoalEditor key={raw} source={raw} errorText={errorText} commit={next=>{
+        change(next);setResult(previewPlan(next));
+        requestAnimationFrame(()=>document.getElementById("kp-form-toggle")?.focus());
+      }}/>
       <details><summary>{t("Импорт числовых вех Bees","Import numeric Bees milestones")}</summary>
         <p>{t("Вставьте массив простых шагов Bees без опций. Кнопка преобразует их только в условия ручной проверки. Исходный текст не меняется.",
           "Paste plain Bees steps with no options. Convert creates manual checks only; it does not replace your source text.")}</p>

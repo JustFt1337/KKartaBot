@@ -235,3 +235,36 @@ export function fromBeeMilestones(text: string): {ok:true; json:string} | PlanEr
     return {ok:true,json:result.json};
   } catch (e) { return fault(e); }
 }
+
+/** Only edits a validated private in-memory document. Cannot produce a native route. */
+export type ManualGoal={id:string;title:string;after?:string[];done?:boolean;spend?:Record<string,string|null>;minimum?:Record<string,string|null>};
+export type ManualResource={id:string;label?:string;available:string|null};
+export type Draft={schema:"kk.progress-plan/1";targets:string[];resources:ManualResource[];goals:ManualGoal[]};
+type InputCost={resource:string;mode:"set"|"unknown"|"remove";amount:string};
+export type GoalChange={mode:"add"|"edit";id:string;title:string;after:string[];done:boolean;cost?:InputCost};
+export function openGoals(source:string): {ok:true;plan:Draft}|PlanError {
+  if(source==="") return {ok:true,plan:{schema:"kk.progress-plan/1",targets:[],resources:[],goals:[]}};
+  const r=previewPlan(source);
+  return r.ok?{ok:true,plan:JSON.parse(r.json) as Draft}:r;
+}
+export function editGoal(source:string,c:GoalChange):{ok:true;json:string}|PlanError {
+  const d=openGoals(source);if(!d.ok)return d;
+  const p=d.plan, existing=p.goals.find(g=>g.id===c.id);
+  if(c.mode==="add"&&existing)return {ok:false,code:"duplicate_goal"};
+  if(c.mode==="edit"&&!existing)return {ok:false,code:"missing_goal"};
+  if(c.mode!=="edit"&&c.mode!=="add")return {ok:false,code:"shape"};
+  const g:ManualGoal=existing||{id:c.id,title:c.title};
+  g.title=c.title;g.after=c.after;g.done=c.done;
+  if(c.cost){
+    const {resource,mode,amount}=c.cost;
+    if(!p.resources.some(r=>r.id===resource))return {ok:false,code:"undeclared_resource"};
+    if(mode!=="set"&&mode!=="unknown"&&mode!=="remove")return {ok:false,code:"quantity"};
+    if(mode==="remove") {if(g.spend)delete g.spend[resource];}
+    else {g.spend??={};g.spend[resource]=mode==="unknown"?null:amount;}
+  }
+  if(!existing){p.goals.push(g);p.targets.push(g.id);}
+  const check=previewPlan(JSON.stringify(p));
+  if(!check.ok)return check;
+  const pretty=JSON.stringify(p,null,2);
+  return {ok:true,json:new TextEncoder().encode(pretty).length<=65536?pretty:check.json};
+}
