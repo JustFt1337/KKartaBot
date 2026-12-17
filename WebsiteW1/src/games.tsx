@@ -1,15 +1,14 @@
 import { Picture } from "./picture";
 import { BondPanel, useBondPlanner } from "./bondPanel";
+import { CraftPanel, useCraftPlanner } from "./craftPanel";
 import { Rankings } from "./ranks";
 import { Icon, Modal } from "./ui";
-import { sample, demoStock } from "../generated/rules";
-import { itemKey, imageFor } from "./assets";
+import { sample } from "../generated/rules";
+import { imageFor } from "./assets";
 import { useEffect, useState, CSSProperties } from "react";
 import {
   bees,
-  stockNames,
   bond,
-  recipe,
   mutations,
   compatibleGear,
   coordinates,
@@ -26,43 +25,11 @@ type Cell = {
   value: number;
   equip: string;
 };
-function Num({
-  label,
-  value,
-  update,
-  min = 0,
-  max = 1e12,
-}: {
-  label: string;
-  value: number;
-  update: (x: number) => void;
-  min?: number;
-  max?: number;
-}) {
-  return (
-    <label>
-      {label}
-      <input
-        type="number"
-        min={min}
-        max={max}
-        value={value}
-        onChange={(e) =>
-          update(Math.max(min, Math.min(max, Math.trunc(+e.target.value))))
-        }
-      />
-    </label>
-  );
-}
 export function Games({ page, user }: { page: string; user: User | null }) {
   const [cells, set] = useState<Cell[]>(sample),
     [i, choose] = useState(0);
   const bondPlanner = useBondPlanner();
-  const [product, pick] = useState("Enzymes"),
-    [amount, order] = useState(1000),
-    [queue, wait] = useState(8),
-    [stock, store] = useState<number[]>([...demoStock, 0, 0]),
-    [skip, exclude] = useState<number[]>([]);
+  const craftPlanner = useCraftPlanner();
   const fmt = (n: number | bigint) =>
     n.toLocaleString(
       user?.appearance && user.appearance.numbers !== "auto"
@@ -123,134 +90,7 @@ export function Games({ page, user }: { page: string; user: User | null }) {
   if (page === "rank" || page === "player")
     return <Rankings detail={page === "player"} />;
   if (page === "bond") return <BondPanel planner={bondPlanner} builderLevels={cells.map(c => c.level)} fmt={fmt} />;
-  if (page === "recipe") {
-    const recipes: Record<string, Record<string, number>> = recipe;
-    const index = [...stockNames, "Glue", "Blue Extract"].indexOf(product);
-    const need = Math.max(0, amount - stock[index] - queue);
-    let minutes = product === "Gumdrops" ? 0 : need * 5;
-    const inventory = (j: number) => (
-      <Num
-        label={t("Запас", "Owned")}
-        value={stock[j]}
-        update={(v) => store(stock.map((n, k) => (k === j ? v : n)))}
-      />
-    );
-    function tree(name: string, n: number, indent = false): React.ReactNode {
-      return Object.entries(recipes[name]).map(([id, count]) => {
-        const j = +id,
-          item = stockNames[j],
-          diff = Math.max(0, n * count - stock[j]),
-          omit = skip.includes(j),
-          nested = !omit && recipes[item] && diff > 0;
-        if (nested) minutes += diff * 5;
-        return (
-          <div className={"ingredient " + (indent ? "indent" : "")} key={id}>
-            <div className="line spread">
-              <Picture id={itemKey(j)} size={32} />
-              <b>{item}</b>
-              <button
-                className="bare"
-                onClick={() =>
-                  exclude(omit ? skip.filter((x) => x !== j) : [...skip, j])
-                }
-              >
-                {omit ? t("Вернуть", "Include") : t("Исключить", "Exclude")}
-              </button>
-            </div>
-            {!omit && (
-              <>
-                <div className="line spread">
-                  {inventory(j)}
-                  <div>
-                    <small>{t("Нужно", "Needed")}</small>
-                    <h3>{fmt(n * count)}</h3>
-                  </div>
-                  <div>
-                    <small>{t("Не хватает", "Missing")}</small>
-                    <h3 className={diff ? "loss" : "rate"}>{fmt(diff)}</h3>
-                  </div>
-                </div>
-                {nested && (
-                  <details open>
-                    <summary>{t("Рецепт", "Recipe")}</summary>
-                    {tree(item, diff, true)}
-                  </details>
-                )}
-              </>
-            )}
-          </div>
-        );
-      });
-    }
-    const rows = tree(product, need);
-    return (
-      <>
-        <div className="line spread heading">
-          <h1>{t("Расчёт рецепта", "Recipe calculator")}</h1>
-        </div>
-        <div className="split">
-          <section>
-            <h2>{t("Предмет", "Item")}</h2>
-            <Picker
-              title="Recipe"
-              value={product}
-              change={(v) => {
-                pick(v);
-                wait(0);
-                exclude([]);
-              }}
-              options={Object.keys(recipes)}
-              info={Object.keys(recipes).map((x) => ({
-                icon: <Picture id={"item:" + x} size={32} />,
-              }))}
-            />
-            <Num
-              label={t("Цель", "Target")}
-              value={amount}
-              min={1}
-              max={1000000}
-              update={order}
-            />
-            <Num
-              label={t("В инвентаре", "In stock")}
-              value={stock[index]}
-              update={(v) => store(stock.map((n, k) => (k === index ? v : n)))}
-            />
-            <Num label="Blender" value={queue} update={wait} />
-            <div className="line wrap">
-              <button
-                onClick={() => {
-                  store(stock.map(() => 0));
-                  wait(0);
-                }}
-              >
-                {t("Очистить", "Clear")}
-              </button>
-              <button onClick={() => store([...demoStock, 0, 0])}>
-                {t("Демоинвентарь", "Demo stock")}
-              </button>
-            </div>
-          </section>
-          <section>
-            <Picture id={"item:" + product} size={48} />
-            <h2>
-              {product} × {need}
-            </h2>
-            <p>
-              Blender · {Math.floor(minutes / 60)} h {minutes % 60} min
-            </p>
-            {rows}
-          </section>
-        </div>
-        <p>
-          {t(
-            "Время новых заказов без ускорений и текущей очереди.",
-            "New orders only, excluding boosts and current queue.",
-          )}
-        </p>
-      </>
-    );
-  }
+  if (page === "recipe") return <CraftPanel planner={craftPlanner} fmt={fmt} />;
   const c = cells[i],
     none = t("Нет", "None"),
     rule = mutations.find((m) => m.key === c.mutation),
