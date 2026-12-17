@@ -1,4 +1,4 @@
-name: Website W0.2 visual QA
+name: Website W0.3 visual QA
 on:
   push:
     branches: [design/website-w0]
@@ -24,6 +24,43 @@ jobs:
           node tests/cells.cjs
           node tests/mutations.cjs
           python tests/review02.py
+          python tests/review03.py
+          # Only the owner preview can decrypt the verified supplement.
+          cat > "$RUNNER_TEMP/recipient.pem" <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIEFzCCAn+gAwIBAgIUAmhCqKPF9DHoXABv3G4/ybsGZ4AwDQYJKoZIhvcNAQEL
+          BQAwGzEZMBcGA1UEAwwQS0FSVEEgcHJpdmF0ZSBRQTAeFw0yNjEyMTcwNDE3NTBa
+          Fw0yNjEyMTgwNDE3NTBaMBsxGTAXBgNVBAMMEEtBUlRBIHByaXZhdGUgUUEwggGi
+          MA0GCSqGSIb3DQEBAQUAA4IBjwAwggGKAoIBgQDtVgX40CKjGBQyrpxBxd0YDWnQ
+          dEDH5HtwYbeqpe5VLtS5A1Buf/0XXa8WazmzAbKMNWnLd/o6UeRcM7EwC9rcLixz
+          Ud17KoFEPuvhkF4yFRPT15u+1h80SV9OnMC4hsg7B2lpjuSYg0ElcFpHU2tu96pp
+          ne8C7yf6PWhytQmOt2XLS5sWcNljENWJi6f3/VPcGQ+d00W96Mg0K+4++N0S+Nhv
+          Li8btEqreJ2ROSIaLVHMLMunpsVMFq1yG2SBMTGugFCc+fM/CRZEL9fB7NiovrAo
+          YVgCkPBzQvt1rHHdcZKp+iG6ypFP5v04d8fV20G+Uxfy0I8dqd26W2cmcajL430y
+          ur6M9ALS2QMQPJwOMKvZZ1r68qByDvFqBwVJWO9ZzF4EgGQHi34rr8T6DvVNuWUT
+          NxXsrn7/JbPIPF0kuu1KtuwwCAxvcfjOzWpYcwrwMs/Ck4CfG5xHxi0MHDVQJMu5
+          FSOgR/kpESe82rD0vWaGYvv5PbO1ExO4gg8d6GECAwEAAaNTMFEwHQYDVR0OBBYE
+          FKmAAW82fU6qjTQtJtWoWcoIFiaiMB8GA1UdIwQYMBaAFKmAAW82fU6qjTQtJtWo
+          WcoIFiaiMA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggGBAEP1xgoD
+          KjjEXDS9Yu9ayAYRvpXcAv4y2ypV34GHnHktUNyIF5l9g5CSfMuhwmTJF4yUz72F
+          V9mFFeEpIBXnSpbzhmFC55AfcOvwnyCKxZqQVSfh6V6IBUMo7IzorDZMZvpEt4ph
+          9+VvgJODyCscJ75rLYOoxvcrA21lWmch+aTMR42npWgr3rqI5tKuibaKAWlDRxOd
+          BSaszsXjUybvRvk7UwrIsuIg1RQX3kimTdke7QCk9O4Hd15WwHZyI2PqWFFTj5o6
+          zJvjI871MIqLJYBsiOvEUHk7l+4N977kb/EWbi8yYVRAXdCfWjrpDgpJvktZSZLO
+          qnU+D9E2b8SpowVYN+6V5IQr0Vc8BsQ0Cj+cYcAMW3ayJazlZ8F3a25Q4Uu9RoB1
+          2MswoaTdTksx1H2uwZndS0zBdvHohykoSarwQ/O8QmLINK8CmfuEkgU4EKjKtIeO
+          QpKGoJTNoOcywou9T+fVLbynra+eHoyTE4ONmChWz8hyEAFTD9QkzbKYAA==
+          -----END CERTIFICATE-----
+          CERT
+          tar -czf "$RUNNER_TEMP/verified.tgz" private/hd-*.png
+          openssl cms -encrypt -binary -aes-256-cbc -outform DER -in "$RUNNER_TEMP/verified.tgz" -out "$RUNNER_TEMP/verified.cms" "$RUNNER_TEMP/recipient.pem"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sealed-review
+          path: ${{ runner.temp }}/verified.cms
+          retention-days: 1
+      - working-directory: WebsiteW0
+        run: |
           W02_BASE="$RUNNER_TEMP/WebsiteW0" python tests/w02.py
       - if: always()
         working-directory: WebsiteW0
