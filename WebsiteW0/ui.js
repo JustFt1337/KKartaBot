@@ -154,7 +154,7 @@ function storePage() {
           `<div class="art">${[
             ["b2", "b0", "b1"],
             ["a2", "a5", "a9"],
-            ["i8", "i14", "i10"],
+            ["i8", "i14", "i5"],
           ][i]
             .map((x) => pic(x, 52))
             .join(

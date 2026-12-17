@@ -110,3 +110,12 @@ dialog:has(.choice-body),dialog:has(#candidates){width:min(490px,96%);padding:20
  .choice-body{max-height:none}
  #options{max-height:56dvh}
 }
+#options small{text-transform:none;letter-spacing:normal;font-size:12px}
+.grid .tile .art{isolation:isolate}
+.heading{gap:12px}
+@media(max-width:680px){
+  .public .heading h1{font-size:20px}
+  .public .heading small{font-size:12px}
+  .line.toolbar>.select{flex:1 1 145px}
+  .line.toolbar{flex-wrap:nowrap}
+}

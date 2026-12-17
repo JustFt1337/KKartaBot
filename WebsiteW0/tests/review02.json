@@ -1,0 +1,695 @@
+{
+  "map": {
+    "beequip:Autumn Sunhat": "private/autumnsunhat.png",
+    "beequip:Bandage": "private/bandage.png",
+    "beequip:Bang Snap": "private/bangsnap.png",
+    "beequip:Bead Lizard": "private/beadlizard.png",
+    "beequip:Beesmas Top": "private/beesmas.png",
+    "beequip:Beesmas Tree Hat": "private/beesmastreehat.png",
+    "beequip:Beret": "private/beret.png",
+    "beequip:Bottle Cap": "private/bottlecap.png",
+    "beequip:Bubble Light": "private/bubblelight.png",
+    "beequip:Camo Bandana": "private/camobandana.png",
+    "beequip:Camphor Lip Balm": "private/camphorlipbalm.png",
+    "beequip:Candy Ring": "private/candyring.png",
+    "beequip:Charm Bracelet": "private/charmbracelet.png",
+    "beequip:Demon Talisman": "private/demontalisman.png",
+    "beequip:Electric Candle": "private/electriccandle.png",
+    "beequip:Elf Cap": "private/elfcap.png",
+    "beequip:Festive Wreath": "private/festivewreath.png",
+    "beequip:Icicles": "private/icicles.png",
+    "beequip:Kazoo": "private/kazoo.png",
+    "beequip:Lei": "private/lei.png",
+    "beequip:Lump Of Coal": "private/lumpofcoal.png",
+    "beequip:Paper Angel": "private/paperangel.png",
+    "beequip:Paperclip": "private/paperclip.png",
+    "beequip:Peppermint Antennas": "private/peppermintantennas.png",
+    "beequip:Pinecone": "private/pinecone.png",
+    "beequip:Pink Eraser": "private/pinkeraser.png",
+    "beequip:Pink Shades": "private/pinkshade.png",
+    "beequip:Poinsettia": "private/poinsettia.png",
+    "beequip:Reindeer Antlers": "private/antlers.png",
+    "beequip:Rose Headband": "private/roseheadband.png",
+    "beequip:Single Mitten": "private/singlemitten.png",
+    "beequip:Smiley Sticker": "private/smileysticker.png",
+    "beequip:Snow Tiara": "private/snowtiara.png",
+    "beequip:Snowglobe": "private/snowglobe.png",
+    "beequip:Sweatband": "private/sweatband.png",
+    "beequip:Thimble": "private/thimble.png",
+    "beequip:Thumbtack": "private/thumbtack.png",
+    "beequip:Toy Drum": "private/toydrum.png",
+    "beequip:Toy Horn": "private/toyhorn.png",
+    "beequip:Warm Scarf": "private/warmscarf.png",
+    "beequip:Whistle": "private/whistle.png",
+    "bee3d:Rad Bee": "private/model-Rad.webp",
+    "bee:Bomber Bee": "private/Bomber.webp",
+    "bee:Rad Bee": "private/Rad.webp",
+    "bee:Rage Bee": "private/Rage.webp",
+    "bee3d:Cobalt Bee": "private/model-Cobalt.webp",
+    "bee:Gummy Bee": "private/Gummy.webp",
+    "bee3d:Exhausted Bee": "private/model-Exhausted.webp",
+    "model:npc:Panda Bear": "private/panda-bear.webp",
+    "bee:Honey Bee": "private/Honey.webp",
+    "bee:Bumble Bee": "private/Bumble.webp",
+    "item:Ticket": "private/ticket.webp",
+    "bee3d:Carpenter Bee": "private/model-Carpenter.webp",
+    "bee:Ninja Bee": "private/Ninja.webp",
+    "model:npc:Brown Bear": "private/brown-bear.webp",
+    "bee3d:Tadpole Bee": "private/model-Tadpole.webp",
+    "bee3d:Gummy Bee": "private/model-Gummy.webp",
+    "bee:Tabby Bee": "private/Tabby.webp",
+    "item:Glue": "private/glue.webp",
+    "bee3d:Buoyant Bee": "private/model-Buoyant.webp",
+    "bee3d:Stubborn Bee": "private/model-Stubborn.webp",
+    "bee3d:Fuzzy Bee": "private/model-Fuzzy.webp",
+    "bee3d:Rage Bee": "private/model-Rage.webp",
+    "bee:Bucko Bee": "private/Bucko.webp",
+    "bee3d:Tabby Bee": "private/model-Tabby.webp",
+    "bee3d:Ninja Bee": "private/model-Ninja.webp",
+    "bee3d:Cool Bee": "private/model-Cool.webp",
+    "bee3d:Lion Bee": "private/model-Lion.webp",
+    "bee:Bubble Bee": "private/Bubble.webp",
+    "bee:Hasty Bee": "private/Hasty.webp",
+    "bee:Exhausted Bee": "private/Exhausted.webp",
+    "bee3d:Vector Bee": "private/model-Vector.webp",
+    "bee:Fire Bee": "private/Fire.webp",
+    "bee:Puppy Bee": "private/Puppy.webp",
+    "model:npc:Spirit Bear": "private/spirit-bear.webp",
+    "model:npc:Sun Bear": "private/sun-bear.webp",
+    "bee3d:Bumble Bee": "private/model-Bumble.webp",
+    "bee3d:Festive Bee": "private/model-Festive.webp",
+    "model:npc:Dapper Bear": "private/dapper-bear.webp",
+    "bee3d:Looker Bee": "private/model-Looker.webp",
+    "bee:Carpenter Bee": "private/Carpenter.webp",
+    "model:npc:Robo Bear": "private/robo-bear.webp",
+    "bee3d:Frosty Bee": "private/model-Frosty.webp",
+    "bee3d:Bomber Bee": "private/model-Bomber.webp",
+    "bee:Demo Bee": "private/Demo.webp",
+    "bee:Lion Bee": "private/Lion.webp",
+    "bee3d:Spicy Bee": "private/model-Spicy.webp",
+    "bee:Rascal Bee": "private/Rascal.webp",
+    "bee:Digital Bee": "private/Digital.webp",
+    "bee:Commander Bee": "private/Commander.webp",
+    "bee:Shy Bee": "private/Shy.webp",
+    "model:npc:Science Bear": "private/science-bear.webp",
+    "bee3d:Diamond Bee": "private/model-Diamond.webp",
+    "bee:Vicious Bee": "private/Vicious.webp",
+    "bee3d:Riley Bee": "private/model-Riley.webp",
+    "bee:Stubborn Bee": "private/Stubborn.webp",
+    "bee3d:Shocked Bee": "private/model-Shocked.webp",
+    "bee3d:Photon Bee": "private/model-Photon.webp",
+    "bee:Tadpole Bee": "private/Tadpole.webp",
+    "bee:Demon Bee": "private/Demon.webp",
+    "bee3d:Bear Bee": "private/model-Bear.webp",
+    "bee3d:Shy Bee": "private/model-Shy.webp",
+    "bee:Vector Bee": "private/Vector.webp",
+    "bee:Cobalt Bee": "private/Cobalt.webp",
+    "bee:Brave Bee": "private/Brave.webp",
+    "bee3d:Bucko Bee": "private/model-Bucko.webp",
+    "bee:Looker Bee": "private/Looker.webp",
+    "bee:Festive Bee": "private/Festive.webp",
+    "bee:Crimson Bee": "private/Crimson.webp",
+    "bee3d:Crimson Bee": "private/model-Crimson.webp",
+    "item:Enzymes": "private/enzymes.webp",
+    "bee:Spicy Bee": "private/Spicy.webp",
+    "bee:Buoyant Bee": "private/Buoyant.webp",
+    "bee:Frosty Bee": "private/Frosty.webp",
+    "bee3d:Music Bee": "private/model-Music.webp",
+    "bee3d:Honey Bee": "private/model-Honey.webp",
+    "model:npc:Mother Bear": "private/mother-bear.webp",
+    "item:Royal Jelly": "private/royal-jelly.webp",
+    "model:npc:Polar Bear": "private/polar-bear.webp",
+    "bee3d:Vicious Bee": "private/model-Vicious.webp",
+    "bee:Cool Bee": "private/Cool.webp",
+    "bee3d:Bubble Bee": "private/model-Bubble.webp",
+    "bee3d:Puppy Bee": "private/model-Puppy.webp",
+    "bee3d:Fire Bee": "private/model-Fire.webp",
+    "bee3d:Precise Bee": "private/model-Precise.webp",
+    "bee3d:Baby Bee": "private/model-Baby.webp",
+    "bee:Music Bee": "private/Music.webp",
+    "bee:Photon Bee": "private/Photon.webp",
+    "bee3d:Commander Bee": "private/model-Commander.webp",
+    "bee3d:Demon Bee": "private/model-Demon.webp",
+    "bee:Riley Bee": "private/Riley.webp",
+    "bee3d:Demo Bee": "private/model-Demo.webp",
+    "bee3d:Digital Bee": "private/model-Digital.webp",
+    "bee3d:Brave Bee": "private/model-Brave.webp",
+    "bee3d:Hasty Bee": "private/model-Hasty.webp",
+    "bee:Shocked Bee": "private/Shocked.webp",
+    "bee3d:Windy Bee": "private/model-Windy.webp",
+    "model:npc:Gummy Bear": "private/gummy-bear.webp",
+    "bee:Windy Bee": "private/Windy.webp",
+    "model:npc:Black Bear": "private/black-bear.webp",
+    "bee:Precise Bee": "private/Precise.webp",
+    "bee:Diamond Bee": "private/Diamond.webp",
+    "bee3d:Rascal Bee": "private/model-Rascal.webp",
+    "bee:Fuzzy Bee": "private/Fuzzy.webp",
+    "bee:Baby Bee": "private/Baby.webp",
+    "model:npc:Bee Bear": "private/bee-bear.webp",
+    "bee:Basic Bee": "private/Basic.webp",
+    "bee3d:Basic Bee": "private/model-Basic.webp",
+    "bee:Bear Bee": "private/Bear.webp"
+  },
+  "sources": [
+    [
+      "model-Rad.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Rad_Bee.webp",
+      "864b102a9c151d7b48e5174b504680b83b9471be4d1902ab46015f27d5320fe8"
+    ],
+    [
+      "Bomber.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/bomberface.webp",
+      "000a3cc61999ff8ff7705e82450bdbd3fe3d1bac7698b22e2293a0dcd10e398d"
+    ],
+    [
+      "Rad.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/radface.webp",
+      "89554c8f31b30da2a4d31f079ab3e8f427e307fad9656f564d5ae1ceb60e15ba"
+    ],
+    [
+      "Rage.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/rageface.webp",
+      "aafe71b45426509c58f457f74db6b8265fd2400119884ad5302fe2ab8cbe30fe"
+    ],
+    [
+      "model-Cobalt.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Cobalt_Bee.webp",
+      "4188a33ffd0289bf938e902e039d38c7b07d77952ad2ab1ea70d91c595bcc139"
+    ],
+    [
+      "Gummy.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/gummyface.webp",
+      "f77031f103a302cece884dc6a8aaab186e53c02a8ee9df2fc5df350ba95a33b3"
+    ],
+    [
+      "model-Exhausted.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Exhausted_Bee.webp",
+      "ef783501d01724e383ad42bebcd890e275a91dea343574dd2560f75bdc78ba7c"
+    ],
+    [
+      "panda-bear.webp",
+      "jeremy-cdc/bee-swarm-simulator/ad7cd635788469c4c981bc3361b8632889ede229/public/assets/images/bears/panda-bear.webp",
+      "bb97f816ff6b57760f2d59ad823cc03b48dcf589f5d3bac71c5d5bda207a45e0"
+    ],
+    [
+      "Honey.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/honeyface.webp",
+      "3fbe361fb381b3a3923acc9714635209981959ca002f718da61260e08f32a56c"
+    ],
+    [
+      "Bumble.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/bumbleface.webp",
+      "86551ba832905bb3a776b24132aec261ca3e48d6058b74da6ed1fd0375bb7045"
+    ],
+    [
+      "ticket.webp",
+      "jeremy-cdc/bee-swarm-simulator/ad7cd635788469c4c981bc3361b8632889ede229/public/assets/images/items/resources/ticket.webp",
+      "00b76c295ba8917224c75e0ee18ff8281e8da449030516e83e2b650188124c88"
+    ],
+    [
+      "model-Carpenter.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Carpenter_Bee.webp",
+      "cc6717fbb8c8088a00213ba5d819980bf0bdb2de3f7826a81f82d8d936d30098"
+    ],
+    [
+      "Ninja.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/ninjaface.webp",
+      "e3e645b83577ab2272702f104ae32858bac717a511dd652f29e689517dd886fb"
+    ],
+    [
+      "brown-bear.webp",
+      "jeremy-cdc/bee-swarm-simulator/ad7cd635788469c4c981bc3361b8632889ede229/public/assets/images/bears/brown-bear.webp",
+      "34accb703a98be1dca072abad0db43047604367d69f2607162052f0db77351ac"
+    ],
+    [
+      "model-Tadpole.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Tadpole_Bee.webp",
+      "a3976199d8b0c9ff368c697176c0e7de60fe6a3ba4edcedeb45f933a9ade2961"
+    ],
+    [
+      "model-Gummy.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Gummy_Bee.webp",
+      "85ba880827371f49ba8518c507deca965ca19710f37dba73496b686c40326488"
+    ],
+    [
+      "Tabby.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/tabbyface.webp",
+      "b96e04d5e8e06d372660843e7c893eacb64472ffca79f637898fb90c757632c6"
+    ],
+    [
+      "glue.webp",
+      "jeremy-cdc/bee-swarm-simulator/ad7cd635788469c4c981bc3361b8632889ede229/public/assets/images/items/resources/glue.webp",
+      "d4569f9117994523e0b1979fe00350a49d75f768ee5ef0aea10fe7d2d6e108cb"
+    ],
+    [
+      "model-Buoyant.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Buoyant_Bee.webp",
+      "1ae9a9a8e4743e032689245667aa6a5d5bd84b7e4aad849072f28da1eedf3086"
+    ],
+    [
+      "model-Stubborn.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Stubborn_Bee.webp",
+      "cb3a7231c8cc7288c2f4d055e45ee2fb4444544821c2be60f41da2694e5b9aed"
+    ],
+    [
+      "model-Fuzzy.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Fuzzy_Bee.webp",
+      "9eaf095421107ba66ce27d30a1e3bb544656bbfc732c40582e9caa9065e8e392"
+    ],
+    [
+      "model-Rage.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Rage_Bee.webp",
+      "9ac62239060c43dc54c25d769bdbd558a744cfd40216ad8fbdc79fe1ac0042cf"
+    ],
+    [
+      "Bucko.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/buckoface.webp",
+      "7b0a3d71692cf2aff6abd4a4ef0147b9bacab24e66580bc80db027eb713b4219"
+    ],
+    [
+      "model-Tabby.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Tabby_Bee.webp",
+      "28c1c17bb92e471760a78638e4dbf8826422aa56f7dda6c689dfa0f0b0800878"
+    ],
+    [
+      "model-Ninja.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Ninja_Bee.webp",
+      "8e7c7a0995b64b0aac4c30e5f050a7a672e5e3eff8f0ed09582361cc22ed4a87"
+    ],
+    [
+      "model-Cool.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Cool_Bee.webp",
+      "36dc1baa421c981ab64018874e2165736d28ef9eb83c48cf728d2199bf6b0bb5"
+    ],
+    [
+      "model-Lion.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Lion_Bee.webp",
+      "37bf0aca4cc28c26da89183dd981260f9536f9c03e9eebc91aa1a257bdd11e8f"
+    ],
+    [
+      "Bubble.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/bubbleface.webp",
+      "443d0ef47df5166dc7b38b3d0783ce22219572aefec609a20a14a88b55bc903d"
+    ],
+    [
+      "Hasty.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/hastyface.webp",
+      "9b03a084fe9ce8969d4993387bc2e0e922676dd77e6d45d633929c7b3dd8af69"
+    ],
+    [
+      "Exhausted.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/exhaustedface.webp",
+      "3a83aaf8b3a3df202534794b06c433cfcbb241908f34f123998aef0ae8403e1d"
+    ],
+    [
+      "model-Vector.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Vector_Bee.webp",
+      "482529d6ca1227a33ed7e7181e3e65645f5635ce20cc80078822d0a7e77a9678"
+    ],
+    [
+      "Fire.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/fireface.webp",
+      "72b13c79420f70009474a752d451ddbc7dc81e1de715c98c26943fc0fb845743"
+    ],
+    [
+      "Puppy.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/puppyface.webp",
+      "a9533837450204f35030481dedba88ab56417a59ca53af3ad6633e479292deee"
+    ],
+    [
+      "spirit-bear.webp",
+      "jeremy-cdc/bee-swarm-simulator/ad7cd635788469c4c981bc3361b8632889ede229/public/assets/images/bears/spirit-bear.webp",
+      "25fb7fe838a7502b0b503a9a743a4bd28a6b434cf25057390d9f6cb4aebf0e20"
+    ],
+    [
+      "sun-bear.webp",
+      "jeremy-cdc/bee-swarm-simulator/ad7cd635788469c4c981bc3361b8632889ede229/public/assets/images/bears/sun-bear.webp",
+      "9f9dd71941702eebd84d0deae72c38fc7f8d71873d3915a4d65dc09a691859ec"
+    ],
+    [
+      "model-Bumble.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Bumble_Bee.webp",
+      "714eae1f890853060f2ddf1f5d6a13b31217f792af4e67a82957b63f7c7a4547"
+    ],
+    [
+      "model-Festive.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Festive_BeeFixed.webp",
+      "bfb8ced6f9a2062bc311773d2e4b2bb1293c1c079ddd533ab9081f89ab8da42f"
+    ],
+    [
+      "dapper-bear.webp",
+      "jeremy-cdc/bee-swarm-simulator/ad7cd635788469c4c981bc3361b8632889ede229/public/assets/images/bears/dapper-bear.webp",
+      "6d8ab60c820b81e77372131605cc0ad8d43883234d99b0b56082af0334c78c7c"
+    ],
+    [
+      "model-Looker.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Looker_Bee.webp",
+      "75d6e2d5fb9bb3fb29a7779c0c299b9429cb3f2b7168f6b4a8dc204825f3b613"
+    ],
+    [
+      "Carpenter.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/carpenterface.webp",
+      "b95f0db7fdd055cd51b93696139c186cac475507fc6a4064540fc739a816e185"
+    ],
+    [
+      "robo-bear.webp",
+      "jeremy-cdc/bee-swarm-simulator/ad7cd635788469c4c981bc3361b8632889ede229/public/assets/images/bears/robo-bear.webp",
+      "fa4ab0b43d236e1feee0acaffdbea6d76e939d52ddab82d48a54ed77f7296b63"
+    ],
+    [
+      "model-Frosty.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Frosty_Bee.webp",
+      "f4a615d7c8ced82e905335c85919b85775b16288367fbec5c382ebcae41eca74"
+    ],
+    [
+      "model-Bomber.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Bomber_Bee (1).webp",
+      "6f047636d868d19273426eceb7330cb8b8f3cc02dc8a42a6317824d96d171198"
+    ],
+    [
+      "Demo.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/demoface.webp",
+      "f6dff2561653a9c8bf7a3e96e42a0db9e4902c4d2f1675d664e4fb2f1cdd396a"
+    ],
+    [
+      "Lion.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/lionface.webp",
+      "e644976998a0a3fca19a55daef8cbf7d7a6334c539f97082d235bc1a002dd62f"
+    ],
+    [
+      "model-Spicy.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Spicy_Bee.webp",
+      "c2fdbc5663221c9eeaf1f2bd146d12e5b4148cd98006270b87152a524ef05796"
+    ],
+    [
+      "Rascal.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/rascalface.webp",
+      "b0e7bdf22b579f2af7f05843fad8a760f01d351d29c2ed5a8b2f59bbfea06dd5"
+    ],
+    [
+      "Digital.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/digitalface.webp",
+      "72c0f794c2d00c26ea367612c2b75ef9da92280c56236f6118c555ddad2aa730"
+    ],
+    [
+      "Commander.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/commanderface.webp",
+      "be7c1bf0c8758d3fd8e478e95e04ecbcd38a7ec75f551906a60df4ff4782a6ee"
+    ],
+    [
+      "Shy.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/shyface.webp",
+      "494c73536c34b2236547a02037358cd577e2c0f259b15c3ff56d6f0787f10f3e"
+    ],
+    [
+      "science-bear.webp",
+      "jeremy-cdc/bee-swarm-simulator/ad7cd635788469c4c981bc3361b8632889ede229/public/assets/images/bears/science-bear.webp",
+      "77489df0c4739d6ccdfea9f0a9013be88d5fe3f018b5befb10d6a36c7b148403"
+    ],
+    [
+      "model-Diamond.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Diamond_Bee.webp",
+      "a4253aee55b43c02c6b2fd16a3388a430c3ecac908f0ad567f80a4e62c3b1ace"
+    ],
+    [
+      "Vicious.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/viciousface.webp",
+      "f869c8b61d438b78100733e1090a7e5cc77f4f96ee55fb2f6673ce7466cf7795"
+    ],
+    [
+      "model-Riley.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Riley_Bee.webp",
+      "3a42afca8ae4bea99971f01707323541d5e3e828421f01e083c8b3a1897ff270"
+    ],
+    [
+      "Stubborn.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/stubbornface.webp",
+      "8f6bd34d48eda19d2d342b6b94756339a97b4fca56db9c7e26353f912bfe8545"
+    ],
+    [
+      "model-Shocked.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Shocked_Bee.webp",
+      "2cc230d86b774385cf256ecba58f61db59dabc5bf1d06b2139472af87c3f16ec"
+    ],
+    [
+      "model-Photon.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Photon_Bee.webp",
+      "3fd246ce9bf2b516b3296520ddb1b156dfb8d4445e8f0eb0d1e48300436b1199"
+    ],
+    [
+      "Tadpole.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/tadpoleface.webp",
+      "2e2cc8e272443772fe872a8de9e79d6796ceb98e86babc65fdc2ca02eefed9a8"
+    ],
+    [
+      "Demon.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/demonface.webp",
+      "52ef85c1d2d488d1946f35a2b36920f51e8a3969f3c19192a2517a1a31b450b5"
+    ],
+    [
+      "model-Bear.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Bear_Bee.webp",
+      "c317d81370a544879d8d014d6a1128320de991f886fe9c5437924842e9204b70"
+    ],
+    [
+      "model-Shy.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Shy_Bee.webp",
+      "00a372762d1174a0016d05bfc65f4f17a2070e7f275b491fb3e16d681138e85a"
+    ],
+    [
+      "Vector.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/vectorface.webp",
+      "cc19a1898e799b06dbd668dc29716280f1ddb023fe4bb4bc389dc266d18f6c22"
+    ],
+    [
+      "Cobalt.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/cobaltface.webp",
+      "5cc03d535b5b3757005e1a0726984868cae542414d8f20dd6b727623a9826dac"
+    ],
+    [
+      "Brave.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/braveface.webp",
+      "9d565186fd543ca03ab7bedc977ea52fb45239c99113c501095ef18698cce668"
+    ],
+    [
+      "model-Bucko.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Bucko_Bee.webp",
+      "6513711a5baa64f84f2ab43950b3194e8bd8d50d744bec23356842ebc1ad066e"
+    ],
+    [
+      "Looker.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/lookerface.webp",
+      "ae72d4544bec4d2fa1c3103f658ac1cb96041ead2ffaba415c05b0c2598f8819"
+    ],
+    [
+      "Festive.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/festiveface.webp",
+      "ba767fde4beaad9f3fc4bde3d7d9566efd2cb599e834a2a5d8720771470407cc"
+    ],
+    [
+      "Crimson.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/crimsonface.webp",
+      "df7b99b50c3c7f01a16275d5726784e720fb9ab9d2f99a8cfbafe718050db95d"
+    ],
+    [
+      "model-Crimson.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Crimson_Bee.webp",
+      "36a3b03afbb19ae4973655b8a58083375e2d4af9926b2c852c3e3da91077c5d6"
+    ],
+    [
+      "enzymes.webp",
+      "jeremy-cdc/bee-swarm-simulator/ad7cd635788469c4c981bc3361b8632889ede229/public/assets/images/items/resources/enzymes.webp",
+      "ad5cafd13bad1b9ba948c253ba264a1dfc63abc9e72f94c46bf0c0f8ecf9d28a"
+    ],
+    [
+      "Spicy.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/spicyface.webp",
+      "c4541b6f1f1d3a891dc758fc45ab34cc21c1f4a052db26bc17872a6f6f72b6c4"
+    ],
+    [
+      "Buoyant.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/buoyantface.webp",
+      "7b2a84beba1be79dd17b1c065200cb3cf2aab36b67ec2103726b4dd839e7ff9f"
+    ],
+    [
+      "Frosty.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/frostyface.webp",
+      "2a98ac0ae555b79c04816e33a6222421ff429152ae49d6998a6d62396fb80bc4"
+    ],
+    [
+      "model-Music.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Music_Bee.webp",
+      "8aa1a73508dc3794ccfb1397e599e2d5db30d8344a01f4a78f2a58438cbc237e"
+    ],
+    [
+      "model-Honey.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Honey_Bee.webp",
+      "2352d200a7efa0e32ec38cbe98a6787edfb78ed756fa49378e345e1f27e7f7dc"
+    ],
+    [
+      "mother-bear.webp",
+      "jeremy-cdc/bee-swarm-simulator/ad7cd635788469c4c981bc3361b8632889ede229/public/assets/images/bears/mother-bear.webp",
+      "2ec3d2e7bebfb77184571dcb1e92066430ee5020e574a481a8a9974b9eb26bf3"
+    ],
+    [
+      "royal-jelly.webp",
+      "jeremy-cdc/bee-swarm-simulator/ad7cd635788469c4c981bc3361b8632889ede229/public/assets/images/items/resources/royal-jelly.webp",
+      "5ff5d342bcfc56a2860544052af3fd590b45a58865daddd26fdadae1a6fa06e1"
+    ],
+    [
+      "polar-bear.webp",
+      "jeremy-cdc/bee-swarm-simulator/ad7cd635788469c4c981bc3361b8632889ede229/public/assets/images/bears/polar-bear.webp",
+      "1f252799dcfbe7b1df2ef860158cbbbccdb9e076ee4d92429a4b5afe8da933f5"
+    ],
+    [
+      "model-Vicious.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Vicious_Bee.webp",
+      "20d2ed8ae7a87173d399cc516014e622d8975649faf70e8bc5fb8c2e32003e87"
+    ],
+    [
+      "Cool.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/coolface.webp",
+      "d31f6639b953470cf48a07ed7003f4fb4b4ec880dba918f57552611809ae3a04"
+    ],
+    [
+      "model-Bubble.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Bubble_Bee.webp",
+      "2512fb9482d8c13e9dc595be780d1fc0763ef686aa1ff09b38e38a52d73ac81c"
+    ],
+    [
+      "model-Puppy.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Puppy_Bee.webp",
+      "f6a7b6d04ca1154e14a54ae65111e51abffb302b32ef431d724ba5cc2d530743"
+    ],
+    [
+      "model-Fire.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Fire_Bee.webp",
+      "e641459ad4920f7346064aed7a30840d21423df7d328e474b9f7e7294e874f35"
+    ],
+    [
+      "model-Precise.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Precise_Bee.webp",
+      "f8c7c447014ee5fb66268c788bad020d034666ddcb4c219cf2d4880445362079"
+    ],
+    [
+      "model-Baby.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Baby_Bee.webp",
+      "fa9be9881d4cb1757c9ff83688dbb9c043aa1ef8e48bd29d437c5e11c0734c93"
+    ],
+    [
+      "Music.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/musicface.webp",
+      "779962d4f473167c50f18244370d914ef90f5a2a390ca5440e294c758b4bbb45"
+    ],
+    [
+      "Photon.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/photonface.webp",
+      "6538507b25e809f8775f96e90ba5f4f8ef20cfd66256df3594a2d8a31928dbd7"
+    ],
+    [
+      "model-Commander.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Commander_Bee.webp",
+      "586db603a54e83bc2af7a08734c2446250f89a15e49244eddcc776729ce965fd"
+    ],
+    [
+      "model-Demon.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Demon_Bee.webp",
+      "f85bcffb7c5731da15c72d7c101b71ad472128aee86fa3cf76adfc9139199796"
+    ],
+    [
+      "Riley.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/rileyface.webp",
+      "be1e369515a9f1fef8818cfbee126d0bf351e352e492af2ac01428303d2b7009"
+    ],
+    [
+      "model-Demo.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Demo_Bee.webp",
+      "ddb23ec944609e362566423eb97681673305c484d7bba243d291281a253935f4"
+    ],
+    [
+      "model-Digital.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Digital_Bee.webp",
+      "388e5a7f6b7de265b7e9c09bc4b3fbff43e19dee119a86c8ea0cfc43b8cf1f57"
+    ],
+    [
+      "model-Brave.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Brave_Bee.webp",
+      "41358027013dbb8da93a77253df7a1b12f08eb976a99d1562aa35d703f961a0d"
+    ],
+    [
+      "model-Hasty.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Hasty_Bee.webp",
+      "888cabf33a7ab17552a42d7aade63260423e7f8706c1ac8bd39059878465ff80"
+    ],
+    [
+      "Shocked.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/shockedface.webp",
+      "dc310bc7740fa7310356794cbfb34534ff3eaa658536c56dc4fa1be5624371ef"
+    ],
+    [
+      "model-Windy.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Windy_Bee.webp",
+      "a870b339d77379ba8efaee08b71fd5c09bc86f232470c54e8643f2f882cc01bd"
+    ],
+    [
+      "gummy-bear.webp",
+      "jeremy-cdc/bee-swarm-simulator/ad7cd635788469c4c981bc3361b8632889ede229/public/assets/images/bears/gummy-bear.webp",
+      "6dcda0506ecf472c6977b916c7b67f99f57bc0b5f98ed23723f2f07e0a6ee6b6"
+    ],
+    [
+      "Windy.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/windyface.webp",
+      "305040159f6c8834e888e41119f463288adf35eca5c26866448f3bfad7de17cd"
+    ],
+    [
+      "black-bear.webp",
+      "jeremy-cdc/bee-swarm-simulator/ad7cd635788469c4c981bc3361b8632889ede229/public/assets/images/bears/black-bear.webp",
+      "500efbfdb143243fa92ae9164058050471943c9b2140f716363d217141b4256e"
+    ],
+    [
+      "Precise.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/preciseface.webp",
+      "362f1397322f3448786e45a53a688c23a970c0cdc77ec54009a975d91b2cb44a"
+    ],
+    [
+      "Diamond.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/diamondface.webp",
+      "d416b24f4d8c6f2018f71104783f97d79201151f8ebb433b7d35a7fcc28b7a55"
+    ],
+    [
+      "model-Rascal.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Rascal_Bee.webp",
+      "da716e8b51ab478b84a1287af571d979795778a42c59f574e1e1dc4ec44272e1"
+    ],
+    [
+      "Fuzzy.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/fuzzyface.webp",
+      "aa26b59a8dcdff39fb99f3ff2146862147b246f1b6b6c2fde0c800557d70e9a6"
+    ],
+    [
+      "Baby.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/babyface.webp",
+      "fd6389964d5f33b814c127fb59044dd47188363aa6b57ada274bf5b4cfea71e0"
+    ],
+    [
+      "bee-bear.webp",
+      "jeremy-cdc/bee-swarm-simulator/ad7cd635788469c4c981bc3361b8632889ede229/public/assets/images/bears/bee-bear.webp",
+      "b42c5c4690334572189954a57f07b792154f113e8c32cf437517d8f4d02f6d9d"
+    ],
+    [
+      "Basic.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/basicface.webp",
+      "e8286651318b3a9de5063e56111f2939b959eb439a6f57497a324a5c54aae365"
+    ],
+    [
+      "model-Basic.webp",
+      "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Basic_Bee.webp",
+      "7352558f16838598bd3aae4982559e39a56a9d5fc58edbd51eb3109c137f5abd"
+    ],
+    [
+      "Bear.webp",
+      "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/bearface.webp",
+      "71d9f9d5b58e711ea9f4e3eed5c8f3bf06a04662a3b6156289502b6345de9884"
+    ]
+  ]
+}

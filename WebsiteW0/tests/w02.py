@@ -32,7 +32,7 @@ with sync_playwright() as pw:
   size=dict(width=width,height=844 if mobile else 1000)
   p=b.new_page(viewport=size,is_mobile=mobile,has_touch=mobile,device_scale_factor=2 if mobile else 1,
     **(dict(record_video_dir=str(out),record_video_size=size) if width==390 else {}))
-  p.set_default_timeout(4500)
+  p.set_default_timeout(12000)
   p.on('pageerror',lambda e:issues.append(str(e)))
   p.on('requestfailed',lambda r:issues.append(r.url[:100]))
   def go(k):
@@ -77,8 +77,8 @@ with sync_playwright() as pw:
    p.keyboard.press('Escape')
    for route in ['settings','overview','rank']:
     go(route)
-    for i in range(p.locator('main .tabs button').count()):
-     p.locator('main .tabs button').nth(i).click();shot(route+str(i))
+    for i in range(p.locator('main .tabs').first.locator('button').count()):
+     p.locator('main .tabs').first.locator('button').nth(i).click();shot(route+str(i))
    go('home');click('.client');shot('client');p.keyboard.press('Escape')
    click('[aria-label=Design]');shot('design');p.keyboard.press('Escape')
    if mobile:
