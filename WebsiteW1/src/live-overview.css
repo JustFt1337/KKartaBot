@@ -8,3 +8,16 @@
 .live-overview .live-values { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,160px),1fr)); gap: 12px; margin: 12px 0; }
 .live-overview .live-values > div { min-width: 0; border: 1px solid var(--edge); border-radius: var(--r); padding: 12px; }
 .live-overview .live-values dd { margin: 6px 0 0; font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.history-pane .history-controls { gap: 8px; }
+.history-pane .history-controls label, .history-pane select { max-width: 100%; }
+.history-pane .history-controls label { display: grid; gap: 6px; }
+.history-pane .honey-figure { margin: 14px 0; min-width: 0; }
+.history-pane .honey-figure svg { width: 100%; height: 145px; display: block; border-radius: var(--r); background: var(--wash); }
+.history-pane .honey-axis { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; font-size: .8rem; color: var(--muted); overflow-wrap: anywhere; }
+.history-pane .honey-curve, .history-pane .honey-guide { stroke: var(--accent); stroke-width: 2; }
+.history-pane .honey-guide { stroke-width: 1; stroke-dasharray: 4 4; }
+.history-pane .honey-grid { stroke: var(--edge); }
+.history-pane .honey-point, .history-pane .honey-mark { fill: var(--accent); }
+.history-pane .honey-mark { stroke: var(--panel); stroke-width: 1.5; }
+.history-pane .honey-figure figcaption { display: grid; gap: 4px; padding: 8px 0; overflow-wrap: anywhere; }
+.history-pane .honey-figure input[type=range] { width: 100%; accent-color: var(--accent); }

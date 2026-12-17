@@ -1,6 +1,7 @@
 import { useState, CSSProperties } from "react";
 import { User } from "./api";
 import { LiveOverview } from "./live-overview";
+import { SessionHistory } from "./session-history";
 import { Icon, Picker, Tabs, t } from "./ui";
 import { stockNames } from "../generated/rules";
 import { entries, itemKey } from "./assets";
@@ -185,7 +186,9 @@ export function Dashboard({
             <a href="/#builder">Hive Builder →</a>
           </section>
         )}
-        {tab === 3 && (
+        {tab === 3 && u.telemetry_lab && profile.active ? (
+          <SessionHistory key={u.kkid + ":" + profile.pid} u={u} pid={profile.pid} />
+        ) : tab === 3 && (
           <section>
             <h2>{t("Журнал сессий", "Session log")}</h2>
             <p>{missing}</p>

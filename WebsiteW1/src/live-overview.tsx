@@ -1,4 +1,4 @@
-/// <reference lib="es2023.intl" />
+import { amount } from "./live-format";
 import { useEffect, useState } from "react";
 import { api, type User } from "./api";
 import { t } from "./ui";
@@ -19,15 +19,6 @@ type View =
   | { kind: "ready"; row: Row; bag: boolean };
 type Permissions = { rev: number; stats: boolean; bag: boolean };
 type Latest = { rev: number; rows: Row[] };
-
-// Decimal strings are authoritative; never coerce large balances through Number.
-function amount(value: unknown, locale: string) {
-  if (typeof value !== "string" || value.length > 100 ||
-      !/^-?\d+(?:\.\d+)?(?:E[+-]?\d{1,2})?$/i.test(value)) return "—";
-  if (/^-?\d+$/.test(value)) return BigInt(value).toLocaleString(locale);
-  // Current ECMA-402 engines accept a numeric string without binary rounding.
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value as `${number}`);
-}
 
 function useLive(pid: string, auto: boolean, attempt: number): View {
   const [view, setView] = useState<View>({ kind: "loading" });
@@ -68,7 +59,7 @@ function useLive(pid: string, auto: boolean, attempt: number): View {
         }
         if (!Array.isArray(data.rows) || data.rows.length > 1) throw Error("invalid_latest");
         const row = data.rows[0];
-        if (row && (row.pid !== pid || !Number.isSafeInteger(row.at) || row.at < 0))
+        if (row && (row.pid !== pid || !Number.isSafeInteger(row.at) || row.at < 0 || row.at > 2 ** 40))
           throw Error("invalid_latest");
         show(row ? { kind: "ready", row, bag: revision.bag } : { kind: "empty" });
         failures = 0;

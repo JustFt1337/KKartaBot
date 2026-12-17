@@ -98,12 +98,59 @@ async def run(root):
             await section.get_by_role("button",name="Обновить",exact=True).click()
             await expect(section.get_by_text("Передача статистики выключена для этого профиля.",exact=True)).to_be_visible()
             assert not await section.locator("dd").count()
+            # A visit to Sessions must not even issue a range/list read without consent.
+            await page.locator("main > .tabs button").nth(3).click()
+            history = page.locator('[data-live="history"]')
+            await expect(history.get_by_text("История для этого профиля выключена.", exact=False)).to_be_visible()
             assert set(live) == {"latest","preferences"}, live
+
+            # Same synthetic profile now explicitly enables history in the isolated store.
+            with db.tx() as c:
+                w.owner(c,"u0","consent",prefs(rev=3,stats=True,history=True,bag=False,inventory=False,diagnostics=False),now)
+            sid = w.write(db,token(0),"sessions",opening(i=2,history=True) | {"rev":4, "bag":False})["sid"]
+            now += 900
+            obs = [(k, None if k == 360 else str(huge + (k//30*11)%23)) for k in range(0,901,30) if k not in (600,630)]
+            batches = []
+            for at,value in obs:
+                if not batches or at - batches[-1][0]["t"] > 120:
+                    batches.append([])
+                batches[-1].append(dict(t=at,honey=value))
+            for n,points in enumerate(batches,1):
+                w.write(db,token(0),"batches",dict(schema=1,rev=4,sid=sid,seq=n,points=points))
+            await history.get_by_role("button",name="Обновить список").click()
+            series = history.locator('[data-live="series"]')
+            await expect(series.locator("svg")).to_be_visible()
+            # [from,to) centered on the last sample: the first endpoint at t=0 is outside 15 min.
+            shown = [(at,v) for at,v in obs if at>0]
+            paths = await series.locator("path.honey-curve").get_attribute("d")
+            assert paths.count("M") == sum(1 for (a,v),(b,wv) in zip(shown,shown[1:]) if v is not None and wv is not None and b-a<=60)
+            assert await series.locator("circle.honey-point").count() == sum(v is not None for _,v in shown)
+            y = await series.locator("circle.honey-point").evaluate_all("(els) => els.map(e=>e.getAttribute('cy'))")
+            assert len(set(y)) > 2, "large neighbouring balances were rounded onto the same line"
+            slider = series.get_by_role("slider")
+            await slider.focus()
+            await slider.press("Home")
+            expected = await page.evaluate("(x)=>BigInt(x).toLocaleString('ru')",shown[0][1])
+            await expect(series.locator("[data-selected-point]")).to_contain_text(expected)
+            await slider.press("ArrowRight")
+            await capture("w24-mobile-light-history")
+            await history.get_by_role("button",name="24 часа").click()
+            await expect(series.get_by_text("Последнее известное измерение каждого часа UTC.",exact=False)).to_be_visible()
+            assert await series.locator("circle.honey-point").count() >= 1
+            assert not await series.locator("path.honey-curve").count()
+            with db.tx() as c:
+                d = prefs(rev=4,stats=True,history=False,bag=False,inventory=False,diagnostics=False)
+                w.owner(c,"u0","consent",d,now)
+            count = live.count("range")
+            await history.get_by_role("button",name="1 час",exact=True).click()
+            await expect(history.get_by_text("История для этого профиля выключена.",exact=False)).to_be_visible()
+            assert live.count("range") == count and not await history.locator("svg").count()
+            await expect(history.locator("select")).to_have_count(0)
             assert not errors, errors
             await browser.close()
     finally:
         await runner.cleanup()
-    print("W2.4 loopback HTTPS / Chromium: empty, exact metrics, stale, RU/EN, desktop/mobile, both themes, consent off, latest-only storage and requests OK")
+    print("W2.4 loopback HTTPS / Chromium: empty, exact metrics, stale, RU/EN, desktop/mobile, both themes, consent off, latest-only isolation, gated session history, raw/hour, exact chart, keyboard and gaps OK")
 
 
 if __name__ == "__main__":
