@@ -64,7 +64,7 @@ class Schedule(unittest.IsolatedAsyncioTestCase):
         from unittest.mock import Mock, AsyncMock
         from kk.account_bot import dispatcher
 
-        accounts = Mock(db=self.db)
+        accounts = Mock(db=self.db, origin="https://karta.invalid")
         accounts.bot.return_value = dict(
             state="active", display="Test", lang="en", kkid=1000, role="user"
         )
@@ -98,6 +98,98 @@ class Schedule(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(settings(self.db, 101, "p0")["hours"], 3)
         await feed("w2h:p0:0:2:1", 414)
         self.assertEqual(settings(self.db, 101, "p0")["hours"], 0)
+
+    async def test_readonly_presentation_and_local_delivery_continuity(self):
+        from io import BytesIO
+        from PIL import Image
+        from kk import account_stats
+        from kk.account_bot import w25_status
+        from kk_classic.render import LAYOUT
+
+        def pilot(db):
+            with db.tx() as c:
+                row = c.execute(
+                    "SELECT rev,prefs FROM pilot WHERE profile='p0'"
+                ).fetchone()
+                return tuple(row) if row else None
+
+        # Reading the new screen didn't silently switch on S1 or create pilot prefs.
+        self.assertIsNone(pilot(self.db))
+        read = settings(self.db, 101, "p0")
+        self.assertEqual(read["presentation"]["lang"], "ru")
+        self.assertIsNone(pilot(self.db))
+        # Deliberate change through the existing account preference service.
+        with self.db.tx() as c:
+            account_stats.configure(
+                c,
+                "u0",
+                "p0",
+                self.now,
+                upload=False,
+                auto=False,
+                visible=["bag"],
+                lang="en",
+                quiet=[1397, 276],
+                tz="Europe/Prague",
+            )
+        old = pilot(self.db)
+        reopen = AccountStats(self.db.path, clock=lambda: self.now, w25_lab=True)
+        status = settings(reopen, 101, "p0")
+        en = w25_status(status, lambda _, en: en)
+        ru = w25_status(status, lambda ru, _: ru)
+        self.assertIn("Caption language: English", en)
+        self.assertIn("Optional panels: Backpack", en)
+        self.assertIn("23:17–04:36 Europe/Prague", en)
+        self.assertIn("Язык подписи: English", ru)
+        self.assertIn("Доп. панели: Рюкзак", ru)
+        sink = Capture()
+        self.assertTrue(await Scheduler(reopen, sink).step())
+        result = sink.items[0][1]
+        self.assertIn("Balance change", result.caption)
+        self.assertNotIn("🎟", result.caption)
+        with Image.open(BytesIO(result.png)) as im:
+            # Hidden nested cards reveal the side panel, not canvas background.
+            for w in LAYOUT["widgets"]:
+                if w["type"] in (
+                    "gradient",
+                    "tracks",
+                    "planter_card",
+                    "events_card",
+                    "session_card",
+                ):
+                    self.assertEqual(
+                        len(
+                            im.crop(
+                                (
+                                    w["x"] + 8,
+                                    w["y"] + 8,
+                                    w["x"] + w["w"] - 8,
+                                    w["y"] + 36,
+                                )
+                            ).getcolors(100000)
+                        )
+                        > 1,
+                        w["type"] == "gradient",
+                        w["type"],
+                    )
+        st = settings(reopen, 101, "p0")
+        self.assertIn("PNG accepted locally", w25_status(st, lambda _, en: en))
+        self.assertEqual(pilot(reopen), old)
+        # Reopening an existing database preserves both status and opts; a restore
+        # keeps presentation only: no enrollment, no replay, original stays intact.
+        dest, copy = (
+            self.directory / "opts.bak",
+            self.directory / "opts-restored.sqlite",
+        )
+        backup(reopen.path, dest)
+        restore(dest, copy)
+        restored = AccountStats(copy, clock=lambda: self.now, w25_lab=True)
+        st_copy = settings(restored, 101, "p0")
+        self.assertEqual((st_copy["hours"], st_copy["last"]), (0, None))
+        self.assertEqual(st_copy["presentation"], st["presentation"])
+        self.assertEqual(settings(reopen, 101, "p0")["last"], st["last"])
+        self.assertEqual(pilot(restored), old)
+        self.assertFalse(await Scheduler(restored, Capture()).step())
 
     async def test_real_partial_png_and_dedup_without_fresh_observations(self):
         await self.worker.step()

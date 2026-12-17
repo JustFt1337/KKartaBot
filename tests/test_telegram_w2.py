@@ -163,6 +163,26 @@ class ManualClassic(unittest.IsolatedAsyncioTestCase):
             await self.report.send(101, "p0", 1, 11)
         self.assertEqual(self.local.count, 1)
 
+    async def test_account_default_change_during_render_without_persisting_s1_settings(
+        self,
+    ):
+        def switch_language(*args):
+            with self.db.tx() as c:
+                c.execute("UPDATE users SET lang='ru' WHERE uid='u0'")
+            return build(*args)
+
+        with self.assertRaisesRegex(Error, "source_changed"):
+            await ManualReports(self.db, self.local, switch_language).send(
+                101, "p0", 1, 22
+            )
+        self.assertEqual(self.local.count, 0)
+        await ManualReports(self.db, self.local).send(101, "p0", 1, 23)
+        self.assertIn("Изменение баланса", self.local.items[0][1].caption)
+        with self.db.tx() as c:
+            self.assertIsNone(
+                c.execute("SELECT rev FROM pilot WHERE profile='p0'").fetchone()
+            )
+
     async def test_cancel_during_render_suppresses_send(self):
         entered, resume = threading.Event(), threading.Event()
 

@@ -84,6 +84,50 @@ def stamp(ts):
     return datetime.fromtimestamp(ts, UTC).strftime("%d.%m.%Y %H:%M UTC") if ts else "—"
 
 
+def quiet_label(quiet, tz, translate):
+    if quiet is None:
+        return translate("выкл", "off") + " · " + tz
+    return "–".join(f"{n // 60:02d}:{n % 60:02d}" for n in quiet) + " " + tz
+
+
+def w25_status(info, translate):
+    from .bot import NAMES
+
+    t = translate
+    p = info["presentation"]
+    names = [t(*NAMES[k]) for k in p["visible"]]
+    state_names = {
+        "queued": ("в очереди", "queued"),
+        "render": ("подготовка", "preparing"),
+        "sending": ("передаётся локально", "handing off locally"),
+        "sent": ("PNG принят стендом", "PNG accepted locally"),
+        "text": ("текст принят стендом", "text accepted locally"),
+        "unknown": ("результат неизвестен; без повтора", "outcome unknown; no replay"),
+        "failed": ("ошибка", "failed"),
+        "cancelled": ("отменено", "cancelled"),
+        "expired": ("срок истёк", "expired"),
+    }
+    last = info["last"]
+    return "\n".join(
+        [
+            "W2.5 / " + t("Локальная доставка", "Local delivery"),
+            t("Только стенд: без отправки в Telegram.", "Lab only: no Telegram sends."),
+            t("Язык подписи: ", "Caption language: ")
+            + {"en": "English", "ru": "Русский"}[p["lang"]],
+            t("Доп. панели: ", "Optional panels: ")
+            + (", ".join(names) or t("нет", "none")),
+            t("Тихие часы: ", "Quiet hours: ") + quiet_label(p["quiet"], p["tz"], t),
+            t("Следующий запуск: ", "Next run: ") + stamp(info["next_at"]),
+            t("Последнее окно расписания: ", "Latest scheduled window: ")
+            + (
+                stamp(last["end_at"]) + " · " + t(*state_names[last["state"]])
+                if last
+                else "—"
+            ),
+        ]
+    )
+
+
 class Cabinet:
     def __init__(self, accounts, sender, update_id):
         self.accounts = accounts
@@ -217,13 +261,8 @@ class Cabinet:
                 self.add((("● " if hours == info["hours"] else "○ ") + label,
                           f"w2h:{pid}:{hours}:{info['rev']}:{info['consent_rev']}"))
             self.add((t("К профилю", "Back to profile"), f"stats:{pid}"))
-            last = info["last"]
-            return ("W2.5 / " + t("Локальная доставка", "Local delivery") + "\n" +
-                    t("Только стенд: без отправки в Telegram. Тихие часы из настроек отчёта.",
-                      "Lab only: no Telegram sends. Report quiet hours apply.") + "\n" +
-                    t("Следующий запуск: ", "Next run: ") + stamp(info["next_at"]) + "\n" +
-                    t("Последнее окно: ", "Latest window: ") +
-                    (stamp(last["end_at"]) + " · " + last["state"] if last else "—"))
+            self.add((t("Открыть кабинет", "Open dashboard"), "/account"))
+            return w25_status(info, t)
         if key in ("home", "create"):
             self.add(
                 (t("Мой аккаунт", "My account"), "account"),
@@ -422,7 +461,7 @@ class Cabinet:
             quiet = (
                 t("Тишина", "Quiet")
                 + " · "
-                + ("22–08 " + data["tz"] if data["quiet"] else t("выкл", "off"))
+                + quiet_label(data["quiet"], data["tz"], t)
             )
             self.add(
                 (quiet, "quiet" + suffix),

@@ -20,19 +20,20 @@ def _chat(c, uid):
     return int(row[0]) if row else 0
 
 
-def _prefs(c, uid, pid, now):
+def _prefs(c, uid, pid, now, *, initialize=True):
     rights.authorize(c, uid, pid, now, feature="stats")
     user = c.execute("SELECT lang,tz,state FROM users WHERE uid=?", (uid,)).fetchone()
     require(user and user["state"] == "active", 403, "denied")
     defaults = dict(DEFAULT, lang=user["lang"], tz=user["tz"])
-    c.execute(
-        "INSERT OR IGNORE INTO pilot(profile,owner,binding,device,prefs) VALUES(?,?,'','',?)",
-        (pid, uid, json.dumps(defaults)),
-    )
-    row = c.execute(
-        "SELECT * FROM pilot WHERE profile=? AND owner=?", (pid, uid)
-    ).fetchone()
-    require(row, 403, "denied")
+    if initialize:
+        c.execute(
+            "INSERT OR IGNORE INTO pilot(profile,owner,binding,device,prefs) VALUES(?,?,'','',?)",
+            (pid, uid, json.dumps(defaults)),
+        )
+    row = c.execute("SELECT * FROM pilot WHERE profile=?", (pid,)).fetchone()
+    if row is None and not initialize:
+        return None, defaults
+    require(row and row["owner"] == uid, 403, "denied")
     return row, json.loads(row["prefs"])
 
 

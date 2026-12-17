@@ -11,7 +11,7 @@ from aiogram.exceptions import (
     TelegramRetryAfter,
 )
 
-from . import rights, telemetry
+from . import account_stats, rights, telemetry
 from .pipeline import Local
 from .protocol import Error, require
 from .storage import quiet
@@ -92,7 +92,10 @@ def settings(db, chat, pid, *, hours=None, rev=None, consent_rev=None, update_id
         job = rights.one(
             c, "SELECT state,end_at FROM w25_job WHERE pid=? AND expires>?", pid, now
         )
+        # A settings view or interval change must not initialize or mutate S1.
+        _, prefs = account_stats._prefs(c, uid, pid, now, initialize=False)
         return {
+            "presentation": {k: prefs[k] for k in ("lang", "visible", "quiet", "tz")},
             "rev": old["rev"] if old else 0,
             "consent_rev": consent,
             "hours": old["hours"] if old else 0,
