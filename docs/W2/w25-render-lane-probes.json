@@ -1,0 +1,68 @@
+{
+  "scope": "DOT, isolated Linux, synthetic, Local transport; no bot/API network or production data",
+  "interpretation": "Two fresh processes per implementation; 24 logical fixture hours and 48 PNGs per process, not 24 wall-clock hours. Concurrent unrelated activity was not controlled; do not compare latency as isolated.",
+  "code_files": {
+    "control": {
+      "kk/telegram_w2.py": "0f75b0000b7f8d2e781098063409559a9c8914995d65f49e5bd1c7d3198f5b64",
+      "kk/telegram_w2_schedule.py": "5b30786d9d04e41c05765d37fb1000a8700046c8b1193f6484d311a6636b47b5"
+    },
+    "single_lane": {
+      "kk/telegram_w2.py": "c240c158e7a464903a17d25d3d9995574b65e5713e1f4d97986a7eae9ced4fc5",
+      "kk/telegram_w2_schedule.py": "796a58ae24e5ba3f8ebc1d88411a250e03ec84bd41e8b0963e00832ce387618f"
+    }
+  },
+  "runs": [
+    {
+      "implementation": "control",
+      "checkout": "7e8cfdb7b025f092fda264bfd61f34f6e8153720",
+      "wall_seconds": 11.527,
+      "cpu_seconds": 11.515,
+      "png_reports": 48,
+      "png_bytes": 6456674,
+      "receipt_documents": 23,
+      "logical_hours": 24,
+      "distinct_render_threads": 11,
+      "peak_rss_kib": 520320,
+      "sha256_all_48_pngs_captions_and_destinations": "e0f40f8d5d79aed53ba3bd85bf3ca9bbca4c310844514aad611675150ac12ab8"
+    },
+    {
+      "implementation": "control",
+      "checkout": "7e8cfdb7b025f092fda264bfd61f34f6e8153720",
+      "wall_seconds": 11.268,
+      "cpu_seconds": 11.227,
+      "png_reports": 48,
+      "png_bytes": 6456674,
+      "receipt_documents": 23,
+      "logical_hours": 24,
+      "distinct_render_threads": 5,
+      "peak_rss_kib": 342292,
+      "sha256_all_48_pngs_captions_and_destinations": "e0f40f8d5d79aed53ba3bd85bf3ca9bbca4c310844514aad611675150ac12ab8"
+    },
+    {
+      "implementation": "single_lane",
+      "checkout": "0d3362873e1d2a92eb83c5e6648884efad62675b",
+      "wall_seconds": 10.872,
+      "cpu_seconds": 10.857,
+      "png_reports": 48,
+      "png_bytes": 6456674,
+      "receipt_documents": 23,
+      "logical_hours": 24,
+      "distinct_render_threads": 2,
+      "peak_rss_kib": 218616,
+      "sha256_all_48_pngs_captions_and_destinations": "e0f40f8d5d79aed53ba3bd85bf3ca9bbca4c310844514aad611675150ac12ab8"
+    },
+    {
+      "implementation": "single_lane",
+      "checkout": "0d3362873e1d2a92eb83c5e6648884efad62675b",
+      "wall_seconds": 10.799,
+      "cpu_seconds": 10.778,
+      "png_reports": 48,
+      "png_bytes": 6456674,
+      "receipt_documents": 23,
+      "logical_hours": 24,
+      "distinct_render_threads": 2,
+      "peak_rss_kib": 218488,
+      "sha256_all_48_pngs_captions_and_destinations": "e0f40f8d5d79aed53ba3bd85bf3ca9bbca4c310844514aad611675150ac12ab8"
+    }
+  ]
+}
