@@ -326,5 +326,38 @@ class BetaEndToEnd(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(overview["counts"]["devices"], 0)
 
 
+
+    async def test_revocation_between_pair_inspection_and_approval(self):
+        owner, tester = await self.browser(), await self.browser()
+        self.owner_password, password = secret(), secret()
+        await self.register(owner, "owner", "owner@example.org", self.owner_password)
+        await self.register(tester, "tester", "tester@example.org", password)
+        with self.db.tx() as c:
+            uid = c.execute("SELECT uid FROM users WHERE username='owner'").fetchone()[0]
+            target = c.execute("SELECT uid FROM users WHERE username='tester'").fetchone()[0]
+        self.owner_seed = pyotp.random_base32()
+        self.accounts.mfa[uid] = self.owner_seed
+        self.accounts.bootstrap_owner(uid)
+        self.assertEqual((await self.post("login", dict(login="owner", password=self.owner_password), owner))[0], 200)
+        status, _ = await self.call_admin(owner, "grant", uid=target, rev=0, days=2, slots=1, features=["stats"])
+        self.assertEqual(status, 200)
+        status, profile = await self.post("profiles", dict(name="Test"), tester)
+        self.assertEqual(status, 200)
+        _, pair = await self.post("pair")
+        data = dict(user_code=pair["user_code"])
+        self.assertEqual((await self.post("pair/inspect", data, tester))[0], 200)
+        _, me = await self.post("me", {}, tester)
+        status, _ = await self.call_admin(owner, "revoke", uid=target, rev=me["license"]["rev"])
+        self.assertEqual(status, 200)
+        status, result = await self.post("pair/decision", dict(data, approve=True, name="Test", pid=profile["pid"], password=password), tester)
+        self.assertNotEqual(status, 200)
+        self.assertNotIn("token", result)
+        _, result = await self.post("pair/poll", dict(device_code=pair["device_code"]))
+        self.assertNotIn("token", result)
+        before = tester.copy()
+        self.assertEqual((await self.post("logout-all", dict(password=password), tester))[0], 200)
+        self.assertEqual((await self.post("me", {}, before))[0], 401)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,162 @@
+article header .account-menu {
+  width: auto;
+  white-space: nowrap;
+}
+.planter-state,
+.slot-empty {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+.slot-empty {
+  width: 34px;
+  height: 34px;
+  justify-content: center;
+  color: var(--muted);
+}
+.phase label > .select {
+  margin: 6px 0 0;
+}
+/* Only W1 workflow surfaces. W0 controls retain their original cascade. */
+.phase :is(form, .stack, .pair-grid, details[open], fieldset),
+.account-links {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.phase :is(form, fieldset, label, .stack, .pass, input, select, .row > *) {
+  min-width: 0;
+}
+.phase :is(.row, .identity-chips, .pass) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.phase :is(.row, .identity-chips) {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.phase .pass input {
+  flex: 1;
+}
+.phase .pass button {
+  width: 46px;
+}
+.phase :is(form > button, .button, .pass button, label, .row p) {
+  margin: 0;
+}
+.phase .button {
+  min-height: 44px;
+}
+.phase :is(.danger, .error),
+#status.error,
+[role="alert"] {
+  color: var(--loss, #dc475c);
+}
+.phase fieldset {
+  border: 1px solid var(--edge);
+  border-radius: var(--r);
+  padding: 16px;
+}
+.phase details {
+  padding: 10px 0;
+}
+.phase .match {
+  font-size: 24px;
+  letter-spacing: 2px;
+}
+.phase .member-chip,
+.monogram {
+  background: var(--wash);
+  color: var(--accent);
+  border-radius: 14px;
+  padding: 8px 12px;
+}
+.avatar.monogram {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  font-weight: bold;
+  padding: 0;
+}
+.phase .row strong {
+  white-space: normal;
+}
+.phase .stack:empty,
+.phase [hidden],
+#profile [hidden] {
+  display: none;
+}
+.phase article {
+  padding: var(--pad);
+  background: var(--panel);
+  margin: 0;
+  border: 1px solid var(--edge);
+  border-radius: var(--r);
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.phase article h2 {
+  margin-bottom: 4px;
+}
+.phase :is(.eyebrow, .member-chip, summary, button, label),
+main pre {
+  overflow-wrap: anywhere;
+}
+main pre {
+  white-space: pre-wrap;
+}
+.phase select,
+#profile textarea {
+  width: 100%;
+  border: 1px solid var(--edge);
+  color: var(--fg);
+  background: var(--bg);
+  border-radius: 10px;
+  font: inherit;
+  padding: 12px;
+}
+#profile textarea {
+  display: block;
+  min-height: 94px;
+  resize: vertical;
+  margin-top: 6px;
+}
+#profile .theme-choice,
+#profile .select,
+#profile .line button {
+  margin: 0;
+}
+#profile .line button {
+  width: auto;
+}
+#profile .pickerbtn,
+#profile .bare {
+  width: auto;
+}
+.account-links {
+  margin-top: 16px;
+  gap: 4px;
+}
+.account-links a {
+  justify-content: flex-start;
+}
+@media (min-width: 1000px) {
+  .admin form,
+  .admin fieldset {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+  .admin form :is(fieldset, button[type="submit"]) {
+    grid-column: 1/-1;
+  }
+}
+.gallery {
+  margin: 20px auto;
+}
+.gallery button.client {
+  width: 100%;
+  margin: 0;
+}

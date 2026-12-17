@@ -1,0 +1,754 @@
+{
+  "beequip:Autumn Sunhat": [
+    "private/autumnsunhat.png",
+    "24ed8573ce3da588f0a93c6da418db34a09d555ea3fa657c42781653cf4b78ce"
+  ],
+  "beequip:Bandage": [
+    "private/bandage.png",
+    "9d3f35de91ae3ee576c5629a64923415d79aa7cfae35a1fe9567722eb5a1f3b3"
+  ],
+  "beequip:Bang Snap": [
+    "private/bangsnap.png",
+    "1555a5fc35114da3faedabe271b1ab5e803c9794e7a87ff090754de0c088cefe"
+  ],
+  "beequip:Bead Lizard": [
+    "private/beadlizard.png",
+    "55efb24321756bcf58143b339cbfdc8ea8c4b4087c2a8c46472dd4970758c089"
+  ],
+  "beequip:Beesmas Top": [
+    "private/beesmas.png",
+    "da9634c326b4d65785737e99e5bc5be061e52bab194f11c734176dccbfa4f3be"
+  ],
+  "beequip:Beesmas Tree Hat": [
+    "private/beesmastreehat.png",
+    "de4c51f673272c353a115d84cac7ce36092d14b31f3e2a615d4c0c21d416e984"
+  ],
+  "beequip:Beret": [
+    "private/beret.png",
+    "1f143b2702f8f2d08a866406c760b7bfab3339c86a61be724a28ffde99018875"
+  ],
+  "beequip:Bottle Cap": [
+    "private/bottlecap.png",
+    "56edcae969895572900c8880816ffb82cb936476911fe5cb361c3c1ba374eeee"
+  ],
+  "beequip:Bubble Light": [
+    "private/bubblelight.png",
+    "9530e1fbd62e20cb54f87523c11a8ee523748e1ed8b0330bac0117ef5c399c68"
+  ],
+  "beequip:Camo Bandana": [
+    "private/camobandana.png",
+    "fb331c1214cbe4ab227a9e1cd020c07bbff8f51629b158ad9c2c233bffa6a217"
+  ],
+  "beequip:Camphor Lip Balm": [
+    "private/camphorlipbalm.png",
+    "00d83bf226e302d9fc21f69ee9185f4f7bebb6a6320ccb2cd76fe280314200de"
+  ],
+  "beequip:Candy Ring": [
+    "private/candyring.png",
+    "1a91ad0720821b1fa38662d779f09c2a3fe2c885ecedddb67150c11d7829611d"
+  ],
+  "beequip:Charm Bracelet": [
+    "private/charmbracelet.png",
+    "a43ce9f3dbb827eec6d4361890194053d4a6cae3e01579fc2af031a7ee14441e"
+  ],
+  "beequip:Demon Talisman": [
+    "private/demontalisman.png",
+    "5413d23158e8fc79808c745a975034aed0b56761a7670b13ecf7f57675cea5f1"
+  ],
+  "beequip:Electric Candle": [
+    "private/electriccandle.png",
+    "3158310e119070d8eed44ccc9fac655447f4d7672afa9c372284cd17b0ef937c"
+  ],
+  "beequip:Elf Cap": [
+    "private/elfcap.png",
+    "1e0efcd96800f185f1928b7971b0bb72fc28ce70b01ad4e9d928039c27730174"
+  ],
+  "beequip:Festive Wreath": [
+    "private/festivewreath.png",
+    "862df83ce8fc1368f5b9f4c1efc60e8d7b61764dc051b0c53fbba378ae2efa96"
+  ],
+  "beequip:Icicles": [
+    "private/icicles.png",
+    "e3565514a779ca524ed9f2d596b7b27c7c330a192dbb8fc1e1bc999ea4d7d79e"
+  ],
+  "beequip:Kazoo": [
+    "private/kazoo.png",
+    "077796bd0752e46905e1a9917bc478a91560373ce3b487d1a41da776cde184fd"
+  ],
+  "beequip:Lei": [
+    "private/lei.png",
+    "1f26bb5a9bb781205adfb87943ca80a093f0467e2c51a1b2b09c481040f16955"
+  ],
+  "beequip:Lump Of Coal": [
+    "private/lumpofcoal.png",
+    "6c96d1ff88b0400acd5084403ac19144152890359c02624d71cc16cfe3fa2eec"
+  ],
+  "beequip:Paper Angel": [
+    "private/paperangel.png",
+    "d971294ddceeff93659a67f4f87df02773628c110be2a2e8be690a48a80071cc"
+  ],
+  "beequip:Paperclip": [
+    "private/paperclip.png",
+    "1eaeda03c11601b6d2b5b07887d3a5f0056245ee794e0bd71091096591d6d97d"
+  ],
+  "beequip:Peppermint Antennas": [
+    "private/peppermintantennas.png",
+    "61f75534a1379f0c364b83642a859768ba38b1968b263731210c28ab12619dc0"
+  ],
+  "beequip:Pinecone": [
+    "private/pinecone.png",
+    "f4b049f5d7d7941695377a8cae88bb58d233b2a76147e0c13a8efcd2a1f69d89"
+  ],
+  "beequip:Pink Eraser": [
+    "private/pinkeraser.png",
+    "3f4da44e5f3d72c38350a81a19f3467b7fbe31b15f700e85d4a34f5488c89995"
+  ],
+  "beequip:Pink Shades": [
+    "private/pinkshade.png",
+    "22aa2179d93274686f04463a4668abc007300f82219a77ec604f7cef2eb80b62"
+  ],
+  "beequip:Poinsettia": [
+    "private/poinsettia.png",
+    "080cde0dd320d88c1403df8cf1e4222bdd9ad47fee7d3e875031caf4e3f6804c"
+  ],
+  "beequip:Reindeer Antlers": [
+    "private/antlers.png",
+    "bdf11ff8eb01b61170a35f129581844a35d5ef7762e5a5a3f26d028ffc0b737d"
+  ],
+  "beequip:Rose Headband": [
+    "private/roseheadband.png",
+    "a33751831f729619e23d8cef2b679a441f60cfb0d5d346a705d218b69008cdc2"
+  ],
+  "beequip:Single Mitten": [
+    "private/singlemitten.png",
+    "8abf5a6e033db44b8572bc114da256847dd725c00a553c47788c73c8af84f3ce"
+  ],
+  "beequip:Smiley Sticker": [
+    "private/smileysticker.png",
+    "5b0cc28b00248548af2dca9d9ebf6429fd88a86cdee77654cf4e2b40ced219af"
+  ],
+  "beequip:Snow Tiara": [
+    "private/snowtiara.png",
+    "a51dac5407cb43bda87d1c7004d9804d1a019ae7b1d9a7d2d16bf0ab02c7fe54"
+  ],
+  "beequip:Snowglobe": [
+    "private/snowglobe.png",
+    "995c451d275c7d5a0d48d986f49d5686c2db95f6d74ea94580fc2845804e94ff"
+  ],
+  "beequip:Sweatband": [
+    "private/sweatband.png",
+    "7638691e112b0cb7ad2f6c75910b25239cf706f3f45d0872587c29bf60aef5c6"
+  ],
+  "beequip:Thimble": [
+    "private/thimble.png",
+    "b78c4cea2ce6855fad99cec0011dfa8cf7c28b3b126ebc127e6a0f845070f49c"
+  ],
+  "beequip:Thumbtack": [
+    "private/thumbtack.png",
+    "538e3d7068abf011f697957c4f96bf12d94be651dce9875939b5db32e3a89a44"
+  ],
+  "beequip:Toy Drum": [
+    "private/toydrum.png",
+    "07689881a0bc73164804ac2d39aaba132d76a11c7a2ee932cabe86b68625751d"
+  ],
+  "beequip:Toy Horn": [
+    "private/toyhorn.png",
+    "6029a8c40d7b0ace0a978a3cbf2e48a0f36ef330c3db68749ed5301eb9830e74"
+  ],
+  "beequip:Warm Scarf": [
+    "private/warmscarf.png",
+    "b75b0bfdb523b5bccccbc1c469f4d2ac141b980717c2e97d58794b998653c8b4"
+  ],
+  "beequip:Whistle": [
+    "private/whistle.png",
+    "7f34041a55e44577b69188d46e775dc7cfd411db0fad247ab8293af3dc5362ea"
+  ],
+  "bee3d:Rad Bee": [
+    "private/model-Rad.webp",
+    "864b102a9c151d7b48e5174b504680b83b9471be4d1902ab46015f27d5320fe8"
+  ],
+  "bee:Bomber Bee": [
+    "private/Bomber.webp",
+    "000a3cc61999ff8ff7705e82450bdbd3fe3d1bac7698b22e2293a0dcd10e398d"
+  ],
+  "bee:Rad Bee": [
+    "private/Rad.webp",
+    "89554c8f31b30da2a4d31f079ab3e8f427e307fad9656f564d5ae1ceb60e15ba"
+  ],
+  "bee:Rage Bee": [
+    "private/Rage.webp",
+    "aafe71b45426509c58f457f74db6b8265fd2400119884ad5302fe2ab8cbe30fe"
+  ],
+  "bee3d:Cobalt Bee": [
+    "private/model-Cobalt.webp",
+    "4188a33ffd0289bf938e902e039d38c7b07d77952ad2ab1ea70d91c595bcc139"
+  ],
+  "bee:Gummy Bee": [
+    "private/Gummy.webp",
+    "f77031f103a302cece884dc6a8aaab186e53c02a8ee9df2fc5df350ba95a33b3"
+  ],
+  "item:Blueberry": [
+    "private/blueberry.webp",
+    "40f5a71929ec608acad40233b8984c29c1fac37fc920ac85292cfd4a75f7e553"
+  ],
+  "bee3d:Exhausted Bee": [
+    "private/model-Exhausted.webp",
+    "ef783501d01724e383ad42bebcd890e275a91dea343574dd2560f75bdc78ba7c"
+  ],
+  "model:npc:Panda Bear": [
+    "private/panda-bear.webp",
+    "bb97f816ff6b57760f2d59ad823cc03b48dcf589f5d3bac71c5d5bda207a45e0"
+  ],
+  "bee:Honey Bee": [
+    "private/Honey.webp",
+    "3fbe361fb381b3a3923acc9714635209981959ca002f718da61260e08f32a56c"
+  ],
+  "bee:Bumble Bee": [
+    "private/Bumble.webp",
+    "86551ba832905bb3a776b24132aec261ca3e48d6058b74da6ed1fd0375bb7045"
+  ],
+  "item:Ticket": [
+    "private/ticket.webp",
+    "00b76c295ba8917224c75e0ee18ff8281e8da449030516e83e2b650188124c88"
+  ],
+  "bee3d:Carpenter Bee": [
+    "private/model-Carpenter.webp",
+    "cc6717fbb8c8088a00213ba5d819980bf0bdb2de3f7826a81f82d8d936d30098"
+  ],
+  "bee:Ninja Bee": [
+    "private/Ninja.webp",
+    "e3e645b83577ab2272702f104ae32858bac717a511dd652f29e689517dd886fb"
+  ],
+  "model:npc:Brown Bear": [
+    "private/brown-bear.webp",
+    "34accb703a98be1dca072abad0db43047604367d69f2607162052f0db77351ac"
+  ],
+  "bee3d:Tadpole Bee": [
+    "private/model-Tadpole.webp",
+    "a3976199d8b0c9ff368c697176c0e7de60fe6a3ba4edcedeb45f933a9ade2961"
+  ],
+  "bee3d:Gummy Bee": [
+    "private/model-Gummy.webp",
+    "85ba880827371f49ba8518c507deca965ca19710f37dba73496b686c40326488"
+  ],
+  "bee:Tabby Bee": [
+    "private/Tabby.webp",
+    "b96e04d5e8e06d372660843e7c893eacb64472ffca79f637898fb90c757632c6"
+  ],
+  "item:Glue": [
+    "private/glue.webp",
+    "d4569f9117994523e0b1979fe00350a49d75f768ee5ef0aea10fe7d2d6e108cb"
+  ],
+  "bee3d:Buoyant Bee": [
+    "private/model-Buoyant.webp",
+    "1ae9a9a8e4743e032689245667aa6a5d5bd84b7e4aad849072f28da1eedf3086"
+  ],
+  "bee3d:Stubborn Bee": [
+    "private/model-Stubborn.webp",
+    "cb3a7231c8cc7288c2f4d055e45ee2fb4444544821c2be60f41da2694e5b9aed"
+  ],
+  "bee3d:Fuzzy Bee": [
+    "private/model-Fuzzy.webp",
+    "9eaf095421107ba66ce27d30a1e3bb544656bbfc732c40582e9caa9065e8e392"
+  ],
+  "bee3d:Rage Bee": [
+    "private/model-Rage.webp",
+    "9ac62239060c43dc54c25d769bdbd558a744cfd40216ad8fbdc79fe1ac0042cf"
+  ],
+  "bee:Bucko Bee": [
+    "private/Bucko.webp",
+    "7b0a3d71692cf2aff6abd4a4ef0147b9bacab24e66580bc80db027eb713b4219"
+  ],
+  "bee3d:Tabby Bee": [
+    "private/model-Tabby.webp",
+    "28c1c17bb92e471760a78638e4dbf8826422aa56f7dda6c689dfa0f0b0800878"
+  ],
+  "bee3d:Ninja Bee": [
+    "private/model-Ninja.webp",
+    "8e7c7a0995b64b0aac4c30e5f050a7a672e5e3eff8f0ed09582361cc22ed4a87"
+  ],
+  "bee3d:Cool Bee": [
+    "private/model-Cool.webp",
+    "36dc1baa421c981ab64018874e2165736d28ef9eb83c48cf728d2199bf6b0bb5"
+  ],
+  "bee3d:Lion Bee": [
+    "private/model-Lion.webp",
+    "37bf0aca4cc28c26da89183dd981260f9536f9c03e9eebc91aa1a257bdd11e8f"
+  ],
+  "bee:Bubble Bee": [
+    "private/Bubble.webp",
+    "443d0ef47df5166dc7b38b3d0783ce22219572aefec609a20a14a88b55bc903d"
+  ],
+  "item:Red Extract": [
+    "private/red-extract.webp",
+    "28b7e8b847621b7af57ed070f32d04c536caa3acb104d6ca4183be0efd8c9918"
+  ],
+  "bee:Hasty Bee": [
+    "private/Hasty.webp",
+    "9b03a084fe9ce8969d4993387bc2e0e922676dd77e6d45d633929c7b3dd8af69"
+  ],
+  "bee:Exhausted Bee": [
+    "private/Exhausted.webp",
+    "3a83aaf8b3a3df202534794b06c433cfcbb241908f34f123998aef0ae8403e1d"
+  ],
+  "cub:Noob Cub": [
+    "private/cub-Noob.png",
+    "b899fc363f478164f7acc010d3ecfa0e70ce1b9c8aac40c3d3df7abec9f97152"
+  ],
+  "cub:Robo Cub": [
+    "private/cub-Robo.png",
+    "09aee4934516eb1d1c5bb0faaf3b6855c729309a647ccf2e224095775f9e8a8c"
+  ],
+  "bee3d:Vector Bee": [
+    "private/model-Vector.webp",
+    "482529d6ca1227a33ed7e7181e3e65645f5635ce20cc80078822d0a7e77a9678"
+  ],
+  "bee:Fire Bee": [
+    "private/Fire.webp",
+    "72b13c79420f70009474a752d451ddbc7dc81e1de715c98c26943fc0fb845743"
+  ],
+  "bee:Puppy Bee": [
+    "private/Puppy.webp",
+    "a9533837450204f35030481dedba88ab56417a59ca53af3ad6633e479292deee"
+  ],
+  "model:npc:Spirit Bear": [
+    "private/spirit-bear.webp",
+    "25fb7fe838a7502b0b503a9a743a4bd28a6b434cf25057390d9f6cb4aebf0e20"
+  ],
+  "model:npc:Sun Bear": [
+    "private/sun-bear.webp",
+    "9f9dd71941702eebd84d0deae72c38fc7f8d71873d3915a4d65dc09a691859ec"
+  ],
+  "item:Blue Extract": [
+    "private/blue-extract.webp",
+    "c920d387ab3d2479c0929e92c2a2b67b08811ddeaab0d77f43f57a1d53f4a989"
+  ],
+  "bee3d:Bumble Bee": [
+    "private/model-Bumble.webp",
+    "714eae1f890853060f2ddf1f5d6a13b31217f792af4e67a82957b63f7c7a4547"
+  ],
+  "bee3d:Festive Bee": [
+    "private/model-Festive.webp",
+    "bfb8ced6f9a2062bc311773d2e4b2bb1293c1c079ddd533ab9081f89ab8da42f"
+  ],
+  "model:npc:Dapper Bear": [
+    "private/dapper-bear.webp",
+    "6d8ab60c820b81e77372131605cc0ad8d43883234d99b0b56082af0334c78c7c"
+  ],
+  "bee3d:Looker Bee": [
+    "private/model-Looker.webp",
+    "75d6e2d5fb9bb3fb29a7779c0c299b9429cb3f2b7168f6b4a8dc204825f3b613"
+  ],
+  "bee:Carpenter Bee": [
+    "private/Carpenter.webp",
+    "b95f0db7fdd055cd51b93696139c186cac475507fc6a4064540fc739a816e185"
+  ],
+  "model:npc:Robo Bear": [
+    "private/robo-bear.webp",
+    "fa4ab0b43d236e1feee0acaffdbea6d76e939d52ddab82d48a54ed77f7296b63"
+  ],
+  "bee3d:Frosty Bee": [
+    "private/model-Frosty.webp",
+    "f4a615d7c8ced82e905335c85919b85775b16288367fbec5c382ebcae41eca74"
+  ],
+  "bee3d:Bomber Bee": [
+    "private/model-Bomber.webp",
+    "6f047636d868d19273426eceb7330cb8b8f3cc02dc8a42a6317824d96d171198"
+  ],
+  "cub:Peppermint Cub": [
+    "private/cub-Peppermint.png",
+    "1b3c320797f8c4f4b4d058c059b7fa4860d1957383679ae5414fb7a09cb33f5d"
+  ],
+  "bee:Demo Bee": [
+    "private/Demo.webp",
+    "f6dff2561653a9c8bf7a3e96e42a0db9e4902c4d2f1675d664e4fb2f1cdd396a"
+  ],
+  "bee:Lion Bee": [
+    "private/Lion.webp",
+    "e644976998a0a3fca19a55daef8cbf7d7a6334c539f97082d235bc1a002dd62f"
+  ],
+  "bee3d:Spicy Bee": [
+    "private/model-Spicy.webp",
+    "c2fdbc5663221c9eeaf1f2bd146d12e5b4148cd98006270b87152a524ef05796"
+  ],
+  "bee:Rascal Bee": [
+    "private/Rascal.webp",
+    "b0e7bdf22b579f2af7f05843fad8a760f01d351d29c2ed5a8b2f59bbfea06dd5"
+  ],
+  "bee:Digital Bee": [
+    "private/Digital.webp",
+    "72c0f794c2d00c26ea367612c2b75ef9da92280c56236f6118c555ddad2aa730"
+  ],
+  "bee:Commander Bee": [
+    "private/Commander.webp",
+    "be7c1bf0c8758d3fd8e478e95e04ecbcd38a7ec75f551906a60df4ff4782a6ee"
+  ],
+  "bee:Shy Bee": [
+    "private/Shy.webp",
+    "494c73536c34b2236547a02037358cd577e2c0f259b15c3ff56d6f0787f10f3e"
+  ],
+  "model:npc:Science Bear": [
+    "private/science-bear.webp",
+    "77489df0c4739d6ccdfea9f0a9013be88d5fe3f018b5befb10d6a36c7b148403"
+  ],
+  "bee3d:Diamond Bee": [
+    "private/model-Diamond.webp",
+    "a4253aee55b43c02c6b2fd16a3388a430c3ecac908f0ad567f80a4e62c3b1ace"
+  ],
+  "bee:Vicious Bee": [
+    "private/Vicious.webp",
+    "f869c8b61d438b78100733e1090a7e5cc77f4f96ee55fb2f6673ce7466cf7795"
+  ],
+  "bee3d:Riley Bee": [
+    "private/model-Riley.webp",
+    "3a42afca8ae4bea99971f01707323541d5e3e828421f01e083c8b3a1897ff270"
+  ],
+  "bee:Stubborn Bee": [
+    "private/Stubborn.webp",
+    "8f6bd34d48eda19d2d342b6b94756339a97b4fca56db9c7e26353f912bfe8545"
+  ],
+  "cub:Brown Cub": [
+    "private/cub-Brown.png",
+    "215adc34a32bb7528d9161165f9b070ba8954d633f3e95699884d9c7d6e80602"
+  ],
+  "cub:Petal Cub": [
+    "private/cub-Petal.webp",
+    "c7a79eb6a725694bf370e6fb6932cfe9eacee83df710a5c8a4891b9ff9ead530"
+  ],
+  "item:Gumdrops": [
+    "private/gumdrops.webp",
+    "8dd5dcfa05b0dea95f3f96ff3819d9568a63a7dd6732720be9af479afeef87bb"
+  ],
+  "cub:Snow Cub": [
+    "private/cub-Snow.png",
+    "45fc261ef6e3403e8aa0de08a84351b04d539318906cbe8889003ccd4834ed59"
+  ],
+  "bee3d:Shocked Bee": [
+    "private/model-Shocked.webp",
+    "2cc230d86b774385cf256ecba58f61db59dabc5bf1d06b2139472af87c3f16ec"
+  ],
+  "item:Strawberry": [
+    "private/strawberry.webp",
+    "11920d21e5210f5dcf0d447bd01affdb084872aa65241767b126283155f3e70d"
+  ],
+  "bee3d:Photon Bee": [
+    "private/model-Photon.webp",
+    "3fd246ce9bf2b516b3296520ddb1b156dfb8d4445e8f0eb0d1e48300436b1199"
+  ],
+  "bee:Tadpole Bee": [
+    "private/Tadpole.webp",
+    "2e2cc8e272443772fe872a8de9e79d6796ceb98e86babc65fdc2ca02eefed9a8"
+  ],
+  "bee:Demon Bee": [
+    "private/Demon.webp",
+    "52ef85c1d2d488d1946f35a2b36920f51e8a3969f3c19192a2517a1a31b450b5"
+  ],
+  "bee3d:Bear Bee": [
+    "private/model-Bear.webp",
+    "c317d81370a544879d8d014d6a1128320de991f886fe9c5437924842e9204b70"
+  ],
+  "item:Glitter": [
+    "private/glitter.webp",
+    "0a2d38fb5ec1f87f089e69bdccaee569acfca24f3953dd66e7494e0f082ceeda"
+  ],
+  "bee3d:Shy Bee": [
+    "private/model-Shy.webp",
+    "00a372762d1174a0016d05bfc65f4f17a2070e7f275b491fb3e16d681138e85a"
+  ],
+  "bee:Vector Bee": [
+    "private/Vector.webp",
+    "cc19a1898e799b06dbd668dc29716280f1ddb023fe4bb4bc389dc266d18f6c22"
+  ],
+  "bee:Cobalt Bee": [
+    "private/Cobalt.webp",
+    "5cc03d535b5b3757005e1a0726984868cae542414d8f20dd6b727623a9826dac"
+  ],
+  "item:Field Dice": [
+    "private/field-dice.webp",
+    "cfd38193fea684b9c03ba6456f81d4e0a0fa3c60a395c1845d5a135be88a148c"
+  ],
+  "bee:Brave Bee": [
+    "private/Brave.webp",
+    "9d565186fd543ca03ab7bedc977ea52fb45239c99113c501095ef18698cce668"
+  ],
+  "bee3d:Bucko Bee": [
+    "private/model-Bucko.webp",
+    "6513711a5baa64f84f2ab43950b3194e8bd8d50d744bec23356842ebc1ad066e"
+  ],
+  "bee:Looker Bee": [
+    "private/Looker.webp",
+    "ae72d4544bec4d2fa1c3103f658ac1cb96041ead2ffaba415c05b0c2598f8819"
+  ],
+  "bee:Festive Bee": [
+    "private/Festive.webp",
+    "ba767fde4beaad9f3fc4bde3d7d9566efd2cb599e834a2a5d8720771470407cc"
+  ],
+  "bee:Crimson Bee": [
+    "private/Crimson.webp",
+    "df7b99b50c3c7f01a16275d5726784e720fb9ab9d2f99a8cfbafe718050db95d"
+  ],
+  "bee3d:Crimson Bee": [
+    "private/model-Crimson.webp",
+    "36a3b03afbb19ae4973655b8a58083375e2d4af9926b2c852c3e3da91077c5d6"
+  ],
+  "item:Enzymes": [
+    "private/enzymes.webp",
+    "ad5cafd13bad1b9ba948c253ba264a1dfc63abc9e72f94c46bf0c0f8ecf9d28a"
+  ],
+  "bee:Spicy Bee": [
+    "private/Spicy.webp",
+    "c4541b6f1f1d3a891dc758fc45ab34cc21c1f4a052db26bc17872a6f6f72b6c4"
+  ],
+  "bee:Buoyant Bee": [
+    "private/Buoyant.webp",
+    "7b2a84beba1be79dd17b1c065200cb3cf2aab36b67ec2103726b4dd839e7ff9f"
+  ],
+  "bee:Frosty Bee": [
+    "private/Frosty.webp",
+    "2a98ac0ae555b79c04816e33a6222421ff429152ae49d6998a6d62396fb80bc4"
+  ],
+  "bee3d:Music Bee": [
+    "private/model-Music.webp",
+    "8aa1a73508dc3794ccfb1397e599e2d5db30d8344a01f4a78f2a58438cbc237e"
+  ],
+  "bee3d:Honey Bee": [
+    "private/model-Honey.webp",
+    "2352d200a7efa0e32ec38cbe98a6787edfb78ed756fa49378e345e1f27e7f7dc"
+  ],
+  "model:npc:Mother Bear": [
+    "private/mother-bear.webp",
+    "2ec3d2e7bebfb77184571dcb1e92066430ee5020e574a481a8a9974b9eb26bf3"
+  ],
+  "cub:Gingerbread Cub": [
+    "private/cub-Gingerbread.png",
+    "ce9f12eff4984fac060c868d549c0f9ee82757cdd973510ae5b9835988860e7e"
+  ],
+  "item:Pineapple": [
+    "private/pineapple.webp",
+    "1b650365090b149d08b6662200cc176c10fb1812eff194811c2e5cd1f0cd5c03"
+  ],
+  "item:Royal Jelly": [
+    "private/royal-jelly.webp",
+    "5ff5d342bcfc56a2860544052af3fd590b45a58865daddd26fdadae1a6fa06e1"
+  ],
+  "model:npc:Polar Bear": [
+    "private/polar-bear.webp",
+    "1f252799dcfbe7b1df2ef860158cbbbccdb9e076ee4d92429a4b5afe8da933f5"
+  ],
+  "bee3d:Vicious Bee": [
+    "private/model-Vicious.webp",
+    "20d2ed8ae7a87173d399cc516014e622d8975649faf70e8bc5fb8c2e32003e87"
+  ],
+  "bee:Cool Bee": [
+    "private/Cool.webp",
+    "d31f6639b953470cf48a07ed7003f4fb4b4ec880dba918f57552611809ae3a04"
+  ],
+  "item:Sunflower Seed": [
+    "private/sunflower-seed.webp",
+    "03a6f2429103613e4aeb38d9928c07f2eff8b2d6436cf0c9d372fba5a329893a"
+  ],
+  "bee3d:Bubble Bee": [
+    "private/model-Bubble.webp",
+    "2512fb9482d8c13e9dc595be780d1fc0763ef686aa1ff09b38e38a52d73ac81c"
+  ],
+  "bee3d:Puppy Bee": [
+    "private/model-Puppy.webp",
+    "f6a7b6d04ca1154e14a54ae65111e51abffb302b32ef431d724ba5cc2d530743"
+  ],
+  "bee3d:Fire Bee": [
+    "private/model-Fire.webp",
+    "e641459ad4920f7346064aed7a30840d21423df7d328e474b9f7e7294e874f35"
+  ],
+  "bee3d:Precise Bee": [
+    "private/model-Precise.webp",
+    "f8c7c447014ee5fb66268c788bad020d034666ddcb4c219cf2d4880445362079"
+  ],
+  "bee3d:Baby Bee": [
+    "private/model-Baby.webp",
+    "fa9be9881d4cb1757c9ff83688dbb9c043aa1ef8e48bd29d437c5e11c0734c93"
+  ],
+  "bee:Music Bee": [
+    "private/Music.webp",
+    "779962d4f473167c50f18244370d914ef90f5a2a390ca5440e294c758b4bbb45"
+  ],
+  "bee:Photon Bee": [
+    "private/Photon.webp",
+    "6538507b25e809f8775f96e90ba5f4f8ef20cfd66256df3594a2d8a31928dbd7"
+  ],
+  "bee3d:Commander Bee": [
+    "private/model-Commander.webp",
+    "586db603a54e83bc2af7a08734c2446250f89a15e49244eddcc776729ce965fd"
+  ],
+  "bee3d:Demon Bee": [
+    "private/model-Demon.webp",
+    "f85bcffb7c5731da15c72d7c101b71ad472128aee86fa3cf76adfc9139199796"
+  ],
+  "bee:Riley Bee": [
+    "private/Riley.webp",
+    "be1e369515a9f1fef8818cfbee126d0bf351e352e492af2ac01428303d2b7009"
+  ],
+  "bee3d:Demo Bee": [
+    "private/model-Demo.webp",
+    "ddb23ec944609e362566423eb97681673305c484d7bba243d291281a253935f4"
+  ],
+  "bee3d:Digital Bee": [
+    "private/model-Digital.webp",
+    "388e5a7f6b7de265b7e9c09bc4b3fbff43e19dee119a86c8ea0cfc43b8cf1f57"
+  ],
+  "cub:Doodle Cub": [
+    "private/cub-Doodle.png",
+    "bea5d5f775f8f1fa13f98c83a4b8a3979a57a21125a2ea4f925eb860789d52b5"
+  ],
+  "bee3d:Brave Bee": [
+    "private/model-Brave.webp",
+    "41358027013dbb8da93a77253df7a1b12f08eb976a99d1562aa35d703f961a0d"
+  ],
+  "bee3d:Hasty Bee": [
+    "private/model-Hasty.webp",
+    "888cabf33a7ab17552a42d7aade63260423e7f8706c1ac8bd39059878465ff80"
+  ],
+  "bee:Shocked Bee": [
+    "private/Shocked.webp",
+    "dc310bc7740fa7310356794cbfb34534ff3eaa658536c56dc4fa1be5624371ef"
+  ],
+  "bee3d:Windy Bee": [
+    "private/model-Windy.webp",
+    "a870b339d77379ba8efaee08b71fd5c09bc86f232470c54e8643f2f882cc01bd"
+  ],
+  "cub:Gloomy Cub": [
+    "private/cub-Gloomy.png",
+    "9021382d1c0c3be8cf8112576c686564cc5f7a6b702978fe417d2ae064470046"
+  ],
+  "model:npc:Gummy Bear": [
+    "private/gummy-bear.webp",
+    "6dcda0506ecf472c6977b916c7b67f99f57bc0b5f98ed23723f2f07e0a6ee6b6"
+  ],
+  "bee:Windy Bee": [
+    "private/Windy.webp",
+    "305040159f6c8834e888e41119f463288adf35eca5c26866448f3bfad7de17cd"
+  ],
+  "model:npc:Black Bear": [
+    "private/black-bear.webp",
+    "500efbfdb143243fa92ae9164058050471943c9b2140f716363d217141b4256e"
+  ],
+  "item:Oil": [
+    "private/oil.webp",
+    "e4774858996104ad54b770a14125a4eae0578b042265dc59ecaa0e452ac3f422"
+  ],
+  "bee:Precise Bee": [
+    "private/Precise.webp",
+    "362f1397322f3448786e45a53a688c23a970c0cdc77ec54009a975d91b2cb44a"
+  ],
+  "cub:Star Cub": [
+    "private/cub-Star.png",
+    "3dd286db18e1cbc74cc7da1bff8f80a815a47c1c082f15b319b159d0c5179a2d"
+  ],
+  "cub:Stick Cub": [
+    "private/cub-Stick.png",
+    "5828067305380e1aaf3cd989145def7b884be8a6a663051966c35df3718f700c"
+  ],
+  "bee:Diamond Bee": [
+    "private/Diamond.webp",
+    "d416b24f4d8c6f2018f71104783f97d79201151f8ebb433b7d35a7fcc28b7a55"
+  ],
+  "cub:Bee Cub": [
+    "private/cub-Bee.png",
+    "c2ab269f2719a14d5c6c78caf7c2d5c5b87d7c2946634266dbf2cb43ef557fa8"
+  ],
+  "bee3d:Rascal Bee": [
+    "private/model-Rascal.webp",
+    "da716e8b51ab478b84a1287af571d979795778a42c59f574e1e1dc4ec44272e1"
+  ],
+  "bee:Fuzzy Bee": [
+    "private/Fuzzy.webp",
+    "aa26b59a8dcdff39fb99f3ff2146862147b246f1b6b6c2fde0c800557d70e9a6"
+  ],
+  "bee:Baby Bee": [
+    "private/Baby.webp",
+    "fd6389964d5f33b814c127fb59044dd47188363aa6b57ada274bf5b4cfea71e0"
+  ],
+  "model:npc:Bee Bear": [
+    "private/bee-bear.webp",
+    "b42c5c4690334572189954a57f07b792154f113e8c32cf437517d8f4d02f6d9d"
+  ],
+  "bee:Basic Bee": [
+    "private/Basic.webp",
+    "e8286651318b3a9de5063e56111f2939b959eb439a6f57497a324a5c54aae365"
+  ],
+  "bee3d:Basic Bee": [
+    "private/model-Basic.webp",
+    "7352558f16838598bd3aae4982559e39a56a9d5fc58edbd51eb3109c137f5abd"
+  ],
+  "bee:Bear Bee": [
+    "private/Bear.webp",
+    "71d9f9d5b58e711ea9f4e3eed5c8f3bf06a04662a3b6156289502b6345de9884"
+  ],
+  "planter:Red Clay Planter": [
+    "private/hd-84fc11119971f53d.png",
+    "84fc11119971f53d2a709978b41b1a000e428a03c2b3f3858bd5901d576170e4"
+  ],
+  "planter:Tacky Planter": [
+    "private/hd-40c271b66bb59dc9.png",
+    "40c271b66bb59dc935fcc143826180bd106122ebc45a0d9ae10644480164aaaa"
+  ],
+  "planter:Hydroponic Planter": [
+    "private/hd-1ca3665c8c4f2a27.png",
+    "1ca3665c8c4f2a276fd2d84dac7ccc987b410ae9eb61fa38438dc5b59693a7e9"
+  ],
+  "item:Treat": [
+    "private/hd-969a28ce8f421734.png",
+    "969a28ce8f4217346509f47dfe9598d030d0e69bb424ed589be93578c4ee1ff2"
+  ],
+  "field:Clover Field": [
+    "private/hd-7fee662ba4c72aa8.png",
+    "7fee662ba4c72aa8beb63569638df70d06292e99e6557be6bf2dbbc3777f3282"
+  ],
+  "amulet:King Beetle Amulet": [
+    "private/hd-144b094bc6eaf1ea.png",
+    "144b094bc6eaf1ea8aab35d349f3110dcc321dc76b65a3a3a46f608bb89e62e2"
+  ],
+  "amulet:Moon Amulet": [
+    "private/hd-18a73fffafabbaf6.png",
+    "18a73fffafabbaf675966184272163ed92560d6607fb33d8665a5c77fa341841"
+  ],
+  "amulet:Supreme Ant Amulet": [
+    "private/hd-e6f61d12f0f30706.png",
+    "e6f61d12f0f307066795a60acc606ca7c1cf0dc5e793fa6349ad1c0434fc1520"
+  ],
+  "amulet:Supreme Shell Amulet": [
+    "private/hd-0b83b244e3213ca9.png",
+    "0b83b244e3213ca9e7c8168fd527773402c8b9a8de5bed8f564a098006bf4b30"
+  ],
+  "amulet:Diamond Stick Bug Amulet": [
+    "private/hd-79ed5c0fcec80471.png",
+    "79ed5c0fcec80471ba9dca488faba17bb030ab9baa13753bb68749fc71b9bc34"
+  ],
+  "amulet:Supreme Cog Amulet": [
+    "private/hd-09d707ec0a5057c7.png",
+    "09d707ec0a5057c7e55a56af5cdbf96a9b6c6947561257196064bfa9d5e1be2b"
+  ],
+  "amulet:Supreme Star Amulet": [
+    "private/hd-7e22d1b0e26b9570.png",
+    "7e22d1b0e26b957081101d9443e207ce01f88c3923a542207bda3ed4061f4a7e"
+  ],
+  "nectar:Comforting": [
+    "private/hd-ba9a29fff0be5b81.png",
+    "ba9a29fff0be5b81eb60224e356a15aa34766150de2fc3317e8276027719c853"
+  ],
+  "nectar:Refreshing": [
+    "private/hd-ab68d63a7c53cf7f.png",
+    "ab68d63a7c53cf7ff3cc60466c7d517be4ea20c42addc061443e09d0c48cc313"
+  ],
+  "nectar:Invigorating": [
+    "private/hd-2d200707ed1d4acb.png",
+    "2d200707ed1d4acbfb7651af66845f11e40914f863535774f663b540ba89f43e"
+  ],
+  "nectar:Satisfying": [
+    "private/hd-0391491492bb7e1a.png",
+    "0391491492bb7e1a0fc742e24d59bb1882487624dbedc710a9bf72638627d554"
+  ],
+  "nectar:Motivating": [
+    "private/hd-0de76e7d43fafeb4.png",
+    "0de76e7d43fafeb46c706bc7a09eebc8fb1ecc3027923ddcbdaaae2aeb810638"
+  ]
+}

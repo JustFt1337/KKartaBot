@@ -49,6 +49,63 @@ class Core(unittest.TestCase):
             self.a.request(secret(), op, dict(secret=r["secret"], confirm=True))
         self.call(op, secret=r["secret"], confirm=True)
 
+    def test_email_change_bound_to_session_and_revokes(self):
+        self.register()
+        original = self.cookie
+        self.call("email/start", email="new@example.org", password=self.pw)
+        token = self.mail.messages[-1][1].split("#")[1]
+        other = self.a.request(secret(), "login", {"login":"Test@example.org","password":self.pw})["_cookie"]
+        with self.assertRaises(Error):
+            self.a.request(other, "email/finish", {"token":token})
+        self.call("email/finish", token=token)
+        for cookie in (original, other):
+            with self.assertRaises(Error):
+                self.a.request(cookie, "me", {})
+        self.call("login", login="new@example.org", password=self.pw)
+        self.assertEqual(self.call("me")["email"], "new@example.org")
+        with self.assertRaises(Error):
+            self.call("email/finish", token=token)
+
+    def test_w1_settings_and_legacy_update(self):
+        self.register()
+        a = dict(theme="system", skin="Native", numbers="auto", motion=False,
+                 hives=True, statistics=False, collections=False)
+        data = dict(display="Test", lang="en", tz="UTC", avatar="bee3d:Baby Bee")
+        self.call("settings", appearance=a, **data)
+        self.call("settings", **data)
+        self.assertEqual(self.call("me")["appearance"], a)
+        for change in (dict(avatar="https://invalid.example"),dict(appearance=dict(a,motion="false"))):
+            with self.assertRaises(Error):
+                self.call("settings", **(data | change))
+        self.assertFalse(self.call("me")["public"])
+        self.assertEqual(self.call("me")["avatar"], data["avatar"])
+
+    def test_card_projection_and_immediate_withdrawal(self):
+        target = str(self.register()["kkid"])
+        owner = self.cookie
+        self.cookie = secret()
+        self.call("register/start", username="Observer", email="observer@example.org", consent=True)
+        self.call("register/finish", token=self.mail.messages[-1][1].split("#")[1], password=self.pw)
+        with self.assertRaises(Error):
+            self.call("profile/card", kkid=target)
+        a = dict(theme="light", skin="Native", numbers="auto", motion=False,
+                 hives=False, statistics=False, collections=False)
+        settings = dict(display="Test", lang="ru", tz="UTC", appearance=a, public=True)
+        self.a.request(owner, "settings", settings)
+        view = self.call("profile/card", kkid=target)
+        self.assertEqual(set(view), {"profile"})
+        self.assertEqual(set(view["profile"]), {"display","username","avatar","bio","badges"})
+        settings["public"] = False
+        a["statistics"] = True
+        self.a.request(owner, "settings", settings)
+        self.assertEqual(self.call("profile/card", kkid=target), {"statistics":{"reports":0}})
+        a["statistics"] = False
+        self.a.request(owner, "settings", settings)
+        with self.assertRaises(Error):
+            self.call("profile/card", kkid=target)
+        with self.assertRaises(Error):
+            self.call("admin", action="overview", password=self.pw)
+
     def test_password_minimum_eight(self):
         self.call("register/start", username="KonturnayaKarta", email="test@example.org", consent=True)
         token = self.mail.messages[-1][1].split("#")[1]
@@ -299,6 +356,9 @@ class Http(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(
                     (await client.post(path, headers=headers, json=data)).status, 403
                 )
+                for bad in ({"Origin":"https://other.invalid"}, {"Origin":a.origin, "X-CSRF":"wrong"}):
+                    res = await client.post(path, headers=headers | bad, json=data)
+                    self.assertEqual(res.status, 403)
                 headers["Origin"] = a.origin
                 self.assertEqual(
                     (await client.post(path, headers=headers, json=data)).status, 200

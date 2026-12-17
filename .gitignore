@@ -8,3 +8,8 @@ data/
 private-art/
 *.lock
 *.sqlite3*
+
+WebsiteW1/node_modules/
+WebsiteW1/generated/
+WebsiteW1/demo/
+kk/w1/

@@ -1,0 +1,25 @@
+import approved from "../generated/images.json";
+import catalog from "../generated/catalog.json";
+import { stockNames } from "../generated/rules";
+const images: Record<string, string> = approved;
+export const entries = new Map(catalog.map((e) => [e.key, e]));
+export function imageFor(id: string) {
+  if (entries.get(id)?.visualStatus === "conflict") return;
+  return images[id.startsWith("npc:") ? "model:" + id : id];
+}
+export const itemKey = (i: number) =>
+  i < 3 ? "planter:" + stockNames[i] + " Planter" : "item:" + stockNames[i];
+export const cubKeys = [
+  "Robo",
+  "Stick",
+  "Brown",
+  "Doodle",
+  "Gingerbread",
+  "Noob",
+  "Gloomy",
+  "Peppermint",
+  "Snow",
+  "Bee",
+  "Star",
+  "Petal",
+].map((x) => "cub:" + x + " Cub");

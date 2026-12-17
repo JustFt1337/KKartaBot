@@ -19,7 +19,7 @@ from pathlib import Path
 from .runtime_lock import acquire_lock
 from .storage import digest
 
-SUPPORTED = (2, 3, 4, 5)
+SUPPORTED = (2, 3, 4, 5, 6)
 TABLES = (
     "users",
     "identities",
@@ -39,6 +39,7 @@ TABLES = (
     "pilot",
     "admin_requests",
     "initialization",
+    "appearance",
 )
 
 

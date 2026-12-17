@@ -4,6 +4,7 @@ import asyncio
 import hmac
 import json
 import logging
+import os
 import queue
 import re
 import smtplib
@@ -118,6 +119,10 @@ class Limits:
 
 
 def install(app, accounts, edge=None):
+    w1 = os.getenv("KK_WEBSITE_W1") == "1"
+    dist = WEB.parent / "w1"
+    if w1 and not (dist / "index.html").is_file():
+        raise RuntimeError("Missing WebsiteW1 build")
     limits = Limits()
     slots = asyncio.Semaphore(8)
 
@@ -157,11 +162,15 @@ def install(app, accounts, edge=None):
         res.headers.update(HEADERS)
         if res.status == 429:
             res.headers.setdefault("Retry-After", "60")
+        if w1 and req.path in PAGES:
+            res.headers["Content-Security-Policy"] += "; img-src 'self' data:; font-src 'self' data:"
         return res
 
     app.middlewares.append(protect)
 
     async def page(req):
+        if w1 and req.path in PAGES:
+            return web.Response(body=(dist / "index.html").read_bytes(), content_type="text/html", charset="utf-8")
         name = req.path[1:] if req.path in ("/style.css", "/app.js") else "index.html"
         return web.Response(
             body=(WEB / name).read_bytes(),
@@ -175,6 +184,8 @@ def install(app, accounts, edge=None):
 
     async def handle(req):
         op = req.match_info.get("op", "csrf")
+        if op == "profile/card":
+            require(w1, 404, "private")
         cookie = req.cookies.get(COOKIE, "")
         ip = req.headers.get("X-KK-IP") if edge else req.remote
         limits.check(("ip", ip), 180)
@@ -226,10 +237,11 @@ def install(app, accounts, edge=None):
             if op == "login":
                 limits.check(("login", ip, hashed(d["login"].strip().lower())), 5, 900)
                 remember = d.get("remember") is True
-            if op in ("recover/start", "register/start"):
+            if op in ("recover/start", "register/start", "email/start"):
                 limits.check(("mail", hashed(d["email"].strip().lower())), 3, 3600)
                 limits.check(("send", ip), 20, 3600)
             if op in (
+                "profile/card",
                 "pair/inspect",
                 "pair/decision",
                 "activate",
@@ -244,6 +256,8 @@ def install(app, accounts, edge=None):
                 limits.check((op, ip), 10)
             if op in (
                 "password",
+                "email/start",
+                "email/finish",
                 "deletion",
                 "logout-all",
                 "telegram/unlink",
@@ -271,6 +285,14 @@ def install(app, accounts, edge=None):
             )
         return res
 
+    if w1:
+        async def bundle(req):
+            name = req.match_info["file"]
+            if name not in ("app.js", "app.css", "Appearance.jpg", "Modal.jpg", "Palette.jpg"):
+                raise web.HTTPNotFound()
+            mime = {"js": "text/javascript", "css": "text/css", "jpg": "image/jpeg"}[name.split(".")[-1]]
+            return web.Response(body=(dist / name).read_bytes(), content_type=mime)
+        app.router.add_get("/w1/{file}", bundle)
     for path in PAGES + ["/style.css", "/app.js"]:
         app.router.add_get(path, page)
     app.router.add_get("/kk/v1/csrf", handle, allow_head=False)

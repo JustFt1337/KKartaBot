@@ -80,6 +80,7 @@ class BackupRestore(unittest.TestCase):
                     "users",
                     "identities",
                     "credentials",
+                    "appearance",
                     "web_sessions",
                     "licenses",
                     "profiles",
@@ -96,7 +97,7 @@ class BackupRestore(unittest.TestCase):
     def test_backup_verify_restore_preserves_rows(self):
         before = self.dump(self.db_path)
         info = backup(self.db_path, self.backup_path)
-        self.assertEqual(info["schema_versions"], [2, 3, 4, 5])
+        self.assertEqual(info["schema_versions"], [2, 3, 4, 5, 6])
         self.assertEqual(info["tables"]["users"], 1)
         self.assertEqual(info["tables"]["devices"], 1)
         self.assertEqual(info["tables"]["audit"], 1)

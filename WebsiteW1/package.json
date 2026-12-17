@@ -1,0 +1,18 @@
+{
+  "dependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  },
+  "scripts": {
+    "build": "node prepare.mjs && tsc && vite build",
+    "demo": "node prepare.mjs demo",
+    "test": "cd ../WebsiteW0 && node tests/gear.cjs && node tests/cells.cjs && node tests/mutations.cjs"
+  },
+  "devDependencies": {
+    "luau-web": "^1.5.1"
+  }
+}
