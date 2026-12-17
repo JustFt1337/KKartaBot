@@ -1,3 +1,4 @@
+import { HiveTransfer } from "./hiveTransfer";
 import { AdvisorSources } from "./advisorPanel";
 import { Picture } from "./picture";
 import { BondPanel, useBondPlanner } from "./bondPanel";
@@ -379,6 +380,7 @@ export function Games({ page, user }: { page: string; user: User | null }) {
         </div>
         <p>{t("До 40 последних правок в текущем черновике. История не хранится на сервере и сбрасывается при выходе из редактора или перезагрузке.", "Up to 40 recent edits in this draft. History is not stored on a server and resets when you leave the editor workspace or reload.")}</p>
       </section>}
+      {builder && <HiveTransfer cells={cells} apply={next=>set(next)} />}
       {builder && <HiveCompare cells={cells} baseline={baseline} save={setBaseline}
         inspect={index => {
           choose(index);
