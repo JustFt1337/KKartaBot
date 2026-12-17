@@ -38,6 +38,9 @@ ${login ? btn("Telegram", "location.hash='confirm'", "secondary") + line(link("r
   );
 }
 function render() {
+  hideHint();
+  const draft=$("#profile");
+  const inputs=draft && page==="settings" && tab===0 ? new FormData(draft) : null;
   choices.length = 0;
   saveAppearance();
   document.body.classList.toggle("still", motion);
@@ -65,6 +68,7 @@ function render() {
     (pages[page] || (["home", "product"].includes(page) ? storePage : auth))(),
     !!pages[page],
   );
+  if(inputs && $("#profile")) for(const [key,value] of inputs) $("#profile").elements[key].value=value;
   bindAssetExplorer();
   document.title = "KARTA · " + t(titles[page]);
   for (const el of document.querySelectorAll(".tabs .on"))

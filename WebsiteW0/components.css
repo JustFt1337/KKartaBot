@@ -66,7 +66,7 @@ dialog:has(.choice-body),dialog:has(#candidates){width:min(490px,96%);padding:20
 .cell[aria-pressed=true] .plate::after{content:"";position:absolute;inset:0;clip-path:var(--hex);background:var(--accent);opacity:.1}
 .cell[aria-pressed=true] .rim{background:var(--accent)}
 .cell.gift[aria-pressed=true] .rim{background:#fff322}
-.cell[aria-pressed=true]::after{content:"";position:absolute;top:-2%;width:17%;aspect-ratio:1;border:2px solid #141419;background:var(--accent);border-radius:50%}
+.cell[aria-pressed=true]::after{content:"";position:absolute;top:-2%;width:9%;aspect-ratio:1;border:1.5px solid #141419;background:var(--accent);border-radius:50%}
 .cell:hover .plate{filter:brightness(1.12)}
 @media(min-width:761px){
  .split:has(.comb){grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
@@ -132,4 +132,12 @@ nav button.bare{width:auto}
   .line.toolbar>.select{padding-inline:8px}
   .heading:has(+.grid) {justify-content:space-between}
   main>.tabs:has(button:nth-child(5)){display:grid;grid-template-columns:repeat(3,1fr)}
+}
+[role=tooltip]{position:fixed;inset:auto;margin:0;max-width:min(300px,92vw);font:500 13px/1.5 Inter,Arial,sans-serif;background:var(--nav);color:var(--fg);border:1px solid var(--edge);border-radius:10px;padding:8px 12px;box-shadow:0 6px 24px #0004;pointer-events:none}
+.comb .cell{pointer-events:none}
+.cell .rim{pointer-events:auto}
+.cell .gear,.cell em{pointer-events:auto}
+@media(min-width:901px) and (max-width:1080px){
+  header nav{gap:8px;margin:0}
+  header nav a,header nav button{white-space:nowrap}
 }

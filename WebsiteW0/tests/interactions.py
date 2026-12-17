@@ -18,7 +18,7 @@ with sync_playwright() as pw:
    el=p.locator(q).first
    el.tap() if width<768 else el.click()
   def pick(i,n):
-   click('[data-select="'+str(i)+'"]')
+   p.locator('main .select').nth(i).click()
    click('#opt-'+str(n))
   click('.footer button')
   for el in p.locator('dialog summary').all():el.click()

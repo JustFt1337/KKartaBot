@@ -21,6 +21,7 @@ jobs:
       - working-directory: WebsiteW0
         run: |
           node tests/gear.cjs
+          node tests/cells.cjs
           node tests/mutations.cjs
           python tests/review02.py
           W02_BASE="$RUNNER_TEMP/WebsiteW0" python tests/w02.py

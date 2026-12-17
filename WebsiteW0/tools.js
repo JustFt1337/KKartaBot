@@ -67,7 +67,7 @@ function hivePage() {
       titles[page],
       btn(
         t("Загрузить демо|Load demo"),
-        "hive=sample();render();notice('Пример загружен|Sample loaded')",
+        "hive=sample();beeSlot=0;render();notice('Пример загружен|Sample loaded')",
       ),
     ) +
     '<div class="split">' +

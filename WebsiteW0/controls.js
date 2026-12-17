@@ -16,6 +16,17 @@ function openChoices(trigger) {
     ${searchable ? `<input role="combobox" aria-controls="options" aria-expanded="true" aria-autocomplete="list" aria-label="${t("Поиск|Search")}" placeholder="${t("Поиск|Search")}" type="search">` : ""}
     ${filters.map(group).join("")}
     <div role="listbox" id="options" aria-labelledby="choice-title"></div></div>`);
+  if(matchMedia("(min-width: 760px) and (min-height: 580px)").matches) {
+    const rect=trigger.getBoundingClientRect();
+    const below=innerHeight-rect.bottom-20, above=rect.top-20;
+    const space=Math.max(below,above);
+    if(space>340 && name!=="Bee") {
+      const w=Math.min(innerWidth-32,Math.max(rect.width,340));
+      Object.assign(dlg.style,{margin:"0",width:w+"px",left:Math.max(16,Math.min(rect.left,innerWidth-w-16))+"px",
+        top:below>=above?rect.bottom+5+"px":"auto",bottom:above>below?innerHeight-rect.top+5+"px":"auto"});
+      $(".choice-body").style.maxHeight=space-90+"px";
+    }
+  }
   trigger.setAttribute("aria-expanded","true");
   dlg.addEventListener("close",()=>trigger.setAttribute("aria-expanded","false"),{once:true});
   const search = dlg.querySelector("input"), list = $("#options");
@@ -79,3 +90,25 @@ dlg.addEventListener("pointerdown",e=>{
   const r=dlg.getBoundingClientRect();
   if(e.target===dlg && (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom)) dlg.close();
 });
+
+// A single, non-interactive tooltip in the top layer. The cell's accessible
+// name contains the same details for touch readers and keyboard navigation.
+const hint = document.createElement("div");
+hint.popover = "manual";
+hint.setAttribute("role","tooltip");
+document.body.append(hint);
+function hideHint() {hint.hidePopover?.()}
+function showHint(e) {
+  const cell=e.target.closest("[data-hint]");
+  if (!cell || (e.type==="focusin" && !cell.matches(":focus-visible")) || e.pointerType==="touch" || dlg.open || !hint.showPopover) return;
+  hint.textContent=cell.dataset.hint;
+  hint.showPopover();
+  const r=cell.getBoundingClientRect();
+  hint.style.left=Math.max(8,Math.min(innerWidth-hint.offsetWidth-8,r.left+(r.width-hint.offsetWidth)/2))+"px";
+  hint.style.top=(r.top>hint.offsetHeight+12?r.top-hint.offsetHeight-6:r.bottom+6)+"px";
+}
+document.addEventListener("pointerover",showHint);
+document.addEventListener("focusin",showHint);
+for(const event of ["pointerout","focusout","pointerdown","scroll"])
+  document.addEventListener(event,hideHint,true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")hideHint()});

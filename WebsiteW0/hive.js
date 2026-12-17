@@ -23,7 +23,7 @@ function hiveRenderer(cells, selected=-1, action="") {
       : `<b>${bee.slice(0,3)}</b>`;
     const gear=cell.equip ? '<span class="gear">'+assetPicture("beequip:"+cell.equip,25)+'</span>' : "";
     const tag=action?"button":"span";
-    return `<${tag} data-cell="${key}" aria-label="${esc(label)}" title="${esc(label)}" class="cell ${cell.gift?"gift":""}" style="${style}"
+    return `<${tag} data-cell="${key}" aria-label="${esc(label)}" data-hint="${esc(label)}" class="cell ${cell.gift?"gift":""}" style="${style}"
       ${action?`type="button" aria-pressed="${selected===i}" onclick="${action}(${i})"`:""}>
       <span class="rim"><span class="plate">${face}</span></span><em>${cell.level}</em>${gear}</${tag}>`;
   }).join("")+"</div>";

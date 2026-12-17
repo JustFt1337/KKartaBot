@@ -84,15 +84,25 @@ const brand = () => link("home", "KARTA", "brand"),
         btn(icon("tune"), "preferences()", "bare", "Design") +
         btn(icon("menu"), "modal(navigation())", "bare mobile", "Menu"),
     );
+function showTools(){
+  if(!$(".tile")){
+    window.addEventListener("hashchange",()=>$(".tile")?.parentElement.previousElementSibling.scrollIntoView(),{once:true});
+    location.hash="home";
+  } else $(".tile").parentElement.previousElementSibling.scrollIntoView();
+}
 function shell(body, workspace) {
-  let top = `<header>${brand()}<nav>${link("home") + '<a href="#tools" onclick="event.preventDefault();document.querySelector(\'.tile\')?.scrollIntoView() || (page!==\'home\' && page!==\'product\' && (location.hash=\'home\'))">'+t("Инструменты|Tools")+"</a>" + btn(t("Помощь|Help"), "help()", "bare") + link("dash", "Workspace " + icon("up"))}</nav>${controls()}${link("login", t("Войти|Sign in"), "primary")}</header>`;
+  const toolsLink = btn(t("Инструменты|Tools"),"showTools()","bare");
+  const helpLink = btn(t("Помощь|Help"),"help()","bare");
+  let top = `<header>${brand()}<nav>${link("product")+toolsLink+helpLink+link("dash","Workspace "+icon("up"))}</nav>${controls()}${link("login",t("Войти|Sign in"),"primary")}</header>`;
   return workspace
     ? `<aside>${brand()}${navigation()}${link("settings", av(avatar, 36) + "<b>" + esc(display) + "</b>" + icon("next"), "foot")}</aside><article><header>${btn(icon("menu"), "modal(navigation())", "bare mobile", "Menu")}<div class="mobile">${brand()}</div><div class="desktop">Workspace　 /　 ${t(titles[page])}</div><span class="grow"></span>${tag("Демо|Demo")}${controls().replace(btn(icon("menu"), "modal(navigation())", "bare mobile", "Menu"), "")}</header><main>${body}</main></article>`
     : top + '<main class="public">' + body + "</main>";
 }
 const dlg = $("dialog");
 function modal(s) {
+  dlg.removeAttribute("style");
   dlg.innerHTML = btn(icon("close"), "dlg.close()", "bare close", "Close") + s;
+  dlg.setAttribute("aria-label",dlg.querySelector("h2")?.textContent || dlg.querySelector("img")?.alt || t("Меню|Menu"));
   if (!dlg.open) dlg.showModal();
 }
 let timer;
@@ -154,7 +164,7 @@ function storePage() {
           `<div class="art">${[
             ["b2", "b0", "b1"],
             ["a2", "a5", "a9"],
-            ["i8", "i14", "i5"],
+            ["i8", "i14", "i10"],
           ][i]
             .map((x) => pic(x, 52))
             .join(

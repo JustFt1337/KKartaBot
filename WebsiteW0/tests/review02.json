@@ -47,6 +47,7 @@
     "bee:Rage Bee": "private/Rage.webp",
     "bee3d:Cobalt Bee": "private/model-Cobalt.webp",
     "bee:Gummy Bee": "private/Gummy.webp",
+    "item:Blueberry": "private/blueberry.webp",
     "bee3d:Exhausted Bee": "private/model-Exhausted.webp",
     "model:npc:Panda Bear": "private/panda-bear.webp",
     "bee:Honey Bee": "private/Honey.webp",
@@ -69,13 +70,17 @@
     "bee3d:Cool Bee": "private/model-Cool.webp",
     "bee3d:Lion Bee": "private/model-Lion.webp",
     "bee:Bubble Bee": "private/Bubble.webp",
+    "item:Red Extract": "private/red-extract.webp",
     "bee:Hasty Bee": "private/Hasty.webp",
     "bee:Exhausted Bee": "private/Exhausted.webp",
+    "cub:Noob Cub": "private/cub-Noob.png",
+    "cub:Robo Cub": "private/cub-Robo.png",
     "bee3d:Vector Bee": "private/model-Vector.webp",
     "bee:Fire Bee": "private/Fire.webp",
     "bee:Puppy Bee": "private/Puppy.webp",
     "model:npc:Spirit Bear": "private/spirit-bear.webp",
     "model:npc:Sun Bear": "private/sun-bear.webp",
+    "item:Blue Extract": "private/blue-extract.webp",
     "bee3d:Bumble Bee": "private/model-Bumble.webp",
     "bee3d:Festive Bee": "private/model-Festive.webp",
     "model:npc:Dapper Bear": "private/dapper-bear.webp",
@@ -84,6 +89,7 @@
     "model:npc:Robo Bear": "private/robo-bear.webp",
     "bee3d:Frosty Bee": "private/model-Frosty.webp",
     "bee3d:Bomber Bee": "private/model-Bomber.webp",
+    "cub:Peppermint Cub": "private/cub-Peppermint.png",
     "bee:Demo Bee": "private/Demo.webp",
     "bee:Lion Bee": "private/Lion.webp",
     "bee3d:Spicy Bee": "private/model-Spicy.webp",
@@ -96,14 +102,21 @@
     "bee:Vicious Bee": "private/Vicious.webp",
     "bee3d:Riley Bee": "private/model-Riley.webp",
     "bee:Stubborn Bee": "private/Stubborn.webp",
+    "cub:Brown Cub": "private/cub-Brown.png",
+    "cub:Petal Cub": "private/cub-Petal.webp",
+    "item:Gumdrops": "private/gumdrops.webp",
+    "cub:Snow Cub": "private/cub-Snow.png",
     "bee3d:Shocked Bee": "private/model-Shocked.webp",
+    "item:Strawberry": "private/strawberry.webp",
     "bee3d:Photon Bee": "private/model-Photon.webp",
     "bee:Tadpole Bee": "private/Tadpole.webp",
     "bee:Demon Bee": "private/Demon.webp",
     "bee3d:Bear Bee": "private/model-Bear.webp",
+    "item:Glitter": "private/glitter.webp",
     "bee3d:Shy Bee": "private/model-Shy.webp",
     "bee:Vector Bee": "private/Vector.webp",
     "bee:Cobalt Bee": "private/Cobalt.webp",
+    "item:Field Dice": "private/field-dice.webp",
     "bee:Brave Bee": "private/Brave.webp",
     "bee3d:Bucko Bee": "private/model-Bucko.webp",
     "bee:Looker Bee": "private/Looker.webp",
@@ -117,10 +130,13 @@
     "bee3d:Music Bee": "private/model-Music.webp",
     "bee3d:Honey Bee": "private/model-Honey.webp",
     "model:npc:Mother Bear": "private/mother-bear.webp",
+    "cub:Gingerbread Cub": "private/cub-Gingerbread.png",
+    "item:Pineapple": "private/pineapple.webp",
     "item:Royal Jelly": "private/royal-jelly.webp",
     "model:npc:Polar Bear": "private/polar-bear.webp",
     "bee3d:Vicious Bee": "private/model-Vicious.webp",
     "bee:Cool Bee": "private/Cool.webp",
+    "item:Sunflower Seed": "private/sunflower-seed.webp",
     "bee3d:Bubble Bee": "private/model-Bubble.webp",
     "bee3d:Puppy Bee": "private/model-Puppy.webp",
     "bee3d:Fire Bee": "private/model-Fire.webp",
@@ -133,15 +149,21 @@
     "bee:Riley Bee": "private/Riley.webp",
     "bee3d:Demo Bee": "private/model-Demo.webp",
     "bee3d:Digital Bee": "private/model-Digital.webp",
+    "cub:Doodle Cub": "private/cub-Doodle.png",
     "bee3d:Brave Bee": "private/model-Brave.webp",
     "bee3d:Hasty Bee": "private/model-Hasty.webp",
     "bee:Shocked Bee": "private/Shocked.webp",
     "bee3d:Windy Bee": "private/model-Windy.webp",
+    "cub:Gloomy Cub": "private/cub-Gloomy.png",
     "model:npc:Gummy Bear": "private/gummy-bear.webp",
     "bee:Windy Bee": "private/Windy.webp",
     "model:npc:Black Bear": "private/black-bear.webp",
+    "item:Oil": "private/oil.webp",
     "bee:Precise Bee": "private/Precise.webp",
+    "cub:Star Cub": "private/cub-Star.png",
+    "cub:Stick Cub": "private/cub-Stick.png",
     "bee:Diamond Bee": "private/Diamond.webp",
+    "cub:Bee Cub": "private/cub-Bee.png",
     "bee3d:Rascal Bee": "private/model-Rascal.webp",
     "bee:Fuzzy Bee": "private/Fuzzy.webp",
     "bee:Baby Bee": "private/Baby.webp",
@@ -180,6 +202,11 @@
       "Gummy.webp",
       "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/gummyface.webp",
       "f77031f103a302cece884dc6a8aaab186e53c02a8ee9df2fc5df350ba95a33b3"
+    ],
+    [
+      "blueberry.webp",
+      "jeremy-cdc/bee-swarm-simulator/ad7cd635788469c4c981bc3361b8632889ede229/public/assets/images/items/resources/blueberry.webp",
+      "40f5a71929ec608acad40233b8984c29c1fac37fc920ac85292cfd4a75f7e553"
     ],
     [
       "model-Exhausted.webp",
@@ -292,6 +319,11 @@
       "443d0ef47df5166dc7b38b3d0783ce22219572aefec609a20a14a88b55bc903d"
     ],
     [
+      "red-extract.webp",
+      "jeremy-cdc/bee-swarm-simulator/ad7cd635788469c4c981bc3361b8632889ede229/public/assets/images/items/resources/red-extract.webp",
+      "28b7e8b847621b7af57ed070f32d04c536caa3acb104d6ca4183be0efd8c9918"
+    ],
+    [
       "Hasty.webp",
       "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/hastyface.webp",
       "9b03a084fe9ce8969d4993387bc2e0e922676dd77e6d45d633929c7b3dd8af69"
@@ -300,6 +332,16 @@
       "Exhausted.webp",
       "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/exhaustedface.webp",
       "3a83aaf8b3a3df202534794b06c433cfcbb241908f34f123998aef0ae8403e1d"
+    ],
+    [
+      "cub-Noob.png",
+      "m4thcreator/BSSTrades/a7be302b8c63c982971c05268d887f940a57be36/imageslibrary/cub_skins/NoobCub.png",
+      "b899fc363f478164f7acc010d3ecfa0e70ce1b9c8aac40c3d3df7abec9f97152"
+    ],
+    [
+      "cub-Robo.png",
+      "m4thcreator/BSSTrades/a7be302b8c63c982971c05268d887f940a57be36/imageslibrary/cub_skins/RoboCub.png",
+      "09aee4934516eb1d1c5bb0faaf3b6855c729309a647ccf2e224095775f9e8a8c"
     ],
     [
       "model-Vector.webp",
@@ -325,6 +367,11 @@
       "sun-bear.webp",
       "jeremy-cdc/bee-swarm-simulator/ad7cd635788469c4c981bc3361b8632889ede229/public/assets/images/bears/sun-bear.webp",
       "9f9dd71941702eebd84d0deae72c38fc7f8d71873d3915a4d65dc09a691859ec"
+    ],
+    [
+      "blue-extract.webp",
+      "jeremy-cdc/bee-swarm-simulator/ad7cd635788469c4c981bc3361b8632889ede229/public/assets/images/items/resources/blue-extract.webp",
+      "c920d387ab3d2479c0929e92c2a2b67b08811ddeaab0d77f43f57a1d53f4a989"
     ],
     [
       "model-Bumble.webp",
@@ -365,6 +412,11 @@
       "model-Bomber.webp",
       "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Bomber_Bee (1).webp",
       "6f047636d868d19273426eceb7330cb8b8f3cc02dc8a42a6317824d96d171198"
+    ],
+    [
+      "cub-Peppermint.png",
+      "m4thcreator/BSSTrades/a7be302b8c63c982971c05268d887f940a57be36/imageslibrary/cub_skins/PeppermintRoboCub.png",
+      "1b3c320797f8c4f4b4d058c059b7fa4860d1957383679ae5414fb7a09cb33f5d"
     ],
     [
       "Demo.webp",
@@ -427,9 +479,34 @@
       "8f6bd34d48eda19d2d342b6b94756339a97b4fca56db9c7e26353f912bfe8545"
     ],
     [
+      "cub-Brown.png",
+      "m4thcreator/BSSTrades/a7be302b8c63c982971c05268d887f940a57be36/imageslibrary/cub_skins/BrownCub.png",
+      "215adc34a32bb7528d9161165f9b070ba8954d633f3e95699884d9c7d6e80602"
+    ],
+    [
+      "cub-Petal.webp",
+      "m4thcreator/BSSTrades/a7be302b8c63c982971c05268d887f940a57be36/imageslibrary/cub_skins/Petal_Cub.webp",
+      "c7a79eb6a725694bf370e6fb6932cfe9eacee83df710a5c8a4891b9ff9ead530"
+    ],
+    [
+      "gumdrops.webp",
+      "jeremy-cdc/bee-swarm-simulator/ad7cd635788469c4c981bc3361b8632889ede229/public/assets/images/items/resources/gumdrops.webp",
+      "8dd5dcfa05b0dea95f3f96ff3819d9568a63a7dd6732720be9af479afeef87bb"
+    ],
+    [
+      "cub-Snow.png",
+      "m4thcreator/BSSTrades/a7be302b8c63c982971c05268d887f940a57be36/imageslibrary/cub_skins/SnowCub.png",
+      "45fc261ef6e3403e8aa0de08a84351b04d539318906cbe8889003ccd4834ed59"
+    ],
+    [
       "model-Shocked.webp",
       "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Shocked_Bee.webp",
       "2cc230d86b774385cf256ecba58f61db59dabc5bf1d06b2139472af87c3f16ec"
+    ],
+    [
+      "strawberry.webp",
+      "jeremy-cdc/bee-swarm-simulator/ad7cd635788469c4c981bc3361b8632889ede229/public/assets/images/items/resources/strawberry.webp",
+      "11920d21e5210f5dcf0d447bd01affdb084872aa65241767b126283155f3e70d"
     ],
     [
       "model-Photon.webp",
@@ -452,6 +529,11 @@
       "c317d81370a544879d8d014d6a1128320de991f886fe9c5437924842e9204b70"
     ],
     [
+      "glitter.webp",
+      "jeremy-cdc/bee-swarm-simulator/ad7cd635788469c4c981bc3361b8632889ede229/public/assets/images/items/resources/glitter.webp",
+      "0a2d38fb5ec1f87f089e69bdccaee569acfca24f3953dd66e7494e0f082ceeda"
+    ],
+    [
       "model-Shy.webp",
       "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Shy_Bee.webp",
       "00a372762d1174a0016d05bfc65f4f17a2070e7f275b491fb3e16d681138e85a"
@@ -465,6 +547,11 @@
       "Cobalt.webp",
       "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/cobaltface.webp",
       "5cc03d535b5b3757005e1a0726984868cae542414d8f20dd6b727623a9826dac"
+    ],
+    [
+      "field-dice.webp",
+      "jeremy-cdc/bee-swarm-simulator/ad7cd635788469c4c981bc3361b8632889ede229/public/assets/images/items/resources/field-dice.webp",
+      "cfd38193fea684b9c03ba6456f81d4e0a0fa3c60a395c1845d5a135be88a148c"
     ],
     [
       "Brave.webp",
@@ -532,6 +619,16 @@
       "2ec3d2e7bebfb77184571dcb1e92066430ee5020e574a481a8a9974b9eb26bf3"
     ],
     [
+      "cub-Gingerbread.png",
+      "m4thcreator/BSSTrades/a7be302b8c63c982971c05268d887f940a57be36/imageslibrary/cub_skins/GingerbreadCub.png",
+      "ce9f12eff4984fac060c868d549c0f9ee82757cdd973510ae5b9835988860e7e"
+    ],
+    [
+      "pineapple.webp",
+      "jeremy-cdc/bee-swarm-simulator/ad7cd635788469c4c981bc3361b8632889ede229/public/assets/images/items/resources/pineapple.webp",
+      "1b650365090b149d08b6662200cc176c10fb1812eff194811c2e5cd1f0cd5c03"
+    ],
+    [
       "royal-jelly.webp",
       "jeremy-cdc/bee-swarm-simulator/ad7cd635788469c4c981bc3361b8632889ede229/public/assets/images/items/resources/royal-jelly.webp",
       "5ff5d342bcfc56a2860544052af3fd590b45a58865daddd26fdadae1a6fa06e1"
@@ -550,6 +647,11 @@
       "Cool.webp",
       "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/coolface.webp",
       "d31f6639b953470cf48a07ed7003f4fb4b4ec880dba918f57552611809ae3a04"
+    ],
+    [
+      "sunflower-seed.webp",
+      "jeremy-cdc/bee-swarm-simulator/ad7cd635788469c4c981bc3361b8632889ede229/public/assets/images/items/resources/sunflower-seed.webp",
+      "03a6f2429103613e4aeb38d9928c07f2eff8b2d6436cf0c9d372fba5a329893a"
     ],
     [
       "model-Bubble.webp",
@@ -612,6 +714,11 @@
       "388e5a7f6b7de265b7e9c09bc4b3fbff43e19dee119a86c8ea0cfc43b8cf1f57"
     ],
     [
+      "cub-Doodle.png",
+      "m4thcreator/BSSTrades/a7be302b8c63c982971c05268d887f940a57be36/imageslibrary/cub_skins/DoodleCub.png",
+      "bea5d5f775f8f1fa13f98c83a4b8a3979a57a21125a2ea4f925eb860789d52b5"
+    ],
+    [
       "model-Brave.webp",
       "Draseko27/T2A-Projekt/a21335baedcc730e6beaeb2c5bc7f715a0dc1d35/photos/Brave_Bee.webp",
       "41358027013dbb8da93a77253df7a1b12f08eb976a99d1562aa35d703f961a0d"
@@ -632,6 +739,11 @@
       "a870b339d77379ba8efaee08b71fd5c09bc86f232470c54e8643f2f882cc01bd"
     ],
     [
+      "cub-Gloomy.png",
+      "m4thcreator/BSSTrades/a7be302b8c63c982971c05268d887f940a57be36/imageslibrary/cub_skins/Gloomy_Cub.png",
+      "9021382d1c0c3be8cf8112576c686564cc5f7a6b702978fe417d2ae064470046"
+    ],
+    [
       "gummy-bear.webp",
       "jeremy-cdc/bee-swarm-simulator/ad7cd635788469c4c981bc3361b8632889ede229/public/assets/images/bears/gummy-bear.webp",
       "6dcda0506ecf472c6977b916c7b67f99f57bc0b5f98ed23723f2f07e0a6ee6b6"
@@ -647,14 +759,34 @@
       "500efbfdb143243fa92ae9164058050471943c9b2140f716363d217141b4256e"
     ],
     [
+      "oil.webp",
+      "jeremy-cdc/bee-swarm-simulator/ad7cd635788469c4c981bc3361b8632889ede229/public/assets/images/items/resources/oil.webp",
+      "e4774858996104ad54b770a14125a4eae0578b042265dc59ecaa0e452ac3f422"
+    ],
+    [
       "Precise.webp",
       "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/preciseface.webp",
       "362f1397322f3448786e45a53a688c23a970c0cdc77ec54009a975d91b2cb44a"
     ],
     [
+      "cub-Star.png",
+      "m4thcreator/BSSTrades/a7be302b8c63c982971c05268d887f940a57be36/imageslibrary/cub_skins/StarCub.png",
+      "3dd286db18e1cbc74cc7da1bff8f80a815a47c1c082f15b319b159d0c5179a2d"
+    ],
+    [
+      "cub-Stick.png",
+      "m4thcreator/BSSTrades/a7be302b8c63c982971c05268d887f940a57be36/imageslibrary/cub_skins/StickCub.png",
+      "5828067305380e1aaf3cd989145def7b884be8a6a663051966c35df3718f700c"
+    ],
+    [
       "Diamond.webp",
       "SoHpNiL/BeeSwarmLiveDevelopment/9eca032e59d3a1dd7dc0c336d033e41609cbdde0/public/bees/diamondface.webp",
       "d416b24f4d8c6f2018f71104783f97d79201151f8ebb433b7d35a7fcc28b7a55"
+    ],
+    [
+      "cub-Bee.png",
+      "m4thcreator/BSSTrades/a7be302b8c63c982971c05268d887f940a57be36/imageslibrary/cub_skins/BeeCub.png",
+      "c2ab269f2719a14d5c6c78caf7c2d5c5b87d7c2946634266dbf2cb43ef557fa8"
     ],
     [
       "model-Rascal.webp",
