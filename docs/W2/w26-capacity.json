@@ -1,0 +1,21 @@
+{
+  "cleanup_rounds": 6,
+  "cpu_seconds": 3.63,
+  "dedup_after_row_purge": "not guaranteed; same id can start a new receipt",
+  "eligible_receipts_after_expiry": 0,
+  "foreign_key_errors": 0,
+  "integrity": "ok",
+  "manual_json_local_p95_ms": 3.679,
+  "peak_live_receipts": 1024,
+  "peak_rss_kib": 182424,
+  "profiles": 64,
+  "receipts_in_memory_before_expiry": 960,
+  "receipts_per_profile_before_handoff": 16,
+  "remaining_original_events_after_cleanup": 0,
+  "retransmitted": 280,
+  "scope": "temporary SQLite 007, synthetic/Local; no network or production data",
+  "unique_events": 2560,
+  "unique_manual_json": 64,
+  "wall_seconds": 3.641,
+  "write_p95_ms": 1.532
+}
