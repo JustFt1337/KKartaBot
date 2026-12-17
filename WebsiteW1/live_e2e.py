@@ -73,6 +73,39 @@ async def run(root):
             async def refresh():
                 async with page.expect_response(lambda r: r.url.endswith("/kk/v2/latest")):
                     await section.get_by_role("button", name="Refresh", exact=True).click()
+            # Optional visual probes purposely hold one LOCAL response and simulate a 503.
+            # Never mistake these transient-state captures for observed production failures.
+            if os.getenv("W2_SCREENSHOTS"):
+                await page.set_viewport_size({"width":390,"height":844})
+                pending, release = asyncio.Event(), asyncio.Event()
+                async def hold(route):
+                    pending.set()
+                    await release.wait()
+                    await route.continue_()
+                await page.route("**/kk/v2/latest",hold)
+                try:
+                    await visit()
+                    await asyncio.wait_for(pending.wait(),8)
+                    await expect(section.get_by_text("Loading observations…")).to_be_visible()
+                    await capture("w24-mobile-dark-loading-controlled-delay")
+                finally:
+                    release.set()
+                await expect(section.get_by_text("No observations yet.", exact=False)).to_be_visible()
+                await page.unroute("**/kk/v2/latest",hold)
+                with db.tx() as c:
+                    c.execute("UPDATE appearance SET theme='light' WHERE uid='u0'")
+                await page.set_viewport_size({"width":1280,"height":900})
+                async def unavailable(route):
+                    await route.fulfill(status=503,json={"error":"local_visual_fixture"})
+                await page.route("**/kk/v2/latest",unavailable)
+                await visit()
+                await expect(section.get_by_text("Observations could not be refreshed.",exact=False)).to_be_visible()
+                await expect(section.locator("dd")).to_have_count(0)
+                await expect(page.locator("body")).to_have_attribute("data-theme","light")
+                await capture("w24-desktop-light-error-controlled-503")
+                await page.unroute("**/kk/v2/latest",unavailable)
+                with db.tx() as c:
+                    c.execute("UPDATE appearance SET theme='dark' WHERE uid='u0'")
             await visit()
             await expect(section.get_by_text("No observations yet.", exact=False)).to_be_visible()
             await capture("w24-desktop-dark-empty")
