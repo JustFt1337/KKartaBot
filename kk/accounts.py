@@ -18,12 +18,15 @@ from .protocol import Error, require
 from .storage import digest
 
 
+AVATARS = json.loads(Path(__file__).with_name("avatars.json").read_text())
+
+
 def migrate(db):
     with db.tx() as c:
         c.execute(
             "CREATE TABLE IF NOT EXISTS schema_versions(v INTEGER PRIMARY KEY, checksum TEXT, applied INTEGER)"
         )
-        for v in (2, 3, 4, 5):
+        for v in (2, 3, 4, 5, 6):
             body = Path(__file__).with_name(f"{v:03}.sql").read_text(encoding="utf-8")
             checksum = digest(body.encode())
             row = c.execute(
@@ -252,6 +255,7 @@ class Accounts:
             "recover/finish",
             "telegram/link/start",
             "telegram/unlink",
+            "email/start",
             "logout-all",
             "deletion",
             "admin",
@@ -586,6 +590,8 @@ class Accounts:
             return {"_cookie": secret()}
         if op == "me":
             del u["uid"]
+            prefs = get(c, "SELECT skin,theme,numbers,motion,hives,statistics,collections FROM appearance WHERE uid=?", uid)
+            u["appearance"] = dict(prefs) if prefs else None
             u.update(email=None, telegram=None, sessions=[])
             u.update(
                 dict(c.execute("SELECT kind,value FROM identities WHERE uid=?", (uid,)))
@@ -602,6 +608,26 @@ class Accounts:
                 u.update(rights.dispatch(c, uid, op, {}, now))
             return u
         require(u["state"] == "active", 403, "verify_email")
+        if op == "email/start":
+            address = d["email"].strip().lower()
+            require(len(address) <= 254 and re.fullmatch(r"[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,63}", address), 422, "email")
+            c.execute("DELETE FROM challenges WHERE uid=? AND purpose='change'", (uid,))
+            if not identity(c, "email", address):
+                token = secret()
+                c.execute(
+                    "INSERT INTO challenges(id,purpose,secret,uid,browser,address,expires) VALUES(?,'change',?,?,?,?,?)",
+                    (secret(), hashed(token), uid, s["sid"], address, now + 900),
+                )
+                self.mail(address, self.origin + "/security#" + token)
+            return {}
+        if op == "email/finish":
+            r = get(c, "SELECT address FROM challenges WHERE purpose='change' AND uid=? AND browser=? AND secret=? AND expires>?",
+                    uid, s["sid"], hashed(d["token"]), now)
+            require(r, 400, "expired")
+            require(c.execute("UPDATE identities SET value=?,verified=? WHERE uid=? AND kind='email'",
+                              (r["address"], now, uid)).rowcount == 1, 409, "conflict")
+            self.reset(c, uid)
+            return {"_cookie": secret()}
         if op == "sessions/revoke":
             require(
                 c.execute(
@@ -640,6 +666,17 @@ class Accounts:
                     )
                 )
             )
+            avatar = d.get("avatar", "")
+            require(not avatar or avatar in AVATARS, 422, "avatar")
+            if "appearance" in d:
+                a = d["appearance"]
+                flags = ("motion", "hives", "statistics", "collections")
+                require(type(a) is dict and a["skin"] in ("Graphite", "Soft Glass", "Native")
+                        and a["theme"] in ("light", "dark", "system")
+                        and a["numbers"] in ("auto", "ru-RU", "en-US")
+                        and all(type(a[k]) is bool for k in flags))
+                c.execute("INSERT OR REPLACE INTO appearance VALUES(?,?,?,?,?,?,?,?)",
+                          (uid, a["skin"], a["theme"], a["numbers"], *(a[k] for k in flags)))
             c.execute(
                 "UPDATE users SET display=?,avatar=?,lang=?,tz=?,bio=?,public=? WHERE uid=?",
                 (

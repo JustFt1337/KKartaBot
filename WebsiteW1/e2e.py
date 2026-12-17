@@ -1,0 +1,336 @@
+"""Run PYTHONPATH=. python WebsiteW1/e2e.py after npm run build. Disposable TLS origin only."""
+
+import asyncio, os, ssl, subprocess, tempfile
+from pathlib import Path
+import pyotp
+from aiohttp import web
+from playwright.async_api import async_playwright
+from kk.accounts import Accounts, secret
+from kk.account_stats import AccountStats
+from kk.cabinet import MemoryMail, install
+from kk.api import application
+from kk.pipeline import Local
+
+
+async def run(folder):
+    os.environ["KK_WEBSITE_W1"] = "1"
+    now = 1800000000
+    out = Path(os.getenv("W1_OUTPUT", folder))
+    out.mkdir(exist_ok=True, parents=True)
+    subprocess.run(
+        [
+            "openssl",
+            "req",
+            "-x509",
+            "-newkey",
+            "rsa:2048",
+            "-nodes",
+            "-days",
+            "1",
+            "-subj",
+            "/CN=localhost",
+            "-keyout",
+            "key",
+            "-out",
+            "cert",
+        ],
+        cwd=folder,
+        stderr=subprocess.DEVNULL,
+        check=True,
+    )
+    tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    tls.load_cert_chain(folder / "cert", folder / "key")
+    db = AccountStats(folder / "test.sqlite", clock=lambda: now)
+    mail = MemoryMail()
+    accounts = Accounts(db, mail, "https://127.0.0.1:18443")
+    origin = accounts.origin
+    app = application(db, Local(), False)
+    install(app, accounts)
+    runner = web.AppRunner(app, access_log=None)
+    await runner.setup()
+    await web.TCPSite(runner, "127.0.0.1", 18443, ssl_context=tls).start()
+    errors = []
+    async with async_playwright() as pw:
+        browser = await pw.chromium.launch(
+            executable_path=os.getenv("W1_BROWSER"), args=["--no-sandbox"]
+        )
+
+        async def open_page(width=390, record=True):
+            size = dict(width=width, height=844 if width < 800 else 1000)
+            context = await browser.new_context(
+                ignore_https_errors=True,
+                base_url=origin,
+                viewport=size,
+                **(
+                    dict(record_video_dir=folder, record_video_size=size)
+                    if record and out != folder
+                    else {}
+                )
+            )
+            page = await context.new_page()
+            page.set_default_timeout(4500)
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.on(
+                "console",
+                lambda m: (
+                    errors.append(m.text[:90])
+                    if "Content Security Policy" in m.text
+                    else None
+                ),
+            )
+            return page
+
+        async def finish(p, name):
+            video = p.video
+            await p.context.close()
+            if video:
+                await video.save_as(out / (name + ".webm"))
+
+        async def shot(p, name):
+            await p.wait_for_timeout(450)
+            assert await p.evaluate(
+                "document.documentElement.scrollWidth<=innerWidth+1"
+            ), name
+            await p.screenshot(path=out / (name + ".png"), full_page=True)
+
+        async def goto(p, path):
+            await p.goto(path)
+            await p.wait_for_selector("main:not([aria-busy])")
+
+        async def submit(p, selector, op):
+            async with p.expect_response(
+                lambda r: r.url == origin + "/kk/v1/" + op
+            ) as event:
+                await p.locator(selector).first.click()
+            r = await event.value
+            assert r.status == 200, (op, r.status, (await r.json()).get("error"))
+            return await r.json() if op in ("admin", "telegram/link/start") else None
+
+        async def register(p, name, password):
+            await goto(p, "/register")
+            await p.fill("[name=username]", name)
+            await p.fill("[name=email]", name + "@example.invalid")
+            await p.check("[name=consent]")
+            await p.wait_for_timeout(650)
+            await submit(p, "form button", "register/start")
+            await p.wait_for_timeout(700)
+            await goto(p, mail.messages[-1][1])
+            await p.fill("[name=password]", password)
+            await p.wait_for_timeout(600)
+            await submit(p, "form button", "register/finish")
+            await p.wait_for_url(origin + "/account")
+            await p.wait_for_selector("article main")
+
+        async def login(p, name, password, path="/login"):
+            await goto(p, path)
+            await p.fill("[name=login]", name)
+            await p.fill("[name=password]", password)
+            await p.wait_for_timeout(450)
+            await submit(p, "form button", "login")
+            await p.wait_for_selector("article main")
+
+        try:
+            a = await open_page(1440, False)
+            owner = secret()
+            await register(a, "owner", owner)
+            with db.tx() as c:
+                uid = c.execute(
+                    "SELECT uid FROM users WHERE username='owner'"
+                ).fetchone()[0]
+            seed = pyotp.random_base32()
+            accounts.mfa[uid] = seed
+            accounts.bootstrap_owner(uid)
+            await a.context.close()
+            a = await open_page(1440)
+            await login(a, "owner", owner, "/admin")
+            await a.select_option("[name=action]", "keys")
+            await a.fill("[name=count]", "3")
+            await a.fill("[name=slots]", "2")
+            await a.fill("[name=password]", owner)
+            await a.check("[name=confirm]")
+            await a.evaluate("window.scrollTo(0,0)")
+            await shot(a, "Administration")
+            await a.locator("[name=otp]").scroll_into_view_if_needed()
+            await a.fill("[name=otp]", pyotp.TOTP(seed).at(now))
+            batch = await submit(a, "form button[type=submit]", "admin")
+            assert len(batch["keys"]) == 3
+            await a.wait_for_timeout(500)
+            await a.evaluate("window.scrollTo(0,document.body.scrollHeight)")
+            await a.wait_for_timeout(1600)
+            await finish(a, "Keys")
+            print("admin pass", flush=True)
+            p = await open_page()
+            password = secret()
+            await register(p, "MiraBee", password)
+            await p.wait_for_timeout(750)
+            await submit(p, "article header button:last-child", "logout")
+            await p.wait_for_url(origin + "/login")
+            await login(p, "MiraBee", password)
+            await p.wait_for_timeout(750)
+            await finish(p, "Registration")
+            p = await open_page()
+            await login(p, "MiraBee", password, "/activate")
+            await p.fill("[name=key]", batch["keys"][0])
+            await p.wait_for_timeout(600)
+            await submit(p, "form button[type=submit]", "activate")
+            await p.wait_for_url(origin + "/license")
+            await shot(p, "License")
+            await p.wait_for_timeout(900)
+            await goto(p, "/profiles")
+            await p.fill("[name=name]", "Pine Tree")
+            await submit(
+                p, "form:has(input[name=name]) button[type=submit]", "profiles"
+            )
+            await p.wait_for_selector("input[type=checkbox]")
+            await p.wait_for_timeout(600)
+            await finish(p, "Activation")
+            print("activation pass", flush=True)
+            p = await open_page()
+            pair = await (
+                await p.request.post("/kk/v1/pair", data={"name": "KartaUI · API test"})
+            ).json()
+            await login(p, "MiraBee", password, "/pair#" + pair["user_code"])
+            await p.wait_for_selector("[name=pid]")
+            await shot(p, "Pairing")
+            await submit(p, "form button[type=submit]", "pair/decision")
+            device = await (
+                await p.request.post(
+                    "/kk/v1/pair/poll", data={"device_code": pair["device_code"]}
+                )
+            ).json()
+            headers = {"Authorization": "Bearer " + device["token"]}
+
+            async def check_device():
+                return (
+                    await p.request.post("/kk/v1/device", headers=headers, data={})
+                ).status
+
+            assert await check_device() == 200
+            await p.wait_for_timeout(800)
+            await goto(p, "/account")
+            await shot(p, "Mobile")
+            await p.wait_for_timeout(800)
+            await goto(p, "/devices")
+            await submit(p, "form button[type=submit]", "revoke")
+            assert await check_device() in (401, 403)
+            await finish(p, "Pairing")
+            print("pair pass", flush=True)
+            p = await open_page(1440, False)
+            await login(p, "MiraBee", password, "/settings")
+            await p.locator('button:has-text("Аватар")').click()
+            await p.locator(".catalog button").first.click()
+            await p.locator(".theme-choice").nth(1).click()
+            await p.fill("textarea", "Pine Tree Forest")
+            await submit(p, "form button.primary:not([type=button])", "settings")
+            await p.wait_for_load_state("load")
+            await goto(p, "/settings")
+            assert await p.input_value("textarea") == "Pine Tree Forest"
+            assert await p.get_attribute("body", "data-skin") == "Soft Glass"
+            assert (
+                await p.locator(".monogram").first.get_attribute("title") == "Baby Bee"
+            )
+            await shot(p, "Account")
+            await goto(p, "/account")
+            await shot(p, "Desktop")
+            await goto(p, "/admin")
+            assert not await p.locator("[name=action]").count()
+            await goto(p, "/")
+            await shot(p, "Store")
+            await p.click(".client")
+            await p.keyboard.press("Escape")
+            await goto(p, "/#builder")
+            await p.click(".pickerbtn")
+            await p.keyboard.press("Escape")
+            assert await p.locator(".cell").count() == 50
+            await shot(p, "Hive")
+            await goto(p, "/security")
+            await p.fill("section [name=email]", "new@example.invalid")
+            await p.fill("section [name=password]", password)
+            await submit(p, "section form button", "email/start")
+            await goto(p, mail.messages[-1][1])
+            await submit(p, "section form button", "email/finish")
+            await p.wait_for_url(origin + "/login")
+            await goto(p, "/recover")
+            await p.fill("[name=email]", "new@example.invalid")
+            await submit(p, "form button", "recover/start")
+            await goto(p, mail.messages[-1][1])
+            password = secret()
+            await p.fill("[name=password]", password)
+            await submit(p, "form button", "recover/finish")
+            await p.wait_for_url(origin + "/login")
+            await login(p, "MiraBee", password, "/security")
+            await p.locator(".phase form").first.locator("input[name=password]").fill(
+                password
+            )
+            challenge = await submit(
+                p, ".phase form button[type=submit]", "telegram/link/start"
+            )
+            accounts.bot(
+                "7777",
+                "confirm",
+                dict(request_id=challenge["url"].split("=")[1], code=challenge["code"]),
+            )
+            await submit(p, ".phase form button[type=submit]", "telegram/link/finish")
+            await submit(p, ".phase form button[type=submit]", "telegram/link/finish")
+            await p.wait_for_url(origin + "/account")
+            await goto(p, "/security")
+            await p.get_by_text("7777", exact=True).wait_for()
+            print("email, recovery, Telegram application confirmation pass", flush=True)
+            await p.context.close()
+            p = await open_page(390, False)
+            for lang in ("ru", "en"):
+                for skin in ("Graphite", "Soft Glass", "Native"):
+                    for mode in ("light", "dark", "system"):
+                        await goto(p, "/")
+                        await p.evaluate(
+                            """([lang,skin,theme])=>{
+                          localStorage.setItem('kk-lang',lang)
+                          localStorage.setItem('kk-theme',JSON.stringify({skin,theme,motion:false}))
+                        }""",
+                            [lang, skin, mode],
+                        )
+                        await goto(p, "/")
+                        assert await p.get_attribute("html", "lang") == lang
+                        assert await p.get_attribute("body", "data-skin") == skin
+                        for w in [320, 390, 768, 1024, 1440, 1920]:
+                            await p.set_viewport_size(dict(width=w, height=844))
+                            assert await p.evaluate(
+                                "document.documentElement.scrollWidth<=innerWidth+1"
+                            ), (lang, skin, mode, w)
+            for path in (
+                "/register",
+                "/login",
+                "/#builder",
+                "/#recipe",
+                "/#bond",
+                "/#advisor",
+                "/#product",
+                "/#docs",
+            ):
+                await goto(p, path)
+                for w in (320, 390, 768, 1440):
+                    await p.set_viewport_size(dict(width=w, height=844))
+                    assert await p.evaluate(
+                        "document.documentElement.scrollWidth<=innerWidth+1"
+                    ), (path, w)
+            print("108 store + 32 route width checks", flush=True)
+            assert not errors, errors[:3]
+            print("settings + store + hive pass", flush=True)
+        except Exception:
+            print("errors", errors[:4])
+            for ctx in browser.contexts:
+                for pg in ctx.pages:
+                    print(
+                        pg.url.split("#")[0],
+                        await pg.locator("h1,h2,#status").all_text_contents(),
+                    )
+                    await pg.screenshot(path=out / "failure.png")
+            raise
+        finally:
+            await browser.close()
+            await runner.cleanup()
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as tmp:
+        asyncio.run(run(Path(tmp)))

@@ -80,7 +80,7 @@ jobs:
           grep -qi 'httponly' "$RUNNER_TEMP/kk-headers"
           grep -qi 'secure' "$RUNNER_TEMP/kk-headers"
           rm -f "$RUNNER_TEMP/kk-headers"
-          docker exec --user kk kk-account-ci python -c "import sqlite3; c=sqlite3.connect('/app/data/kk-account.sqlite'); assert c.execute('SELECT v FROM schema_versions ORDER BY v').fetchall()==[(2,),(3,),(4,),(5,)]; assert c.execute('PRAGMA integrity_check').fetchone()==('ok',)"
+          docker exec --user kk kk-account-ci python -c "import sqlite3; c=sqlite3.connect('/app/data/kk-account.sqlite'); assert c.execute('SELECT v FROM schema_versions ORDER BY v').fetchall()==[(2,),(3,),(4,),(5,),(6,)]; assert c.execute('PRAGMA integrity_check').fetchone()==('ok',)"
           docker restart kk-account-ci >/dev/null
           ready=0
           for i in {1..30}; do

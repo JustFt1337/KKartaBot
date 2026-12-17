@@ -1,0 +1,207 @@
+.phase,
+.phase * {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.phase form,
+.phase .stack,
+.phase .pair-grid,
+.phase details[open],
+.phase fieldset {
+  display: grid;
+  gap: 14px;
+}
+.phase .row,
+.phase .identity-chips {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.phase form > button,
+.phase .button,
+.phase .pass button {
+  margin: 0;
+  min-height: 44px;
+}
+.phase .pass {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.phase .pass button {
+  width: 46px;
+}
+.phase .danger,
+.error,
+[role="alert"] {
+  color: #e45563;
+}
+.phase fieldset {
+  border: 1px solid var(--edge);
+  border-radius: var(--r);
+}
+.phase details {
+  padding: 14px 0;
+}
+.phase .match {
+  font-size: 24px;
+  letter-spacing: 2px;
+}
+.phase pre {
+  white-space: pre-wrap;
+}
+.phase .member-chip,
+.monogram {
+  background: var(--wash);
+  color: var(--accent);
+  border-radius: 14px;
+  padding: 8px 12px;
+}
+.monogram {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  font-weight: bold;
+  padding: 0;
+}
+.catalog {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.catalog button {
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+label {
+  display: block;
+  margin: 12px 0;
+}
+label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  margin: 0;
+  accent-color: var(--accent);
+}
+textarea,
+select {
+  width: 100%;
+  border: 1px solid var(--edge);
+  color: var(--fg);
+  background: var(--bg);
+  border-radius: 10px;
+  font: inherit;
+  padding: 12px;
+}
+textarea {
+  min-height: 94px;
+  resize: vertical;
+}
+dialog button:not(.close) {
+  margin: 4px 0;
+  min-height: 44px;
+}
+dialog > button:not(.close) {
+  width: 100%;
+}
+dialog button[aria-pressed="true"] {
+  background: var(--wash);
+}
+dialog .foot {
+  max-width: 100%;
+}
+main section {
+  min-width: 0;
+}
+.phase .row form {
+  flex: 0 1 auto;
+}
+.phase .row p {
+  margin: 0;
+}
+.phase .row strong {
+  white-space: normal;
+}
+.phase .stack:empty {
+  display: none;
+}
+.phase .row > * {
+  max-width: 100%;
+}
+.public .art svg {
+  width: 48px;
+  height: 48px;
+  color: var(--accent);
+}
+.authform form button {
+  margin-bottom: 4px;
+}
+.authform .phase button {
+  margin: 12px 0;
+}
+article header button.bare:not(.mobile) {
+  width: auto;
+}
+#editor {
+  scroll-margin: 80px;
+}
+@media (max-width: 540px) {
+  #app > header {
+    gap: 4px;
+    padding: 0 10px;
+  }
+  #app > header .line {
+    gap: 0;
+  }
+  #app > header .primary {
+    padding: 8px;
+    font-size: 13px;
+  }
+  #app > header .brand {
+    font-size: 18px;
+  }
+  form .line button {
+    width: auto;
+  }
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+  .phase section {
+    padding: 14px;
+  }
+  .phase .row {
+    align-items: flex-start;
+  }
+}
+.phase article {
+  padding: var(--pad);
+  background: var(--panel);
+  margin: 0;
+  border: 1px solid var(--edge);
+  border-radius: var(--r);
+  display: grid;
+  gap: 14px;
+}
+.phase .row {
+  height: auto;
+}
+.phase .pass input {
+  flex: 1;
+}
+.phase article h2 {
+  margin-bottom: 4px;
+}

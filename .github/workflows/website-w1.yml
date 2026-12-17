@@ -1,0 +1,31 @@
+name: Website W1 HTTPS
+on:
+  push:
+    branches: [feature/website-w1]
+  pull_request:
+    paths: ['WebsiteW1/**','kk/**','ops/accounts.mjs','.github/workflows/website-w1.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          npm ci --prefix WebsiteW1
+          npm test --prefix WebsiteW1
+          npm run build --prefix WebsiteW1
+          node tests/edge.mjs
+          python -m pip install -r requirements.txt playwright
+          python -m playwright install --with-deps chromium
+          python -m unittest discover
+          PYTHONPATH=. python WebsiteW1/e2e.py
