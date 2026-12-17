@@ -67,13 +67,13 @@ write(
         })),
       ) +
       "};const assetByKey=new Map(kartaAssetRegistry.entries.map(e=>[e.key,e]));",
-    part(data, "const bees", "const sample"),
-    part(data, "const stockNames", "const demoStock"),
-    part(data, "const paths", "const privacy"),
+    part(data, "const players", "const stockNames"),
+    part(data, "const stockNames", "let zone"),
+    part(data, "const titles", "const privacy"),
     w0("mutations.js"),
     w0("gear.js"),
     part(w0("hive.js"), "const rarityFill", "function hiveRenderer"),
-    "export {bees,stockNames,bond,recipe,paths,mutations,compatibleGear,coordinates,rarityFill,assetByKey}",
+    "export {titles,players,sample,demoStock,bees,stockNames,bond,recipe,paths,mutations,compatibleGear,coordinates,rarityFill,assetByKey}",
   ].join("\n"),
 );
 const assets = JSON.parse(
@@ -114,3 +114,14 @@ for (const [key, a] of Object.entries(pack)) {
   images[key] = "data:image/webp;base64," + data.toString("base64");
 }
 write("generated/images.json", JSON.stringify(images));
+
+const catalog = registry.entries.map(
+  ({ key, name, tint, aliases, visualStatus }) => ({
+    key,
+    name,
+    tint,
+    aliases,
+    visualStatus,
+  }),
+);
+write("generated/catalog.json", JSON.stringify(catalog));

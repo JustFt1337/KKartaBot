@@ -1,6 +1,6 @@
 import { useState, FormEvent } from "react";
 import { api, route, fragment, code, setTicket, User } from "./api";
-import { Brand, t, Island, MapLines } from "./ui";
+import { Brand, t, Island, MapLines, Icon } from "./ui";
 import type { workflows } from "../generated/phase";
 export type Flow = ReturnType<typeof workflows>;
 export function Authentication({
@@ -64,7 +64,7 @@ export function Authentication({
     }
   }
   return (
-    <main>
+    <main className="public">
       <section className="auth">
         <MapLines />
         <div className="authbrand">
@@ -80,7 +80,7 @@ export function Authentication({
                 : recover
                   ? t("Восстановить доступ", "Recover access")
                   : reg
-                    ? t("Создать KK Account", "Create KK Account")
+                    ? t("Регистрация", "Register")
                     : t("Вход", "Sign in")}
           </h1>
           {sent ? (
@@ -184,6 +184,7 @@ export function Authentication({
                     : login
                       ? t("Войти", "Sign in")
                       : t("Отправить ссылку", "Send link")}
+                <Icon id="arrow" />
               </button>
             </form>
           )}
@@ -191,6 +192,7 @@ export function Authentication({
           {login ? (
             <>
               <Island create={() => flow.telegram(false)} />
+              <a href="/pair">{t("Код устройства", "Device code")}</a>
               <div className="line spread">
                 <a href="/recover">{t("Забыли пароль?", "Forgot password?")}</a>
                 <a href="/register">{t("Создать аккаунт", "Register")}</a>
@@ -279,6 +281,7 @@ export function Email({ flow }: { flow: Flow }) {
           {fragment
             ? t("Подтвердить", "Confirm")
             : t("Отправить ссылку", "Send link")}
+          <Icon id="arrow" />
         </button>
       </form>
       <p role="status">{message}</p>

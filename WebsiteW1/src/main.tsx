@@ -5,7 +5,7 @@ import { api, current, route, code, ticket, User, fragment } from "./api";
 import { workflows } from "../generated/phase";
 import { Authentication } from "./auth";
 import { Workspace } from "./workspace";
-import { Public, Controls } from "./public";
+import { Public, PublicHeader } from "./public";
 import { Games } from "./games";
 import { apply, prefs, language, t, Brand } from "./ui";
 import media from "../generated/media.json";
@@ -106,10 +106,13 @@ function App() {
   )
     return (
       <>
-        <header>
-          <Brand />
-          {!fragment && <Controls u={null} />}
-        </header>
+        {fragment ? (
+          <header>
+            <Brand />
+          </header>
+        ) : (
+          <PublicHeader u={null} />
+        )}
         <Authentication flow={flow} refresh={refresh} user={user} />
       </>
     );

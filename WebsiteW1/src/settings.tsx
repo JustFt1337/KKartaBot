@@ -1,29 +1,35 @@
-import { imageFor } from "./assets";
+import { Picture } from "./picture";
+import { AccountLinks } from "./navigation";
+import { entries, imageFor } from "./assets";
 import { useState, useEffect } from "react";
-import { api, Appearance, User } from "./api";
-import { t, prefs, apply, Modal, Picker, Icon } from "./ui";
+import { api, Appearance, User, fragment } from "./api";
+import { t, prefs, apply, Modal, Tabs, Picker, Icon } from "./ui";
 import avatars from "../../kk/avatars.json";
 import type { Flow } from "./auth";
 const items = Object.entries(avatars);
 function nameOf(id: string) {
   return items.find(([key]) => key === id)?.[1][0] || "KARTA";
 }
-export function Avatar({ id }: { id: string }) {
+export function Avatar({ id, size = 44 }: { id: string; size?: number }) {
   const src = imageFor(id);
   if (src)
     return (
       <span className="avatar">
         <img
           src={src}
-          width="44"
-          height="44"
+          width={size}
+          height={size}
           title={nameOf(id)}
           alt={nameOf(id)}
         />
       </span>
     );
   return (
-    <span className="avatar monogram" title={nameOf(id)}>
+    <span
+      className="avatar monogram"
+      style={{ width: size, height: size }}
+      title={nameOf(id)}
+    >
       {nameOf(id)
         .split(" ")
         .map((x) => x[0])
@@ -35,78 +41,92 @@ export function Avatar({ id }: { id: string }) {
 function Catalog({
   pick,
   close,
+  id,
 }: {
   pick: (id: string) => void;
   close: () => void;
+  id: string;
 }) {
-  const [group, change] = useState(0),
-    [q, search] = useState("");
+  const [chosen, select] = useState(id),
+    [q, search] = useState(""),
+    [group, set] = useState(
+      id.startsWith("npc:") ? 1 : id.startsWith("cub:") ? 2 : 0,
+    );
+  const visible = items.filter(([key, [name]]) =>
+    q.trim()
+      ? [name, ...(entries.get(key)?.aliases || [])]
+          .join(" ")
+          .toLowerCase()
+          .includes(q.trim().toLowerCase())
+      : key.startsWith(["bee3d:", "npc:", "cub:"][group]),
+  );
   return (
     <Modal title="Avatar" close={close}>
       <h2>{t("Выберите аватар", "Choose avatar")}</h2>
-      <div className="tabs">
-        {[t("Пчёлы", "Bees"), t("Медведи", "Bears"), "NPC", "Cub Buddies"].map(
-          (v, i) => (
-            <button
-              type="button"
-              className={group === i ? "on" : ""}
-              key={i}
-              onClick={() => change(i)}
-            >
-              {v}
-            </button>
-          ),
-        )}
+      <div id="preview-avatar">
+        <div className="line">
+          <Avatar id={chosen} size={78} />
+          <b>{nameOf(chosen)}</b>
+        </div>
+      </div>
+      <div id="avatar-tabs">
+        <Tabs
+          labels={[t("Пчёлы", "Bees"), t("Медведи", "Bears"), "Cub Buddies"]}
+          index={group}
+          change={(i) => {
+            set(i);
+            search("");
+          }}
+        />
       </div>
       <input
+        id="avatar-search"
         type="search"
-        placeholder={t("Поиск", "Search")}
+        placeholder={t("Найти персонажа", "Find a character")}
         aria-label="Search"
         value={q}
         onChange={(e) => search(e.target.value)}
       />
-      <p>
-        {t(
-          "Для изображений без разрешения на публикацию показаны инициалы.",
-          "Initials appear where artwork is unavailable for distribution.",
+      <div id="candidates" className="picker catalog">
+        {visible.map(([key, [name]]) => (
+          <button
+            type="button"
+            className={chosen === key ? "on" : ""}
+            aria-pressed={chosen === key}
+            key={key}
+            onClick={() => select(key)}
+          >
+            <Picture id={key} size={54} />
+            <span>{name.replace(/ Bee$/, "")}</span>
+          </button>
+        ))}
+        {!visible.length && (
+          <p>{t("Нет доступных портретов", "No matching portraits")}</p>
         )}
-      </p>
-      <div className="catalog">
-        {items
-          .filter(
-            ([id, [name]]) =>
-              (id.startsWith("bee3d:")
-                ? 0
-                : id.startsWith("cub:")
-                  ? 3
-                  : name.includes("Bear")
-                    ? 1
-                    : 2) === group &&
-              name.toLowerCase().includes(q.toLowerCase()),
-          )
-          .map(([id, [name]]) => (
-            <button type="button" key={id} onClick={() => pick(id)}>
-              <Avatar id={id} />
-              {name}
-            </button>
-          ))}
       </div>
-      <button type="button" onClick={() => pick("")}>
-        {t("Сбросить", "Reset")}
-      </button>
+      <div className="line spread">
+        <button type="button" onClick={() => select("")}>
+          {t("Сбросить", "Reset")}
+        </button>
+        <button type="button" className="primary" onClick={() => pick(chosen)}>
+          {t("Сохранить", "Save")}
+        </button>
+      </div>
     </Modal>
   );
 }
 export function Style({
   p,
   set,
+  account = false,
 }: {
   p: Appearance;
+  account?: boolean;
   set: (p: Appearance) => void;
 }) {
   return (
     <>
-      <h2>{t("Внешний вид", "Appearance")}</h2>
+      <h3>{t("Стиль интерфейса", "Interface style")}</h3>
       <div className="theme-grid">
         {(["Graphite", "Soft Glass", "Native"] as const).map((skin, i) => (
           <button
@@ -128,11 +148,13 @@ export function Style({
           </button>
         ))}
       </div>
+      <h3>{t("Цветовой режим", "Color mode")}</h3>
       <div className="line wrap">
         {(["dark", "light", "system"] as const).map((theme, i) => (
           <button
             type="button"
             key={theme}
+            aria-pressed={p.theme === theme}
             className={p.theme === theme ? "primary" : ""}
             onClick={() => set({ ...p, theme })}
           >
@@ -146,19 +168,25 @@ export function Style({
           </button>
         ))}
       </div>
-      <label>
-        <input
-          type="checkbox"
-          checked={p.motion}
-          onChange={(e) => set({ ...p, motion: e.target.checked })}
-        />
-        {t("Уменьшить движение", "Reduced motion")}
-      </label>
+      <p>
+        {account
+          ? t(
+              "Настройки сохраняются в KK Account.",
+              "Preferences are saved in KK Account.",
+            )
+          : t(
+              "Стиль и цветовой режим сохраняются отдельно в этом браузере.",
+              "Style and color mode are stored independently in this browser.",
+            )}
+      </p>
     </>
   );
 }
 export function Settings({ u, flow }: { u: User; flow: Flow }) {
-  const [p, set] = useState(prefs(u)),
+  const [tab, change] = useState(fragment === "appearance" ? 1 : 0),
+    [lang, locale] = useState(u.lang === "ru" ? "Русский" : "English"),
+    [zone, tz] = useState(u.tz),
+    [p, set] = useState(prefs(u)),
     [avatar, pick] = useState(u.avatar),
     [show, toggle] = useState(false),
     [display, rename] = useState(u.display),
@@ -167,61 +195,62 @@ export function Settings({ u, flow }: { u: User; flow: Flow }) {
     [busy, lock] = useState(false);
   useEffect(() => apply(p), [p]);
   return (
-    <form
-      onSubmit={async (e) => {
-        e.preventDefault();
-        if (busy) return;
-        lock(true);
-        const data = new FormData(e.currentTarget);
-        try {
-          await api("settings", {
-            ...Object.fromEntries(data),
-            display,
-            bio,
-            avatar,
-            appearance: p,
-            public: data.has("public"),
-          });
-          location.reload();
-        } catch (err) {
-          status(flow.errorText(err));
-          lock(false);
-        }
-      }}
-    >
-      <div className="split">
-        <div>
-          <section>
-            <div className="line wrap">
-              <Avatar id={avatar} />
-              <h2>{display || u.username}</h2>
-              <small>@{u.username}</small>
+    <>
+      <Tabs
+        labels={[
+          t("Профиль", "Profile"),
+          t("Вид", "Appearance"),
+          t("Защита", "Security"),
+          t("Доступ", "Access"),
+          t("Приватность", "Privacy"),
+        ]}
+        index={tab}
+        change={change}
+      />
+      <section className="formbox">
+        <form
+          id="profile"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (busy) return;
+            lock(true);
+            const data = new FormData(e.currentTarget);
+            try {
+              await api("settings", {
+                ...Object.fromEntries(data),
+                lang: lang === "English" ? "en" : "ru",
+                tz: zone,
+                display,
+                bio,
+                avatar,
+                appearance: p,
+                public: data.has("public"),
+              });
+              location.reload();
+            } catch (err) {
+              status(flow.errorText(err));
+              lock(false);
+            }
+          }}
+        >
+          <div hidden={tab !== 0}>
+            <div className="line">
+              <Avatar id={avatar} size={72} />
+              <div>
+                <h2>{display || u.username}</h2>
+                <small>{u.badges.join("　·　")}</small>
+              </div>
             </div>
-            <p>{bio}</p>
-            <div className="line wrap">
-              {u.badges.map((b) => (
-                <small key={b}>{b}</small>
-              ))}
-              <button
-                type="button"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(String(u.kkid));
-                    status(t("Скопировано", "Copied"));
-                  } catch {
-                    status(String(u.kkid));
-                  }
-                }}
-              >
-                KK ID · {u.kkid}
-                <Icon id="copy" />
-              </button>
-            </div>
-            <button type="button" onClick={() => toggle(true)}>
-              {t("Аватар", "Avatar")} · {nameOf(avatar)}
+            <button
+              className="secondary pickerbtn"
+              type="button"
+              onClick={() => toggle(true)}
+            >
+              {t("Выбрать аватар", "Choose avatar")}
             </button>
             {show && (
               <Catalog
+                id={avatar}
                 pick={(id) => {
                   pick(id);
                   toggle(false);
@@ -238,6 +267,10 @@ export function Settings({ u, flow }: { u: User; flow: Flow }) {
               />
             </label>
             <label>
+              Username
+              <input readOnly value={u.username} />
+            </label>
+            <label>
               Bio
               <textarea
                 maxLength={300}
@@ -245,8 +278,44 @@ export function Settings({ u, flow }: { u: User; flow: Flow }) {
                 onChange={(e) => edit(e.target.value)}
               />
             </label>
-          </section>
-          <section>
+            <button
+              className="bare"
+              type="button"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(String(u.kkid));
+                  status(t("Скопировано", "Copied"));
+                } catch {
+                  status(String(u.kkid));
+                }
+              }}
+            >
+              KK ID · {u.kkid}
+              <Icon id="copy" />
+            </button>
+          </div>
+          <div hidden={tab !== 2}>
+            <p>Email · {u.email}</p>
+            <a href="/security">
+              {t("Пароль, MFA и сеансы", "Password, MFA and sessions")}
+            </a>
+            <p>Telegram · {u.telegram || "—"}</p>
+            <a href="/pair" className="secondary">
+              {t("Подключить устройство", "Connect device")}
+            </a>
+          </div>
+          <div hidden={tab !== 3}>
+            <p>
+              {t("Лицензия", "License")} · {u.license.status}
+            </p>
+            <a className="secondary" href="/activate">
+              {t("Активировать ключ", "Activate key")}
+            </a>
+            <div className="account-links">
+              <AccountLinks u={u} />
+            </div>
+          </div>
+          <div hidden={tab !== 4}>
             <h2>{t("Приватность", "Privacy")}</h2>
             <p>
               {t(
@@ -276,40 +345,51 @@ export function Settings({ u, flow }: { u: User; flow: Flow }) {
                 {key !== "statistics" && t(" · запланировано", " · planned")}
               </label>
             ))}
-          </section>
-        </div>
-        <div>
-          <section>
-            <Style p={p} set={set} />
-            <label>
-              {t("Язык", "Language")}
-              <select name="lang" defaultValue={u.lang}>
-                <option value="ru">Русский</option>
-                <option value="en">English</option>
-              </select>
-            </label>
-            <label>
-              {t("Часовой пояс", "Time zone")}
-              <input required name="tz" defaultValue={u.tz} list="zones" />
-            </label>
-            <datalist id="zones">
-              {Intl.supportedValuesOf("timeZone").map((x) => (
-                <option key={x}>{x}</option>
-              ))}
-            </datalist>
+          </div>
+          <div hidden={tab !== 1}>
+            <Style p={p} set={set} account />
+            <p>{t("Язык", "Language")}</p>
+            <Picker
+              title={t("Язык", "Language")}
+              options={["Русский", "English"]}
+              value={lang}
+              change={locale}
+            />
+            <p>{t("Часовой пояс", "Time zone")}</p>
+            <Picker
+              title={t("Часовой пояс", "Time zone")}
+              options={Array.from(
+                new Set(["UTC", zone, ...Intl.supportedValuesOf("timeZone")]),
+              )}
+              value={zone}
+              change={tz}
+            />
+            <p>{t("Формат", "Format")}</p>
             <Picker
               title={t("Формат чисел", "Number format")}
               value={p.numbers}
               options={["auto", "ru-RU", "en-US"]}
               change={(v) => set({ ...p, numbers: v as Appearance["numbers"] })}
             />
-          </section>
-          <button className="primary" disabled={busy}>
+            <label>
+              <input
+                type="checkbox"
+                checked={p.motion}
+                onChange={(e) => set({ ...p, motion: e.target.checked })}
+              />
+              {t("Уменьшить движение", "Reduced motion")}
+            </label>
+          </div>
+          <button
+            hidden={tab === 2 || tab === 3}
+            className="primary"
+            disabled={busy}
+          >
             {t("Сохранить", "Save")}
           </button>
           <p role="status">{msg}</p>
-        </div>
-      </div>
-    </form>
+        </form>
+      </section>
+    </>
   );
 }

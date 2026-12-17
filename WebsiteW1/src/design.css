@@ -1,57 +1,69 @@
-.phase,
-.phase * {
-  min-width: 0;
-  max-width: 100%;
-  overflow-wrap: anywhere;
+article header .account-menu {
+  width: auto;
+  white-space: nowrap;
 }
-.phase form,
-.phase .stack,
-.phase .pair-grid,
-.phase details[open],
-.phase fieldset {
+.planter-state,
+.slot-empty {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+.slot-empty {
+  width: 34px;
+  height: 34px;
+  justify-content: center;
+  color: var(--muted);
+}
+.phase label > .select {
+  margin: 6px 0 0;
+}
+/* Only W1 workflow surfaces. W0 controls retain their original cascade. */
+.phase :is(form, .stack, .pair-grid, details[open], fieldset),
+.account-links {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
-.phase .row,
-.phase .identity-chips {
+.phase :is(form, fieldset, label, .stack, .pass, input, select, .row > *) {
+  min-width: 0;
+}
+.phase :is(.row, .identity-chips, .pass) {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
+}
+.phase :is(.row, .identity-chips) {
+  justify-content: space-between;
   flex-wrap: wrap;
 }
-.phase form > button,
-.phase .button,
-.phase .pass button {
-  margin: 0;
-  min-height: 44px;
-}
-.phase .pass {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.phase .pass input {
+  flex: 1;
 }
 .phase .pass button {
   width: 46px;
 }
-.phase .danger,
-.error,
+.phase :is(form > button, .button, .pass button, label, .row p) {
+  margin: 0;
+}
+.phase .button {
+  min-height: 44px;
+}
+.phase :is(.danger, .error),
+#status.error,
 [role="alert"] {
-  color: #e45563;
+  color: var(--loss, #dc475c);
 }
 .phase fieldset {
   border: 1px solid var(--edge);
   border-radius: var(--r);
+  padding: 16px;
 }
 .phase details {
-  padding: 14px 0;
+  padding: 10px 0;
 }
 .phase .match {
   font-size: 24px;
   letter-spacing: 2px;
-}
-.phase pre {
-  white-space: pre-wrap;
 }
 .phase .member-chip,
 .monogram {
@@ -60,132 +72,21 @@
   border-radius: 14px;
   padding: 8px 12px;
 }
-.monogram {
+.avatar.monogram {
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 44px;
-  height: 44px;
+  border-radius: 50%;
   font-weight: bold;
   padding: 0;
-}
-.catalog {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
-  gap: 8px;
-  margin-top: 12px;
-}
-.catalog button {
-  flex-direction: column;
-  overflow-wrap: anywhere;
-}
-label {
-  display: block;
-  margin: 12px 0;
-}
-label:has(input[type="checkbox"]) {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-input[type="checkbox"] {
-  width: 19px;
-  height: 19px;
-  flex: none;
-  margin: 0;
-  accent-color: var(--accent);
-}
-textarea,
-select {
-  width: 100%;
-  border: 1px solid var(--edge);
-  color: var(--fg);
-  background: var(--bg);
-  border-radius: 10px;
-  font: inherit;
-  padding: 12px;
-}
-textarea {
-  min-height: 94px;
-  resize: vertical;
-}
-dialog button:not(.close) {
-  margin: 4px 0;
-  min-height: 44px;
-}
-dialog > button:not(.close) {
-  width: 100%;
-}
-dialog button[aria-pressed="true"] {
-  background: var(--wash);
-}
-dialog .foot {
-  max-width: 100%;
-}
-main section {
-  min-width: 0;
-}
-.phase .row form {
-  flex: 0 1 auto;
-}
-.phase .row p {
-  margin: 0;
 }
 .phase .row strong {
   white-space: normal;
 }
-.phase .stack:empty {
+.phase .stack:empty,
+.phase [hidden],
+#profile [hidden] {
   display: none;
-}
-.phase .row > * {
-  max-width: 100%;
-}
-.public .art svg {
-  width: 48px;
-  height: 48px;
-  color: var(--accent);
-}
-.authform form button {
-  margin-bottom: 4px;
-}
-.authform .phase button {
-  margin: 12px 0;
-}
-article header button.bare:not(.mobile) {
-  width: auto;
-}
-#editor {
-  scroll-margin: 80px;
-}
-@media (max-width: 540px) {
-  #app > header {
-    gap: 4px;
-    padding: 0 10px;
-  }
-  #app > header .line {
-    gap: 0;
-  }
-  #app > header .primary {
-    padding: 8px;
-    font-size: 13px;
-  }
-  #app > header .brand {
-    font-size: 18px;
-  }
-  form .line button {
-    width: auto;
-  }
-  input,
-  select,
-  textarea {
-    font-size: 16px;
-  }
-  .phase section {
-    padding: 14px;
-  }
-  .phase .row {
-    align-items: flex-start;
-  }
 }
 .phase article {
   padding: var(--pad);
@@ -195,41 +96,61 @@ article header button.bare:not(.mobile) {
   border-radius: var(--r);
   display: grid;
   gap: 14px;
-}
-.phase .row {
-  height: auto;
-}
-.phase .pass input {
-  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
 }
 .phase article h2 {
   margin-bottom: 4px;
 }
+.phase :is(.eyebrow, .member-chip, summary, button, label),
 main pre {
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.phase [hidden] {
-  display: none;
+main pre {
+  white-space: pre-wrap;
 }
-.phase article,
-.phase .stack,
-.phase .pair-grid {
-  grid-template-columns: minmax(0, 1fr);
+.phase select,
+#profile textarea {
+  width: 100%;
+  border: 1px solid var(--edge);
+  color: var(--fg);
+  background: var(--bg);
+  border-radius: 10px;
+  font: inherit;
+  padding: 12px;
+}
+#profile textarea {
+  display: block;
+  min-height: 94px;
+  resize: vertical;
+  margin-top: 6px;
+}
+#profile .theme-choice,
+#profile .select,
+#profile .line button {
+  margin: 0;
+}
+#profile .line button {
+  width: auto;
+}
+#profile .pickerbtn,
+#profile .bare {
+  width: auto;
+}
+.account-links {
+  margin-top: 16px;
+  gap: 4px;
+}
+.account-links a {
+  justify-content: flex-start;
 }
 @media (min-width: 1000px) {
-  .admin form {
+  .admin form,
+  .admin fieldset {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 24px;
   }
   .admin form :is(fieldset, button[type="submit"]) {
     grid-column: 1/-1;
-  }
-  .admin fieldset {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .admin label {
-    margin: 4px 0;
   }
 }
 .gallery {

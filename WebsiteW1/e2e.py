@@ -147,7 +147,9 @@ async def run(folder):
             await a.context.close()
             a = await open_page(1440)
             await login(a, "owner", owner, "/admin")
-            await a.select_option("[name=action]", "keys")
+            key_label = await a.locator('[name=action] option[value=keys]').inner_text()
+            await a.locator("label:has([name=action]) .select").click()
+            await a.get_by_role("option", name=key_label, exact=True).click()
             await a.fill("[name=count]", "3")
             await a.fill("[name=slots]", "2")
             await a.fill("[name=password]", owner)
@@ -167,10 +169,11 @@ async def run(folder):
             password = secret()
             await register(p, "MiraBee", password)
             await p.wait_for_timeout(750 if out != folder else 50)
-            await submit(p, "article header button:last-child", "logout")
+            await p.locator("article header .account-menu").click()
+            await submit(p, 'dialog button:has-text("Выйти")', "logout")
             await p.wait_for_url(origin + "/login")
             await login(p, "MiraBee", password)
-            assert await p.locator("main h1").inner_text() == "Dashboard"
+            assert await p.locator("main h1").inner_text() == "Игровые аккаунты"
             await p.wait_for_timeout(750 if out != folder else 50)
             await finish(p, "Registration")
             p = await open_page()
@@ -231,7 +234,7 @@ async def run(folder):
                     )
                 ).json()
                 await login(p, "MiraBee", password, "/pair#" + pair["user_code"])
-            await p.wait_for_selector("[name=pid]")
+            await p.wait_for_selector("label:has([name=pid]) .select")
             await shot(p, "Pairing")
             await submit(p, "form button[type=submit]", "pair/decision")
             if client:
@@ -270,7 +273,10 @@ async def run(folder):
             await login(p, "MiraBee", password, "/settings")
             await p.locator('button:has-text("Аватар")').click()
             await p.locator(".catalog button").first.click()
+            await p.locator("dialog button.primary").click()
+            await p.locator("main > .tabs button").nth(1).click()
             await p.locator(".theme-choice").nth(1).click()
+            await p.locator("main > .tabs button").first.click()
             await p.fill("textarea", "Pine Tree Forest")
             async with p.expect_navigation():
                 await submit(p, "form button.primary:not([type=button])", "settings")
@@ -282,6 +288,14 @@ async def run(folder):
             )
             await shot(p, "Account")
             await goto(p, "/account")
+            await p.get_by_role("button", name="Table", exact=True).click()
+            assert await p.locator(".rows .account").count() == 1
+            await p.get_by_role("button", name="Grid", exact=True).click()
+            await p.locator(".grid .account").click()
+            assert await p.locator(".metrics strong").all_text_contents() == ["—"] * 4
+            await p.locator("main > .tabs button").nth(1).click()
+            assert await p.locator("main section .row").count() == 13
+            await p.locator('main > a[href="/account"]').click()
             await shot(p, "Desktop")
             await goto(p, "/admin")
             assert not await p.locator("[name=action]").count()
@@ -290,7 +304,16 @@ async def run(folder):
             await p.click(".client")
             await p.keyboard.press("Escape")
             await goto(p, "/#builder")
-            await p.click(".pickerbtn")
+            await p.click('.select[aria-label="Bee"]')
+            assert await p.get_by_role("option").count() == 46
+            await p.get_by_role("combobox").fill("Music")
+            assert await p.get_by_role("option").count() == 1
+            await p.keyboard.press("Enter")
+            await p.locator(".inspector h2", has_text="Music Bee").wait_for()
+            await p.locator('[aria-label="Bee"]').press("ArrowDown")
+            await p.locator('[data-filter=rarity]', has_text="Mythic").click()
+            assert await p.get_by_role("option").count() > 0
+            assert all("Mythic" in row for row in await p.get_by_role("option").all_inner_texts())
             await p.keyboard.press("Escape")
             assert await p.locator(".cell").count() == 50
             await shot(p, "Hive")
@@ -335,9 +358,11 @@ async def run(folder):
             await goto(p, "/stats")
             await p.wait_for_selector("[name=auto]:checked")
             await goto(p, "/settings")
+            await p.locator("main > .tabs button").nth(4).click()
             await p.check("[name=public]")
             async with p.expect_navigation():
                 await submit(p, "form button.primary:not([type=button])", "settings")
+            await p.locator("main > .tabs button").nth(4).click()
             await p.locator('a[href^="/#member-"]').click()
             await p.get_by_text("Pine Tree Forest", exact=True).wait_for()
             for path in (
@@ -366,17 +391,40 @@ async def run(folder):
             from PIL import Image, ImageChops, ImageStat
 
             baseline = Path("WebsiteW0/index.html").resolve().as_uri()
-            for width in (390, 1440):
-                await p.set_viewport_size(dict(width=width, height=1000))
+            # Compare both apps with the same viewport and font. Navigate between
+            # tools in-page so geometry checks do not repeatedly bootstrap sessions.
+            for width, height in ((390, 844), (1440, 900)):
+                await p.set_viewport_size(dict(width=width, height=height))
+                geometry = {}
                 frames = []
-                for url in (baseline, origin + "/"):
-                    await p.goto(url)
+                for base in (baseline, origin + "/"):
+                    await p.goto(base)
                     await p.wait_for_selector(".studio-window")
                     await p.evaluate("document.fonts.ready")
                     raw = await p.locator(".studio-window").screenshot()
                     frames.append(
                         Image.open(BytesIO(raw)).convert("RGB").resize((406, 274))
                     )
+                    for name, selectors in {
+                        "home": [".hero", ".studio-window", ".tile"],
+                        "builder": [".comb", ".inspect", ".cell"],
+                        "recipe": [".ingredient", ".split"],
+                        "bond": [".row input[type=number]", ".split"],
+                        "rank": [".player"],
+                    }.items():
+                        if name != "home":
+                            await p.evaluate("key => {location.hash=key}", name)
+                        await p.locator(selectors[0]).first.wait_for()
+                        await p.evaluate("document.fonts.ready")
+                        metrics = await p.evaluate("""selectors => selectors.map(s => {
+                            const r=document.querySelector(s).getBoundingClientRect();
+                            return [r.x,r.y,r.width,r.height].map(Math.round)
+                        })""", selectors)
+                        if base == baseline:
+                            geometry[name] = metrics
+                        else:
+                            for a, b in zip(geometry[name], metrics):
+                                assert max(abs(i-j) for i,j in zip(a,b)) <= 1, (width,name,a,b)
                 delta = ImageStat.Stat(ImageChops.difference(*frames)).mean
                 print("W0.3 Studio crop", width, delta, flush=True)
                 assert max(delta) < 8
