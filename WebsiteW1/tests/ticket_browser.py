@@ -7,6 +7,7 @@ async def check(page,width,lang,theme,output):
     def tr(en,ru): return en if lang=='en' else ru
     panel=page.locator('.ticket-planner');await panel.locator('summary').click()
     status=panel.locator('.ticket-result');assert tr('unknown','неизвестно') in await status.inner_text()
+    if output: await panel.screenshot(path=output / f'ticket-empty-{width}-{lang}-{theme}.png')
     base=[(tr('Tickets on hand','Билетов в наличии'),'85'),(tr('Tickets to spend on goal','Билетов на цель'),'100'),
           (tr('Ticket reserve to keep','Неприкосновенный остаток билетов'),'20'),(tr('Honey budget','Бюджет мёда'),'360')]
     for k,v in base: await panel.get_by_label(k,exact=True).fill(v)

@@ -33,6 +33,7 @@ async def check(page,width,lang,theme,output):
     bad={**payload,"unrecognized":"do-not-echo"};await put(bad)
     await dock.get_by_role("alert").wait_for();assert await textarea.input_value()==""
     assert await cells.first.get_attribute("aria-label")==start and await apply.count()==0
+    if output: await dock.screenshot(path=output / f'hive-transfer-error-{width}-{lang}-{theme}.png')
     await file.set_input_files(dict(name="too-big.json",mimeType="application/json",buffer=b" "*32769))
     assert "32" in await dock.get_by_role("alert").inner_text()
     assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
