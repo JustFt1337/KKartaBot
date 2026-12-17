@@ -1,3 +1,4 @@
+import { TicketPanel } from "./ticketPanel";
 import { useState } from "react";
 import { demoStock, stockNames, recipe } from "../generated/rules";
 import { Picture } from "./picture";
@@ -72,5 +73,6 @@ export function CraftPanel({planner,fmt}: {planner:ReturnType<typeof useCraftPla
         </>}
       </section>
     </div>
+    <TicketPanel fmt={fmt} />
   </>;
 }
