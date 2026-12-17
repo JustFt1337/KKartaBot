@@ -31,13 +31,14 @@ ${login || reg || page === "recover" ? input("Email", "email", "demo@example.inv
 ${login || reg || page === "reset" ? input(t("Пароль|Password"), "password", "demo-only", 'minlength="8"') : ""}
 ${page === "device" || page === "verify" ? input(t("Демокод|Demo code"), "text", "123456", 'pattern="123456"') : ""}
 ${page === "confirm" ? sub("Разрешить доступ KartaUI? · 123456|Allow access for KartaUI? · 123456") + link("cancel", t("Отмена|Cancel")) + " · " + link("expired", t("Истёк|Expired")) : ""}
-${page === "profiles" ? select([...accounts.map((x) => x[0]), t("Создать|Create")], idx, "idx=+this.value") + (idx === 6 ? input(t("Имя|Name"), "text", "Demo") : "") : ""}
+${page === "profiles" ? select([...accounts.map((x) => x[0]), t("Создать|Create")], idx, "idx=+this.value", "Profile") + (idx === 6 ? input(t("Имя|Name"), "text", "Demo") : "") : ""}
 <button class="primary">${t(login ? "Войти|Sign in" : reg ? "Создать аккаунт|Create account" : "Продолжить|Continue")}${icon("arrow")}</button></form>
 ${login ? btn("Telegram", "location.hash='confirm'", "secondary") + line(link("recover", t("Забыли пароль?|Forgot password?")), link("register"), "spread") + link("device") : link("login")}</div>`,
     "auth",
   );
 }
 function render() {
+  choices.length = 0;
   saveAppearance();
   document.body.classList.toggle("still", motion);
   document.documentElement.lang = en ? "en" : "ru";
@@ -58,7 +59,7 @@ function render() {
     advisor: hivePage,
     recipe: recipePage,
     bond: bondPage,
-    assets: assetExplorer,
+    ...(devAssets ? {assets: assetExplorer} : {}),
   };
   $("#app").innerHTML = shell(
     (pages[page] || (["home", "product"].includes(page) ? storePage : auth))(),
@@ -69,11 +70,12 @@ function render() {
   for (const el of document.querySelectorAll(".tabs .on"))
     el.parentNode.scrollLeft = Math.max(0,el.getBoundingClientRect().right-el.parentNode.getBoundingClientRect().right+4);
 }
+const devAssets = location.protocol === "file:" && location.search === "?dev";
 function route() {
   dlg.close();
   tab = 0;
   page = location.hash.slice(1);
-  if (!Object.hasOwn(titles, page)) page = "home";
+  if ((!devAssets && page==="assets") || !Object.hasOwn(titles, page)) page = "home";
   if (idx === 6 && page !== "profiles") idx = 0;
   render();
   scrollTo(0, 0);
@@ -88,8 +90,8 @@ document.addEventListener("submit", (e) => {
     render();
     notice("Сохранено в демо|Saved in demo");
   } else {
-    f.querySelector("button").disabled = true;
-    f.querySelector("button").textContent = "…";
+    f.querySelector("button.primary").disabled = true;
+    f.querySelector("button.primary").textContent = "…";
     setTimeout(() => {
       if (f.isConnected) location.hash = f.dataset.next;
     }, 350);

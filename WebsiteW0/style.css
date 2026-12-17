@@ -696,51 +696,6 @@ form button {
 [hidden] {
   display: none;
 }
-.comb {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  max-width: 298px;
-  margin: auto;
-  padding-bottom: 30px;
-}
-.comb button {
-  position: relative;
-  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
-  padding: 0;
-  width: 128%;
-  aspect-ratio: 1.155;
-  margin-left: -14%;
-  border: 0;
-  background: #646471;
-  margin-bottom: 2px;
-}
-.comb button:nth-child(5n + 2),
-.comb button:nth-child(5n + 4) {
-  transform: translateY(50%);
-}
-.comb .gift {
-  background: #f9dd54;
-}
-.comb .chosen,
-.comb button:hover {
-  background: white;
-  filter: brightness(1.25);
-}
-.comb img {
-  width: 88%;
-  height: 88%;
-  clip-path: inherit;
-}
-.comb em {
-  position: absolute;
-  bottom: 6%;
-  left: 23%;
-  background: #111c;
-  color: white;
-  border-radius: 4px;
-  font: 700 11px Inter;
-  padding: 1px 3px;
-}
 .ingredient {
   padding-top: 14px;
   border-top: 1px solid var(--edge);
@@ -935,9 +890,7 @@ form button {
   dialog {
     padding: 18px;
   }
-  .comb {
-    max-width: 245px;
-  }
+
   .tabs button {
     padding: 10px;
   }
@@ -998,15 +951,6 @@ h2 + select {
 }
 .picker .avatar {
   width: 100%;
-}
-.comb .chosen {
-  outline: 0;
-  background: #fefefe;
-  filter: none;
-}
-.comb .chosen img {
-  width: 72%;
-  height: 72%;
 }
 @media (max-width: 680px) {
   .hero .map {
@@ -1354,79 +1298,6 @@ body[data-theme="light"] .nectar meter {
   clip-path: none;
   object-fit: contain;
 }
-.comb {
-  width: min(252px, 88%);
-  padding-bottom: 29px;
-}
-.comb button {
-  width: 126%;
-  margin-left: -13%;
-  background: var(--frame);
-  margin-bottom: 3px;
-}
-.comb button .game-face {
-  width: 91% !important;
-  height: 91% !important;
-}
-.comb .gift {
-  background: #ffdf61;
-}
-.comb button.chosen {
-  background: #fff;
-  filter: brightness(1);
-}
-.comb button.chosen .game-face {
-  width: 82% !important;
-  height: 82% !important;
-}
-.comb button:focus-visible {
-  background: var(--accent);
-}
-.comb button em {
-  bottom: 4%;
-  left: 23%;
-  font-size: 10px;
-  padding: 1px 2px;
-}
-.gear {
-  position: absolute;
-  right: 13%;
-  bottom: 16%;
-  filter: drop-shadow(0 1px 2px #121216);
-}
-.comb button .gear img {
-  height: 16px;
-  width: 16px;
-  clip-path: none;
-}
-.mutation {
-  position: absolute;
-  top: 7%;
-  left: 29%;
-  background: #fd5e60;
-  width: 8px;
-  height: 8px;
-  transform: rotate(45deg);
-  border: 1px solid #222;
-}
-.m2 {
-  background: #72dbff;
-}
-.m3 {
-  background: #8af479;
-}
-.hivebar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  margin-bottom: 16px;
-}
-.hivebar select {
-  width: auto;
-  margin: 0;
-  padding: 7px 10px;
-}
 .inspector {
   gap: 16px;
   margin-bottom: 18px;
@@ -1533,10 +1404,7 @@ body[data-theme="light"] .nectar meter {
   background: #d4c6ee;
 }
 @media (max-width: 680px) {
-  .comb {
-    width: 209px;
-    padding-bottom: 24px;
-  }
+
   .hiveboard {
     padding: 12px;
   }

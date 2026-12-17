@@ -26,13 +26,11 @@ const av = (id, size = 44) =>
 const icon = (key) =>
   `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[key]}"/></svg>`;
 const btn = (label, action, c = "", name = "") =>
-  `<button class="${c}" onclick="${action}" ${name ? 'aria-label="' + name + '"' : ""}>${label}</button>`;
+  `<button type="button" class="${c}" onclick="${action}" ${name ? 'aria-label="' + name + '"' : ""}>${label}</button>`;
 const link = (key, label = "", c = "") =>
   `<a href="#${key}" class="${c}">${label || t(titles[key])}</a>`;
 const line = (a, b = "", c = "") => `<div class="line ${c}">${a}${b}</div>`;
 const box = (s, c = "") => `<section class="${c}">${s}</section>`;
-const select = (arr, val, code, name = "Options") =>
-  `<select aria-label="${name}" onchange="${code};render()">${arr.map((x, i) => `<option value="${i}" ${i === val ? "selected" : ""}>${t(x)}</option>`).join("")}</select>`;
 const tabs = (arr, val = "tab", v = tab) =>
   `<div class="tabs">${arr.map((x, i) => btn(t(x), val + "=" + i + ";render()", v === i ? "on" : "")).join("")}</div>`;
 const tag = (s) => `<small>${t(s)}</small>`,
@@ -49,7 +47,6 @@ const menuKeys = [
   "bond",
   "settings",
   "home",
-  "assets",
 ];
 function navigation() {
   return menuKeys
@@ -88,7 +85,7 @@ const brand = () => link("home", "KARTA", "brand"),
         btn(icon("menu"), "modal(navigation())", "bare mobile", "Menu"),
     );
 function shell(body, workspace) {
-  let top = `<header>${brand()}<nav>${link("home") + link("rank", t("Инструменты|Tools")) + btn(t("Помощь|Help"), "help()", "bare") + link("dash", "Workspace " + icon("up"))}</nav>${controls()}${link("login", t("Войти|Sign in"), "primary")}</header>`;
+  let top = `<header>${brand()}<nav>${link("home") + '<a href="#tools" onclick="event.preventDefault();document.querySelector(\'.tile\')?.scrollIntoView() || (page!==\'home\' && page!==\'product\' && (location.hash=\'home\'))">'+t("Инструменты|Tools")+"</a>" + btn(t("Помощь|Help"), "help()", "bare") + link("dash", "Workspace " + icon("up"))}</nav>${controls()}${link("login", t("Войти|Sign in"), "primary")}</header>`;
   return workspace
     ? `<aside>${brand()}${navigation()}${link("settings", av(avatar, 36) + "<b>" + esc(display) + "</b>" + icon("next"), "foot")}</aside><article><header>${btn(icon("menu"), "modal(navigation())", "bare mobile", "Menu")}<div class="mobile">${brand()}</div><div class="desktop">Workspace　 /　 ${t(titles[page])}</div><span class="grow"></span>${tag("Демо|Demo")}${controls().replace(btn(icon("menu"), "modal(navigation())", "bare mobile", "Menu"), "")}</header><main>${body}</main></article>`
     : top + '<main class="public">' + body + "</main>";
@@ -126,7 +123,7 @@ function storePage() {
   return (
     box(
       contour() +
-        `<div class="pitch">${tag("BEE SWARM SIMULATOR")}<h1>Konturnaya Karta</h1>${sub("Игровой клиент и личный кабинет для управления профилями и анализа сессий.|Game client and workspace for managing profiles and reviewing sessions.")}${line(detail ? link("login", t("Войти|Sign in"), "primary") : link("product", t("О продукте|View product") + icon("arrow"), "primary"), link("dash", t("Открыть демо|Open demo"), "secondary"))}${tag("Цена и срок доступа пока не утверждены|Pricing and duration to be confirmed")}</div><button class="client" aria-label="KartaUI" onclick="modal(this.innerHTML)"><img src="${assets.client}" alt="KartaUI · Studio"></button>`,
+        `<div class="pitch">${tag("BEE SWARM SIMULATOR")}<h1>Konturnaya Karta</h1>${sub("Игровой клиент и личный кабинет для управления профилями и анализа сессий.|Game client and workspace for managing profiles and reviewing sessions.")}${line(detail ? link("login", t("Войти|Sign in"), "primary") : link("product", t("О продукте|View product") + icon("arrow"), "primary"), link("dash", t("Открыть демо|Open demo"), "secondary"))}${tag("Цена и срок доступа пока не утверждены|Pricing and duration to be confirmed")}</div><button type="button" class="client" aria-label="KartaUI" onclick="modal(this.innerHTML)"><img src="${assets.client}" alt="KartaUI · Studio"></button>`,
       "hero",
     ) +
     (detail
@@ -135,9 +132,9 @@ function storePage() {
             t("Доступ|Access") +
             "</h2>" +
             line(
-              "<select disabled><option>" +
+              "<small>" +
                 t("Вариант лицензии|License option") +
-                " —</option></select><button disabled>" +
+                " —</small><button disabled>" +
                 t("Купить|Buy") +
                 "</button>",
               btn(t("Активация|Activate"), "activation()"),

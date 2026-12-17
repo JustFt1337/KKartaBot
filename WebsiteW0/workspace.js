@@ -50,7 +50,7 @@ function dashboard() {
           "Офлайн · 1|Offline · 1",
         ],
         filter,
-        "filter=+this.value",
+        "filter=+this.value", "Аккаунты|Accounts",
       ),
       line(
         btn(icon("dash"), "list=false;render()", list ? "bare" : "on", "Grid") +
@@ -207,7 +207,7 @@ function overview() {
       select(
         accounts.map((x) => x[0]),
         idx,
-        "idx=+this.value",
+        "idx=+this.value", "Аккаунт|Account",
       ),
     ) +
     tabs([
@@ -222,19 +222,14 @@ function overview() {
 function rankings() {
   let score = (i) =>
       (105.46 - i * 4.28 - historyDate * 1.25) * (period ? 67 : 1),
-    star = (i) =>
-      btn(
-        icon("star"),
-        `favorites.has(${i})?favorites.delete(${i}):favorites.add(${i});render()`,
-        favorites.has(i) ? "fav" : "bare",
-        "Favorite " + players[i],
-      );
+    follow = (i) => btn(t(favorites.has(i) ? "Не отслеживать|Unfollow" : "Отслеживать|Follow"),
+      `favorites.has(${i})?favorites.delete(${i}):favorites.add(${i});render()`, "secondary");
   if (page === "player")
     return (
       link("rank", "← " + t(titles.rank)) +
-      head(players[person], star(person)) +
+      head(players[person], follow(person)) +
       box(
-        line(av(person, 64), sub("Roblox · " + t("Демоаватар|Sample avatar"))) +
+        line(playerAvatar(players[person]), sub("Roblox · " + t("Демоаватар|Sample avatar"))) +
           sub(
             "Daily Honey · " +
               (105.46 - person * 4.28 - historyDate * 1.25).toFixed(2) +
@@ -259,27 +254,24 @@ function rankings() {
               " → #" +
               (person + 1),
           ) +
-          btn(
-            t("Подписка|Follow"),
-            "notice('Доставка Telegram отключена|Telegram delivery disabled')",
-          ),
+          sub("Демо · список хранится до обновления страницы. Уведомления отключены.|Demo · follows last until reload. No notifications."),
       )
     );
   return (
-    head("Рейтинги|Leaderboards") +
+    head("Рейтинги|Leaderboards",tag("Демо · 10 игроков|Demo · 10 players")) +
     line(
-      tabs(["Top 100", "Избранное|Favorites"]),
+      tabs(["Top 10", "Отслеживаю|Following"]),
       select(
         ["17.12 · 18:00 UTC", "16.12 · 18:00 UTC"],
         historyDate,
-        "historyDate=+this.value",
+        "historyDate=+this.value", "Снимок|Snapshot",
       ),
       "spread wrap",
     ) +
     box(
       line(
         "<h2>Top Honeymakers</h2>",
-        select(["Daily", "All-Time"], period, "period=+this.value"),
+        select(["За день|Daily", "За всё время|All-Time"], period, "period=+this.value", "Период|Period"),
         "spread",
       ) +
         `<input type="search" placeholder="${t("Поиск игрока|Search player")}" oninput="document.querySelectorAll('.player').forEach(x=>x.hidden=!x.textContent.toLowerCase().includes(this.value.toLowerCase()))">` +
@@ -291,7 +283,7 @@ function rankings() {
                   btn(
                     "#" +
                       (i + 1) +
-                      av(i, 36) +
+                      playerAvatar(x) +
                       x +
                       '<span class="grow"></span>' +
                       score(i).toFixed(2) +
@@ -299,18 +291,24 @@ function rankings() {
                     `person=${i};location.hash='player'`,
                     "bare grow",
                   ),
-                  star(i),
+                  "",
                   "row player",
                 ),
           )
           .join("") +
         sub(
           tab && !favorites.size
-            ? "Выберите звезду рядом с игроком|Star a player to add them"
+            ? "Откройте профиль игрока для отслеживания|Follow a player from their profile"
             : "Демо · выборка из 10 игроков|Demo · sample of 10 players",
         ),
     )
   );
+}
+const zones = Intl.supportedValuesOf("timeZone");
+function playerAvatar(name, robloxThumbnail) {
+  if (robloxThumbnail && /^https:\/\/tr\.rbxcdn\.com\//.test(robloxThumbnail))
+    return `<img class="avatar" width="36" height="36" src="${esc(robloxThumbnail)}" alt="${esc(name)}">`;
+  return `<span aria-hidden="true" class="initial">${esc(name[0])}</span>`;
 }
 function settings() {
   return (
@@ -345,17 +343,11 @@ function settings() {
           ),
         appearanceControls() +
           sub("Язык|Language") +
-          select(["Русский", "English"], +en, "en=!!+this.value") +
+          select(["Русский", "English"], +en, "en=!!+this.value","Язык|Language") +
           sub("Часовой пояс|Time zone") +
-          '<input list="zones" value="' +
-          esc(zone) +
-          '" onchange="zone=this.value"><datalist id="zones">' +
-          Intl.supportedValuesOf("timeZone")
-            .map((x) => "<option>" + x + "</option>")
-            .join("") +
-          "</datalist>" +
+          select(zones, zones.indexOf(zone), "zone=zones[+this.value]", "Часовой пояс|Time zone") +
           sub("Формат|Format") +
-          select(["1.25 T", "1 250 000 000 000"], fmt, "fmt=+this.value") +
+          select(["1.25 T", "1 250 000 000 000"], fmt, "fmt=+this.value","Формат|Format") +
           '<label><input type="checkbox" ' +
           (motion ? "checked" : "") +
           " onchange=\"motion=this.checked;saveAppearance();document.body.classList.toggle('still',this.checked)\"> Reduced motion</label>",
@@ -386,7 +378,7 @@ function settings() {
                 select(
                   ["Только я|Only me", "Все|Public"],
                   privacy[i],
-                  "privacy[" + i + "]=+this.value",
+                  "privacy[" + i + "]=+this.value", x,
                 ),
                 "spread row",
               ),

@@ -1,49 +1,3 @@
-let hiveSkin = 0;
-const paints = [
-  "#35313a",
-  "#1a1b22",
-  "#395b98",
-  "#88444e",
-  "#42715f",
-  "#884f78",
-  "#c8c8d4",
-  "#6d4587",
-  "#2f8595",
-  "#ae8238",
-  "#9b414a",
-  "#676775",
-  "#6f94b5",
-];
-const skins = [
-  "Default",
-  "Black",
-  "Blue",
-  "Red",
-  "Green",
-  "Pink",
-  "White",
-  "Wavy Purple",
-  "Wavy Cyan",
-  "Wavy Gold",
-  "Wavy Festive",
-  "Doodle",
-  "Icy Crowned",
-];
-const beeGear = ["—", "Toy Horn", "Toy Drum", "Paperclip"];
-function showCell(b, i) {
-  const gear = +b.equip
-    ? '<span class="gear">' +
-      assetPicture("beequip:" + beeGear[b.equip], 16) +
-      "</span>"
-    : "";
-  const mut = +b.mutation ? '<i class="mutation m' + b.mutation + '"></i>' : "";
-  return btn(
-    beePicture(b.type, 56, true) + "<em>" + b.level + "</em>" + gear + mut,
-    "beeSlot=" + i + ";render()",
-    (b.gift ? "gift " : "") + (i === beeSlot ? "chosen" : ""),
-    bees[b.type] + " " + (i + 1),
-  );
-}
 function hivePage() {
   const builder = page === "builder",
     bee = hive[beeSlot],
@@ -53,25 +7,14 @@ function hivePage() {
     count(6) +
     Number(count(bees.indexOf("Looker")) > 0) +
     Number(count(bees.indexOf("Commander")) > 0);
-  const comb =
-    '<div class="hivebar">' +
-    (hiveSkin
-      ? assetPicture("skin:" + skins[hiveSkin] + " Hive Skin", 32)
-      : icon("builder")) +
-    select(skins, hiveSkin, "hiveSkin=+this.value", "Hive Skin") +
-    tag("Цвет рамок|Frame color") +
-    '</div><div class="comb" style="--frame:' +
-    paints[hiveSkin] +
-    '">' +
-    hive.map(showCell).join("") +
-    "</div>";
+  const comb = hiveRenderer(hive,beeSlot,"chooseCell");
   const inspector =
     line(
       beePicture(bee.type, 76),
       "<div><h2>" +
         selected.name +
         " · " +
-        (beeSlot + 1) +
+        coordinates(bee,beeSlot).key +
         "</h2>" +
         tag(
           selected.meta.rarity +
@@ -94,29 +37,7 @@ function hivePage() {
         : null,
     )
     .join("");
-  let edit =
-    inspector +
-    select(bees, bee.type, "hive[beeSlot].type=+this.value", "Bee") +
-    sub("Уровень|Level") +
-    select(
-      bond.map((_, i) => String(i + 1)),
-      bee.level - 1,
-      "hive[beeSlot].level=+this.value+1",
-      "Level",
-    ) +
-    `<label><input type="checkbox" ${bee.gift ? "checked" : ""} onchange="hive[beeSlot].gift=this.checked;render()"> Gifted</label>` +
-    sub("Мутация|Mutation") +
-    select(
-      ["—", "Attack", "Energy", "Gather Amount"],
-      +bee.mutation,
-      "hive[beeSlot].mutation=+this.value",
-    ) +
-    sub("Beequip") +
-    select(beeGear, +bee.equip, "hive[beeSlot].equip=+this.value") +
-    sub(
-      "Совместимость экипировки не проверяется.|Equipment compatibility is unchecked.",
-    ) +
-    link("advisor", "Hive Advisor →", "primary");
+  const edit = builder ? inspector + cellFields(bee) : "";
   let advice =
     inspector +
     "<h2>Blue Hive · Focus</h2>" +
@@ -195,7 +116,7 @@ function recipePage() {
           Object.keys(recipe),
           recipeIndex,
           "recipeIndex=+this.value;queue=0;omit.clear()",
-          "Recipe",
+          "Recipe", Object.keys(recipe).map(name=>({icon:assetPicture("item:"+name,32)})),
         ) +
         num(t("Цель|Target"), amount, "amount=+this.value", 1, 1000000) +
         num(

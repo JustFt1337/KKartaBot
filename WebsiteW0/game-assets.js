@@ -1,5 +1,6 @@
 const assetEntries = kartaAssetRegistry.entries;
 const assetByKey = new Map(assetEntries.map((e) => [e.key, e]));
+const previewMedia = globalThis.kartaPreview || {};
 const inReview = Object.keys(privateReview).length > 0;
 function approvedAsset(key) {
   const e = assetByKey.get(key),
@@ -16,6 +17,9 @@ function approvedAsset(key) {
 function localAsset(key) {
   const e = assetByKey.get(key),
     a = privateReview[key];
+  const file=previewMedia[key];
+  if (typeof file==="string" && /^private\/[a-zA-Z0-9-]+\.(webp|png)$/.test(file))
+    return {path:file,rights:"review-only"};
   return (
     approvedAsset(key) ||
     (e &&
@@ -45,7 +49,8 @@ const cubKeys = [
 ].map((x) => "cub:" + x + " Cub");
 const avatarGroups = ["Bee Portraits", "NPC & Bears", "Cub Buddy Skins"];
 const validAvatar = (key) =>
-  avatarGroups.includes(assetByKey.get(key)?.category) && !!localAsset(key);
+  avatarGroups.includes(assetByKey.get(key)?.category) &&
+  (key.startsWith("npc:") ? !!localAsset("model:"+key) : !!localAsset(key) || (cubKeys.includes(key) && !!assets["a"+cubKeys.indexOf(key)]));
 const amuletKeys = [
   "King Beetle",
   "Moon",
@@ -63,7 +68,7 @@ function assetPicture(
   inspection = false,
 ) {
   const e = assetByKey.get(key),
-    a = localAsset(key),
+    a = key.startsWith("npc:") && !inspection ? localAsset("model:"+key) : localAsset(key),
     name = esc(e?.name || key);
   if (a && (inspection || e.visualStatus !== "conflict")) {
     let img = `<img src="${a.path}" class="game-raster" height="${size}" width="${size}" alt="${name}" loading="${inspection ? "lazy" : "eager"}" decoding="async" onerror="this.hidden=true;this.parentElement.classList.add('failed')">`;
@@ -74,6 +79,7 @@ function assetPicture(
     }
     return img;
   }
+  if(cubKeys.includes(key)) legacy="a"+cubKeys.indexOf(key);
   if (legacy && assets[legacy])
     return `<img class="legacy-game" title="W0 · demo" src="${assets[legacy]}" width="${size}" height="${size}" alt="${name}">`;
   return `<span class="asset-missing" style="--asset-size:${size}px" title="${name}">${name
@@ -280,7 +286,7 @@ function picker() {
   avatarQuery = "";
   groupIndex = Math.max(
     0,
-    avatarGroups.indexOf(assetByKey.get(avatar)?.category),
+    avatarGroups.indexOf(assetByKey.get(cubKeys[avatar] || avatar)?.category),
   );
   modal(
     "<h2>" +
@@ -312,7 +318,7 @@ function showAvatar() {
       "</b>",
   );
   $("#avatar-tabs").innerHTML =
-    `<div class="tabs">${["Пчёлы|Bees", "NPC", "Cub Buddies"].map((x, i) => btn(t(x), `groupIndex=${i};showAvatar()`, groupIndex === i ? "on" : "")).join("")}</div>`;
+    `<div class="tabs">${["Пчёлы|Bees", "Медведи|Bears", "Cub Buddies"].map((x, i) => btn(t(x), `groupIndex=${i};showAvatar()`, groupIndex === i ? "on" : "")).join("")}</div>`;
   const q = avatarQuery.trim().toLowerCase();
   const choices = assetEntries.filter(
     (e) =>
@@ -329,11 +335,7 @@ function showAvatar() {
           `<button class="${pickedAvatar === e.key ? "on" : ""}" data-pick="${esc(e.key)}">${assetPicture(e.key, 54)}<span>${esc(e.name.replace(/ Bee$/, ""))}</span></button>`,
       )
       .join("") ||
-    (!inReview && !q
-      ? range(10, (i) =>
-          btn(av(i, 46), `pickedAvatar=${i};showAvatar()`, "", "Cub " + i),
-        )
-      : sub("Нет результатов|No results"));
+    sub("Нет доступных портретов|No matching portraits");
   grid.querySelectorAll("[data-pick]").forEach(
     (x) =>
       (x.onclick = () => {

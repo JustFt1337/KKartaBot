@@ -1,0 +1,31 @@
+name: Website W0.2 visual QA
+on:
+  push:
+    branches: [design/website-w0]
+    paths: ['WebsiteW0/**']
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: |
+          git archive 78a741da1c4c1c1ea31695ce07294a0fa7b78e6f WebsiteW0 | tar -x -C "$RUNNER_TEMP"
+          python -m pip install playwright==1.56.0
+          python -m playwright install chromium
+      - working-directory: WebsiteW0
+        run: |
+          node tests/gear.cjs
+          node tests/mutations.cjs
+          W02_BASE="$RUNNER_TEMP/WebsiteW0" python tests/w02.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: w02-browser
+          path: WebsiteW0/proof
+          retention-days: 2

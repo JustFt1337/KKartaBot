@@ -35,11 +35,12 @@ for (const e of kartaAssetRegistry.entries)
     bees.push(e.name.replace(/ Bee$/, ""));
 const sample = () =>
   Array.from({ length: 50 }, (_, i) => ({
-    type: [0, 1, 2, 3, 1, 3, 2, 1, 3, 4, 6, 5, 7, 3, 8, 2, 0][i % 17],
+    type: ({0:4,9:0,40:bees.indexOf("Puppy"),49:1,24:2})[i] ?? [0, 1, 2, 3, 1, 3, 2, 1, 3, 4, 6, 5, 7, 3, 8, 2, 0][i % 17],
     level: 20 + (i % 2),
     gift: i % 3 !== 0,
-    mutation: i % 11 === 0 ? 1 : 0,
-    equip: i % 7 === 0 ? 1 + (i % 3) : 0,
+    mutation: ["speed","ability","convertPct"][i%3],
+    value: [3,2,15][i%3],
+    equip: i===11 ? "Lei" : i===4 ? "Electric Candle" : "",
   }));
 const stockNames = [
   "Red Clay",
