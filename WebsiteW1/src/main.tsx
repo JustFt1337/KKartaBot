@@ -7,6 +7,7 @@ import { Authentication } from "./auth";
 import { Workspace } from "./workspace";
 import { Public, PublicHeader } from "./public";
 import { Games } from "./games";
+import { ProgressionPreviewPanel } from "./progressionPanel";
 import { apply, prefs, language, t, Brand } from "./ui";
 import media from "../generated/media.json";
 import "../../WebsiteW0/style.css";
@@ -87,6 +88,12 @@ function App() {
       </Workspace>
     );
   }
+  if (route === "home" && page === "progression")
+    return (
+      <Workspace u={user} flow={flow}>
+        <ProgressionPreviewPanel />
+      </Workspace>
+    );
   if (
     route === "home" &&
     ["advisor", "builder", "recipe", "bond", "rank", "player"].includes(page)
