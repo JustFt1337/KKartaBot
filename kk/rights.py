@@ -973,19 +973,34 @@ def dispatch(c, uid, op, d, now):
     if op in ("pair", "pair/inspect", "pair/decision", "pair/poll"):
         return pairing(c, uid, op, d, now)
     if op in ("device", "device/logout"):
-        row = device(c, string(d, "token", 128), now)
-        uid = row["uid"]
+        token = string(d, "token", 128)
         if op == "device/logout":
-            revoke(c, uid, row["did"])
+            # A lapse in entitlement must never prevent self-revocation.
+            # Ignore all supplied account/profile/device IDs.
+            c.execute("DELETE FROM devices WHERE digest=?", (digest(token),))
             return {}
+        from .accounts import AVATARS
+
+        row = device(c, token, now)
+        uid = row["uid"]
         user = account(c, uid)
-        info = snapshot(c, uid, now)
+        lic = license_info(c, uid, now)
+        # Revalidation runs periodically. Avoid materializing all sibling
+        # profiles and sessions (including their private metadata).
+        used = one(c, "SELECT count(*) FROM profiles WHERE uid=? AND active=1", uid)[0]
+        profile = one(
+            c, "SELECT name FROM profiles WHERE uid=? AND pid=?", uid, row["pid"]
+        )[0]
+        avatar = AVATARS.get(user["avatar"])
         return dict(
             **{k: user[k] for k in ("username", "display", "kkid", "avatar", "state", "role")},
-            license=info["license"],
-            badges=info["badges"],
-            used=sum(p["active"] for p in info["profiles"]),
-            profile=next(p["name"] for p in info["profiles"] if p["pid"] == row["pid"]),
+            license=lic,
+            term="lifetime" if lic["ends"] is None else "timed",
+            avatar_label=avatar[0] if avatar else None,
+            badges=[x[0] for x in c.execute("SELECT badge FROM badges WHERE uid=?", (uid,))],
+            used=used,
+            free=max(0, lic["slots"] - used),
+            profile=profile,
             profile_id=row["pid"],
             device=row["name"],
             seen=now,

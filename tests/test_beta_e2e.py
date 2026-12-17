@@ -270,6 +270,13 @@ class BetaEndToEnd(unittest.IsolatedAsyncioTestCase):
         status, device = await self.post("device", {}, token=second)
         self.assertEqual(status, 200)
         self.assertEqual(device["used"], 3)
+        self.assertEqual(device["free"], 0)
+        self.assertEqual(device["profile_id"], pid)
+        self.assertNotIn(second, str(device))
+        self.assertEqual((await self.post("device/logout", {}, token=second))[0], 200)
+        self.assertEqual((await self.post("device", {}, token=second))[0], 401)
+        second = await self.pair(tester, pid, tester_password)
+        self.assertEqual((await self.post("device", {}, token=second))[0], 200)
 
         status, me = await self.post("me", {}, tester)
         status, _ = await self.call_admin(
