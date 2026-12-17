@@ -318,7 +318,7 @@ function showAvatar() {
       "</b>",
   );
   $("#avatar-tabs").innerHTML =
-    `<div class="tabs">${["Пчёлы|Bees", "Медведи|Bears", "Cub Buddies"].map((x, i) => btn(t(x), `groupIndex=${i};showAvatar()`, groupIndex === i ? "on" : "")).join("")}</div>`;
+    `<div class="tabs">${["Пчёлы|Bees", "Медведи|Bears", "Cub Buddies"].map((x, i) => btn(t(x), `groupIndex=${i};avatarQuery='';document.getElementById('avatar-search').value='';showAvatar()`, groupIndex === i ? "on" : "")).join("")}</div>`;
   const q = avatarQuery.trim().toLowerCase();
   const choices = assetEntries.filter(
     (e) =>
@@ -357,16 +357,13 @@ function commitAvatar() {
 }
 
 function mountTints() {
-  const defs = assetEntries
-    .filter((e) => e.beeVisual && /^\d+$/.test(e.assetId))
-    .map((e) => {
-      const [r, g, b] = e.beeVisual.face
-        .slice(1)
-        .match(/../g)
-        .map((x) => parseInt(x, 16) / 255);
-      return `<filter id="t${e.assetId}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${r} 0 0 0 0 0 ${g} 0 0 0 0 0 ${b} 0 0 0 0 0 1 0"/></filter>`;
-    })
-    .join("");
+  function tint(id,hex) {
+    const [r,g,b] = hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255);
+    return `<filter id="${id}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${r} 0 0 0 0 0 ${g} 0 0 0 0 0 ${b} 0 0 0 0 0 1 0"/></filter>`;
+  }
+  const defs=assetEntries.filter(e=>e.beeVisual && /^\d+$/.test(e.assetId))
+    .map(e=>tint("t"+e.assetId,e.beeVisual.face)).join("")+
+    tint("teamRed","#ea4b47")+tint("teamBlue","#5b9fed")+tint("teamWhite","#1b2a35");
   document.body.insertAdjacentHTML(
     "beforeend",
     `<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>${defs}</defs></svg>`,

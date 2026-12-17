@@ -7,7 +7,7 @@
 button:disabled{opacity:.6;cursor:not-allowed}
 :is(a,button,input,summary):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 button:active:not(:disabled){filter:brightness(.91)}
-header .bare,.close{width:44px;min-width:44px}
+header>.bare,header>.line>.bare,.close{width:44px;min-width:44px}
 header .line{gap:2px}
 aside{overflow-y:auto}
 aside .foot{white-space:normal}
@@ -58,12 +58,15 @@ dialog:has(.choice-body),dialog:has(#candidates){width:min(490px,96%);padding:20
 .gift .rim{background:#fff322}
 .plate{display:grid;place-items:center;background:var(--fill);color:#182035;transform:scale(.92)}
 .gift .plate{transform:scale(.87)}
-.outline{mask: center / contain no-repeat;background:var(--tint)}
+.outline img{object-fit:contain}
 .cell em{position:absolute;bottom:10%;left:10%;color:var(--number);font:700 4.65cqw/1 Inter,Arial,sans-serif;paint-order:stroke fill;-webkit-text-stroke:.72cqw #12121e}
 .gear{position:absolute;bottom:8%;right:5%;width:26%;height:29%;filter:drop-shadow(0 1px 1px #111)}
 .gear img{width:100%;height:100%;object-fit:contain}
-.cell[aria-pressed=true] .rim,.cell:focus-visible .rim{filter:brightness(1.05);background:var(--accent)}
-.cell[aria-pressed=true] .plate{box-shadow:inset 0 0 0 2px var(--ink)}
+.cell[aria-pressed=true],.cell:focus-visible{filter:drop-shadow(0 0 3px var(--accent))}
+.cell[aria-pressed=true] .plate::after{content:"";position:absolute;inset:0;clip-path:var(--hex);background:var(--accent);opacity:.1}
+.cell[aria-pressed=true] .rim{background:var(--accent)}
+.cell.gift[aria-pressed=true] .rim{background:#fff322}
+.cell[aria-pressed=true]::after{content:"";position:absolute;top:-2%;width:17%;aspect-ratio:1;border:2px solid #141419;background:var(--accent);border-radius:50%}
 .cell:hover .plate{filter:brightness(1.12)}
 @media(min-width:761px){
  .split:has(.comb){grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
@@ -118,4 +121,15 @@ dialog:has(.choice-body),dialog:has(#candidates){width:min(490px,96%);padding:20
   .public .heading small{font-size:12px}
   .line.toolbar>.select{flex:1 1 145px}
   .line.toolbar{flex-wrap:nowrap}
+}
+a{min-height:44px}
+nav button.bare{width:auto}
+.brand{flex-shrink:0}
+:is(.row,.ingredient) input[type=number]{min-height:44px}
+@media(max-width:680px){
+  .line.toolbar>.line{flex:none}
+  .line.toolbar>.line button{min-width:42px}
+  .line.toolbar>.select{padding-inline:8px}
+  .heading:has(+.grid) {justify-content:space-between}
+  main>.tabs:has(button:nth-child(5)){display:grid;grid-template-columns:repeat(3,1fr)}
 }

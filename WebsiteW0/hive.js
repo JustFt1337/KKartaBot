@@ -12,15 +12,15 @@ function hiveRenderer(cells, selected=-1, action="") {
     if(!cell) return "";
     const {key,left,top}=coordinates(cell,i);
     const bee=bees[cell.type], entry=assetByKey.get("bee:"+bee+" Bee");
-    const color={Red:"#ea4b47",Blue:"#5b9fed"}[entry.meta.color] || "#1b2a35";
     const mutation=mutations.find(m=>m.key===cell.mutation);
     const label=[key, bee+" Bee", "Lv. "+cell.level, cell.gift && "Gifted",
       mutation && mutation.name+" +"+cell.value+mutation.unit, cell.equip].filter(Boolean).join(" · ");
     const decal=localAsset(entry.key);
-    const style=`left:${left/452*100}%;top:${top/1023*100}%;--fill:${rarityFill[entry.meta.rarity]};--number:${mutation?.color||"#fff"};--tint:${color}`;
-    const face=!decal ? `<b>${bee.slice(0,3)}</b>` :
-      ["Looker","Carpenter"].includes(bee) ? assetPicture(entry.key,90) :
-        `<span class="outline" style="mask-image:url('${decal.path}')"></span>`;
+    const style=`left:${left/452*100}%;top:${top/1023*100}%;--fill:${rarityFill[entry.meta.rarity]};--number:${mutation?.color||"#fff"}`;
+    const precolored=["Looker","Carpenter"].includes(bee);
+    const filter=precolored ? "none" : "url(#team"+entry.meta.color+")";
+    const face=decal ? `<span class="outline" style="filter:${filter}">${assetPicture(entry.key,90)}</span>`
+      : `<b>${bee.slice(0,3)}</b>`;
     const gear=cell.equip ? '<span class="gear">'+assetPicture("beequip:"+cell.equip,25)+'</span>' : "";
     const tag=action?"button":"span";
     return `<${tag} data-cell="${key}" aria-label="${esc(label)}" title="${esc(label)}" class="cell ${cell.gift?"gift":""}" style="${style}"

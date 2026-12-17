@@ -59,6 +59,7 @@ with sync_playwright() as pw:
   if width in [390,1440]:
    for k in ['home','product','login','dash','overview','rank','builder']:
     go(k);shot(k)
+   p.locator('.comb').screenshot(path=str(out/f'{width}-cells.png'))
    click('[data-cell="C5,10"]')
    assert p.evaluate('beeSlot===49')
    click('[aria-label=Bee]');shot('bees')
@@ -70,10 +71,11 @@ with sync_playwright() as pw:
    pick('Level',0);shot('conflict');click('#unequip')
    assert p.evaluate('!hive[49].equip && hive[49].level===1')
    pick('Level',19)
+   if not p.evaluate('hive[49].gift'): click('.gift-control')
    for name in ['Brave','Windy']:
     pick('Bee',p.evaluate('bees.indexOf("'+name+'")'))
     click('[aria-label=Beequip]');shot(name);p.keyboard.press('Escape')
-   go('settings');click('.pickerbtn');click('#avatar-tabs button:nth-child(2)');shot('avatar')
+   go('settings');click('.pickerbtn');click('#avatar-tabs button:nth-child(2)');click('[data-pick=\"npc:Dapper Bear\"]');shot('avatar')
    p.keyboard.press('Escape')
    for route in ['settings','overview','rank']:
     go(route)
@@ -86,6 +88,9 @@ with sync_playwright() as pw:
    go('product');click('section:nth-child(2) button:not([disabled])');shot('activation');p.keyboard.press('Escape')
    go('rank');click('.player button');click('.heading button');assert p.evaluate('favorites.size===1')
    go('recipe');pick('Recipe',2);go('bond');click('.heading button')
+  if width in (320,360,412,768,1024,1920):
+   for k in ['home','rank','builder','settings','dash','recipe','bond']:
+    go(k);p.screenshot(path=str(out/f'{width}-{k}.png'),scale='css')
   report=p.evaluate("""audit=>{
     let rows=[],n=0;
     for(const s of skinNames)for(const m of modeNames)for(const lang of [false,true]){

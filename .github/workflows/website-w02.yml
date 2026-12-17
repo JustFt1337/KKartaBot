@@ -25,6 +25,12 @@ jobs:
           python tests/review02.py
           W02_BASE="$RUNNER_TEMP/WebsiteW0" python tests/w02.py
       - if: always()
+        working-directory: WebsiteW0
+        run: python tests/check.py
+      - if: always()
+        working-directory: WebsiteW0
+        run: python tests/interactions.py
+      - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: w02-browser

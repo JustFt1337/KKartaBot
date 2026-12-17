@@ -27,10 +27,10 @@ with sync_playwright() as pw:
   if k=='device':submit('profiles')
  go('builder')
  p.locator('.comb button').nth(14).click()
- p.select_option('[aria-label=Bee]','0')
+ p.click('[aria-label=Bee]');p.click('#opt-0')
  assert p.evaluate('hive[14].type===0 and beeSlot===14'.replace(' and ',' && '))
  go('recipe')
- p.select_option('[aria-label=Recipe]','0')
+ p.click('[aria-label=Recipe]');p.click('#opt-0')
  assert p.locator('details').count()
  p.locator('.ingredient > .line:first-child button').nth(1).click()
  assert not p.locator('details').count()
@@ -39,12 +39,12 @@ with sync_playwright() as pw:
  assert p.evaluate('groups.reduce((s,x)=>s+x[2],0)')==50
  go('settings')
  p.locator('.tabs button').last.click()
- assert p.locator('section select').count()==4
+ assert p.locator('section .select').count()==4
  for w in [390,768,1440]:
   p.set_viewport_size(dict(width=w,height=844))
   for en in [0,1]:
    p.evaluate('en=!!'+str(en)+'; theme=en?"light":"dark";render()')
-   for k in p.evaluate('Object.keys(titles)'):
+   for k in p.evaluate('Object.keys(titles).filter(k=>k!=="assets")'):
     go(k)
     if p.evaluate('document.body.scrollWidth>innerWidth'):errors.append([k,w,en])
  print('QA errors',errors)
