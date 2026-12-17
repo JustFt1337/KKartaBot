@@ -17,12 +17,14 @@ import {
 } from "../generated/rules";
 import { t, Picker } from "./ui";
 import type { User } from "./api";
+import { HiveCompare } from "./hiveComparePanel";
 import { editDraft, startDraft, type HiveCell as Cell } from "./hiveDraft";
 export function Games({ page, user }: { page: string; user: User | null }) {
   const [draft, dispatch] = useReducer(editDraft, undefined, () => startDraft(sample()));
   const {cells, selected:i} = draft.current;
   const choose = (index:number) => dispatch({type:"select",index});
   const set = (next:Cell[], index?:number) => dispatch({type:"apply",cells:next,index});
+  const [baseline, setBaseline] = useState<Cell[]|null>(null);
   const bondPlanner = useBondPlanner();
   const craftPlanner = useCraftPlanner();
   const fmt = (n: number | bigint) =>
@@ -397,6 +399,12 @@ export function Games({ page, user }: { page: string; user: User | null }) {
         </div>
         <p>{t("До 40 последних правок в текущем черновике. История не хранится на сервере и сбрасывается при выходе из редактора или перезагрузке.", "Up to 40 recent edits in this draft. History is not stored on a server and resets when you leave the editor workspace or reload.")}</p>
       </section>}
+      {builder && <HiveCompare cells={cells} baseline={baseline} save={setBaseline}
+        inspect={index => {
+          choose(index);
+          requestAnimationFrame(() => {const panel=document.getElementById("editor");panel?.focus({preventScroll:true});panel?.scrollIntoView({block:"start"});});
+        }}
+        train={groups => {bondPlanner.setGroups(groups);location.hash="bond";}} />}
       <section>
         <div className="line spread">
           <h2>{t("Состав", "Composition")}</h2>
