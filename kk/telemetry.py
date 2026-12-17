@@ -399,9 +399,15 @@ def ingest(c, token, op, d, now, *, accepted=None):
             c.execute(
                 "INSERT INTO w_point VALUES(?,?,?,?,?,?)", (sid, t, *values, t + ttl)
             )
-            hours.add(t // 3600 * 3600)
-            if t % 3600 < 60:
-                hours.add(t // 3600 * 3600 - 3600)
+            hour = t // 3600 * 3600
+            offset = t - hour
+            hours.add(hour)
+            # Inserting a late point (including null) can create or split a
+            # <=60s observed edge on either side of the UTC bucket boundary.
+            if offset < 60:
+                hours.add(hour - 3600)
+            elif offset > 3600 - 60:
+                hours.add(hour + 3600)
         if t == s["started"]:
             c.execute("UPDATE w_session SET base=? WHERE sid=?", (values[0], sid))
     if not history:
