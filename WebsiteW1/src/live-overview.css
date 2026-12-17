@@ -46,3 +46,7 @@
 .incident-history .incident-rows { padding-inline-start:1.75rem; }
 .incident-history .incident-rows li { padding:8px 0; border-bottom:1px solid var(--edge); }
 .incident-history .incident-rows time { display:block; color:var(--muted); font-size:.875rem; overflow-wrap:anywhere; }
+.snapshot-notebook label { display:grid; gap:4px; max-width:20rem; }
+.snapshot-notebook .snapshot-table { border-collapse:collapse; width:100%; margin:12px 0; }
+.snapshot-notebook .snapshot-table caption { color:var(--muted); text-align:start; }
+.snapshot-notebook .snapshot-table :is(td,th) { text-align:start; padding:6px; border-bottom:1px solid var(--edge); font-variant-numeric:tabular-nums; }

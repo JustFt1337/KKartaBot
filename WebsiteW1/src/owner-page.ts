@@ -1,16 +1,17 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
-type Pref = { rev: number; stats: boolean; history: boolean; diagnostics: boolean };
+type Pref = { rev: number; stats: boolean; history: boolean; inventory: boolean; diagnostics: boolean };
 export type Page<T> = { rev: number; rows: T[]; next_cursor: number | null };
 type Read<T> = { kind: "ok"; value: Page<T> } | { kind: "off" | "changed" };
 export type Result<T> = Read<T> | { kind: "loading" | "error" | "denied" };
 export const safeEpoch = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= 2 ** 40;
 
-export async function readGrantedPage<T>(op: "range" | "sessions-list" | "reports", pid: string, args: Record<string, unknown>, signal: AbortSignal, rev?: number): Promise<Read<T>> {
+export async function readGrantedPage<T>(op: "range" | "sessions-list" | "reports" | "snapshots", pid: string, args: Record<string, unknown>, signal: AbortSignal, rev?: number): Promise<Read<T>> {
   const prefs = await api<Pref>("w2/preferences", { pid }, signal);
   if (!Number.isSafeInteger(prefs.rev) || prefs.rev < 0) throw Error("invalid_consent_revision");
   // Incident permissions are independent of statistics and history.
-  const allowed = op === "reports" ? prefs.diagnostics === true : prefs.stats === true && prefs.history === true;
+  const allowed = op === "reports" ? prefs.diagnostics === true :
+    prefs.stats === true && prefs.history === true && (op !== "snapshots" || prefs.inventory === true);
   if (!allowed) return { kind: "off" };
   if (rev !== undefined && prefs.rev !== rev) return { kind: "changed" };
   const page = await api<Page<T>>("w2/" + op, { ...args, pid }, signal);

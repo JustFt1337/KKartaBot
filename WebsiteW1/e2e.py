@@ -299,7 +299,12 @@ async def run(folder):
             else:
                 assert await p.locator(".metrics strong").all_text_contents() == ["—"] * 4
             await p.locator("main > .tabs button").nth(1).click()
-            assert await p.locator("main section .row").count() == 13
+            if os.getenv("KK_W2_LAB") == "1" and os.getenv("KK_MODE") == "local":
+                notebook = p.locator('[data-live="snapshots"]')
+                await notebook.get_by_role("button", name="Показать снимки").click()
+                await notebook.get_by_text("Нет разрешения на чтение снимков.", exact=False).wait_for()
+            else:
+                assert await p.locator("main section .row").count() == 13
             await p.locator('main > a[href="/account"]').click()
             await shot(p, "Desktop")
             await goto(p, "/admin")

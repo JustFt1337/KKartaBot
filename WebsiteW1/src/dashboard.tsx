@@ -4,6 +4,7 @@ import { LiveOverview } from "./live-overview";
 import { SessionHistory } from "./session-history";
 import { LabPrivacy } from "./lab-privacy";
 import { IncidentHistory } from "./incident-history";
+import { SnapshotNotebook } from "./snapshot-notebook";
 import { Icon, Picker, Tabs, t } from "./ui";
 import { stockNames } from "../generated/rules";
 import { entries, itemKey } from "./assets";
@@ -146,7 +147,9 @@ export function Dashboard({
             </div>
           </>
         )}
-        {tab === 1 && (
+        {tab === 1 && u.telemetry_lab && profile.active ? (
+          <SnapshotNotebook key={[u.kkid, profile.pid, dataEpoch].join(":")} u={u} pid={profile.pid}/>
+        ) : tab === 1 && (
           <section>
             <h2>{t("Изменения инвентаря", "Inventory changes")}</h2>
             {stockNames.slice(3).map((x, i) => (

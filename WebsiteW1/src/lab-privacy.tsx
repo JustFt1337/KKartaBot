@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "./api";
 import { t } from "./ui";
+import { validSnapshotItems } from "./snapshot-values";
 
 type Scope = { pid: string; name: string };
 type Mode = "closed" | "menu" | "export" | "erase";
@@ -35,9 +36,7 @@ function validateExportRow(row: Record<string,unknown>, section: Section, filter
       else if (k === "reason") { if (v!=="disconnect" && v!=="kick" && v!=="unknown") throw Error("export_reason"); }
       else if (k === "items") {
         // The owner API decodes SQLite JSON text before returning its numeric ID/count map.
-        if (!v || Array.isArray(v) || typeof v!=="object" || Object.keys(v).length>128 ||
-          Object.entries(v).some(([id,count])=>!(/^[1-9]\d{0,5}$/.test(id) && typeof count==="number" &&
-            Number.isSafeInteger(count) && count>=0 && count<=2147483647))) throw Error("export_items");
+        if (!validSnapshotItems(v)) throw Error("export_items");
       } else if (!(v === null || (typeof v==="number" && Number.isSafeInteger(v)) ||
           (typeof v==="string" && v.length<=100 && /^-?\d+(?:\.\d+)?(?:E[+-]?\d{1,2})?$/i.test(v)))) {
         throw Error("export_value");

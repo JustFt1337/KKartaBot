@@ -121,9 +121,29 @@ async def run(root):
                 batches[-1].append(dict(t=at,honey=value))
             for n,points in enumerate(batches,1):
                 packet = dict(schema=1,rev=4,sid=sid,seq=n,points=points)
+                if n == 1:
+                    packet["snapshot"] = dict(kind="collections",items={"612":1})
                 if n == len(batches):
                     packet["snapshot"] = dict(kind="inventory",items={"1":0,"35":12})
                 w.write(db,token(0),"batches",packet)
+            await page.locator("main > .tabs button").nth(1).click()
+            notebook=page.locator('[data-live="snapshots"]')
+            assert "snapshots" not in live
+            await notebook.get_by_role("button",name="Показать снимки").click()
+            await expect(notebook.locator("tbody tr")).to_have_count(2)
+            assert await notebook.locator("tbody td").all_text_contents() == ["0","12"]
+            field=notebook.get_by_role("searchbox")
+            await field.fill("999")
+            await expect(notebook.get_by_text("Количество неизвестно.",exact=False)).to_be_visible()
+            assert not await notebook.locator("tbody tr").count()
+            await field.fill("")
+            await capture("w27-mobile-light-inventory")
+            count = live.count("snapshots")
+            await notebook.get_by_role("button",name="Коллекции",exact=True).click()
+            await expect(notebook.locator("tbody th")).to_have_text("612")
+            await expect(notebook.locator("tbody td")).to_have_text("1")
+            assert live.count("snapshots")==count, "switching kinds must not refetch another profile"
+            await page.locator("main > .tabs button").nth(3).click()
             await history.get_by_role("button",name="Обновить список").click()
             series = history.locator('[data-live="series"]')
             await expect(series.locator("svg")).to_be_visible()
@@ -207,7 +227,7 @@ async def run(root):
             async with page.expect_download() as downloaded:
                 await link.click()
             snapshot = json.loads(Path(await (await downloaded.value).path()).read_text())
-            assert snapshot["section"] == "snapshots" and snapshot["rows"][0]["items"] == {"1":0,"35":12}
+            assert snapshot["section"] == "snapshots" and {r["kind"]:r["items"] for r in snapshot["rows"]} == {"inventory":{"1":0,"35":12},"collections":{"612":1}}
             await export.locator("select[name=section]").select_option("sessions-list")
             # A deliberately malformed synthetic response must not be made downloadable.
             async def drift(route):
@@ -284,11 +304,17 @@ async def run(root):
             await expect(incidents.get_by_text("Диагностика этого профиля выключена.",exact=False)).to_be_visible()
             assert live.count("reports") == previous and not await incidents.locator("li").count()
             assert "incidents" not in live, "reading owner receipts must never send a device incident"
+            # Previously retained snapshots may exist; do not request them with consent off.
+            await page.locator("main > .tabs button").nth(1).click()
+            previous = live.count("snapshots")
+            await notebook.get_by_role("button",name="Показать снимки").click()
+            await expect(notebook.get_by_text("Нет разрешения на чтение снимков.",exact=False)).to_be_visible()
+            assert live.count("snapshots") == previous and not await notebook.locator("table").count()
             assert not errors, errors
             await browser.close()
     finally:
         await runner.cleanup()
-    print("W2.4 loopback HTTPS / Chromium: empty, exact metrics, stale, RU/EN, desktop/mobile, both themes, consent off, latest-only isolation, gated session history, raw/hour, exact chart, keyboard/gaps, same-profile comparison without extra reads, scoped JSON export, exact confirmation, stale erase revision profile-only erasure, independent diagnostic consent, receipt pagination and revocation OK")
+    print("W2.4 loopback HTTPS / Chromium: empty, exact metrics, stale, RU/EN, desktop/mobile, both themes, consent off, latest-only isolation, gated session history, raw/hour, exact chart, keyboard/gaps, same-profile comparison without extra reads, scoped JSON export, exact confirmation, stale erase revision, profile-only erasure, independent diagnostic consent, receipt pagination, typed snapshot IDs, zero vs absent and permission gates OK")
 
 
 if __name__ == "__main__":
