@@ -12,7 +12,7 @@ async def run(url, evidence=None, extra_case=None):
     async with async_playwright() as pw:
         browser=await pw.chromium.launch(executable_path=os.getenv("W1_BROWSER") or None, args=["--no-sandbox"])
         try:
-            for width,lang,theme in [(390,"ru","dark"),(1440,"en","light")]:
+            for width,lang,theme in [(390,"ru","dark"),(1440,"en","dark")]:
                 ctx=await browser.new_context(viewport={"width":width,"height":900}, service_workers="block")
                 calls=[]; denied=[]; errors=[]; storage=None; failed=False
                 async def guard(route):
@@ -31,6 +31,7 @@ async def run(url, evidence=None, extra_case=None):
                 await ctx.add_init_script("localStorage.setItem('kk-lang',"+json.dumps(lang)+");localStorage.setItem('kk-theme',"+json.dumps(settings)+");")
                 page=await ctx.new_page();page.on("pageerror",lambda e: errors.append(str(e)))
                 await page.goto(url.rstrip("/")+"/#progression")
+                await page.locator(".sg details").first.locator("summary").first.click()
                 panel=page.locator(".progression-preview");await panel.wait_for()
                 assert await page.evaluate("document.body.dataset.theme")==theme
                 assert await page.evaluate("document.documentElement.lang")==lang
@@ -58,7 +59,7 @@ async def run(url, evidence=None, extra_case=None):
                 if extra_case: await extra_case(page,panel,lang,theme,width,evidence)
                 assert await page.evaluate("JSON.stringify([localStorage,sessionStorage])")==storage
                 assert calls==["csrf","me"] and not denied and not errors,(calls,denied,errors)
-                await ctx.set_offline(False);await page.reload();await panel.wait_for()
+                await ctx.set_offline(False);await page.reload();await page.locator(".sg details").first.locator("summary").first.click();await panel.wait_for()
                 assert not await panel.locator("#kp-plan").input_value() and not await panel.locator(".kp-goals").count()
                 failed=True;await page.reload()
                 await page.get_by_role("button",name=t("Повторить","Retry")).wait_for()

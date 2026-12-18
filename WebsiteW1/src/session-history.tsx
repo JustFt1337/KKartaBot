@@ -4,7 +4,7 @@ import { readGrantedPage, safeEpoch, usePage, type Result } from "./owner-page";
 import { amount } from "./live-format";
 import { t } from "./ui";
 import { HoneyPlot, type Sample } from "./honey-plot";
-import { SessionCompare, type Session } from "./session-compare";
+import { type Session } from "./session-compare";
 
 type Raw = { sid: string; at: number; honey: string | null };
 type Hour = { sid: string; at: number; last: string | null; last_at: number | null };
@@ -13,8 +13,8 @@ function Status({ state }: { state: Exclude<Result<never>["kind"], "ok"> }) {
   const text = {
     loading: t("Загрузка…", "Loading…"),
     off: t("История для этого профиля выключена. Данные не запрашиваются.", "History is off for this profile. Historical data is not requested."),
-    changed: t("Разрешения профиля изменились. Обновите список сессий.", "Profile permissions changed. Refresh the session list."),
-    error: t("Не удалось загрузить историю. Попробуйте обновить список.", "History could not be loaded. Try refreshing the list."),
+    changed: t("Разрешения профиля изменились. Откройте обзор повторно.", "Profile permissions changed. Reopen the overview."),
+    error: t("Не удалось загрузить историю. Откройте обзор повторно.", "History could not be loaded. Reopen the overview."),
     denied: t("История сейчас недоступна для этого аккаунта.", "History is unavailable for this account."),
   };
   return <p role="status">{text[state]}</p>;
@@ -23,38 +23,23 @@ const stamp = (s: number, u: User) =>
   new Date(s * 1000).toLocaleString(u.lang, { timeZone: u.tz, timeZoneName: "short" });
 
 export function SessionHistory({ u, pid }: { u: User; pid: string }) {
-  const [refresh, reload] = useState(0), [offset, setOffset] = useState(0);
   return <section className="live-overview history-pane" data-live="history" aria-labelledby="history-title">
-    <div className="line spread"><h2 id="history-title">{t("История сессий", "Session history")}</h2>
-      <button type="button" className="bare" onClick={() => reload(v => v + 1)}>{t("Обновить список", "Refresh list")}</button></div>
-    <p>{t("Только сессии, для которых было разрешено хранение истории.", "Only sessions recorded with history enabled appear here.")}</p>
-    <SessionList key={pid + ":" + offset + ":" + refresh} u={u} pid={pid} offset={offset} setOffset={setOffset}/>
-    <a href="/stats">{t("Разрешения и отчёты", "Permissions and reports")} →</a>
+    <h2 id="history-title">{t("Динамика баланса", "Balance over time")}</h2>
+    <SessionList key={pid} u={u} pid={pid}/>
   </section>;
 }
-function SessionList({ u, pid, offset, setOffset }: { u: User; pid: string; offset: number; setOffset: (n: number) => void }) {
-  const read = useCallback((signal: AbortSignal) => readGrantedPage<Session>("sessions-list",pid,{ cursor: offset, limit: 25 },signal),[pid,offset]);
+function SessionList({ u, pid }: { u: User; pid: string }) {
+  const read = useCallback((signal: AbortSignal) => readGrantedPage<Session>("sessions-list",pid,{ cursor: 0, limit: 1 },signal),[pid]);
   const result = usePage(read, 0, true);
-  const [choice, choose] = useState("");
   const [blocked, invalidate] = useState<Invalid | null>(null);
   if (blocked) return <Status state={blocked}/>;
   if (result.kind !== "ok") return <Status state={result.kind}/>;
   const page = result.value;
   if (page.rows.some(s => !s || !/^[a-f\d]{32}$/.test(s.sid) || !safeEpoch(s.started) ||
         !(s.last_at === null || safeEpoch(s.last_at)) || !(s.ended === null || safeEpoch(s.ended)))) return <Status state="error"/>;
-  const selected = page.rows.find(s => s.sid === choice) ?? page.rows[0];
-  return <>
-    <div className="line wrap history-controls">
-      {page.rows.length > 0 && <label>{t("Сессия", "Session")}
-        <select value={selected.sid} onChange={e => choose(e.target.value)}>
-          {page.rows.map((s, i) => <option key={s.sid} value={s.sid}>#{offset+i+1} · {stamp(s.started,u)}</option>)}
-        </select></label>}
-      {offset > 0 && <button className="bare" onClick={() => setOffset(Math.max(0,offset-25))}>{t("Предыдущие сессии", "Previous sessions")}</button>}
-      {page.next_cursor !== null && <button className="bare" onClick={() => setOffset(page.next_cursor!)}>{t("Следующие сессии", "Next sessions")}</button>}
-    </div>
-    {!selected ? <p>{t("Сохранённых сессий нет.", "No recorded sessions.")}</p> :
+  const selected = page.rows[0];
+  return <>{!selected ? <p>{t("Нет сохранённых наблюдений.", "No recorded observations.")}</p> :
       <div key={selected.sid + ":" + page.rev}>
-        <SessionCompare a={selected} page={page.rows} u={u} offset={offset}/>
         <SessionDetail u={u} pid={pid} session={selected} rev={page.rev} invalidate={invalidate}/>
       </div>}
   </>;
@@ -70,9 +55,6 @@ function SessionDetail({ u, pid, session, rev, invalidate }: { u: User; pid: str
   const q = WINDOWS[index], anchor = session.last_at ?? session.ended ?? session.started;
   const to = q.step === "raw" ? anchor + 1 : (Math.floor(anchor / 3600) + 1) * 3600;
   return <>
-    <p>{t("Начало", "Start")} · {stamp(session.started,u)}<br/>{t("Конец", "End")} · {session.ended == null
-      ? t("не зафиксирован", "not recorded") : stamp(session.ended,u)}</p>
-    <h3>{t("Баланс мёда", "Honey balance")}</h3>
     <div className="line wrap history-controls" role="group" aria-label={t("Период", "Period")}>
       {WINDOWS.map((w, i) => <button key={w.span} type="button" className={index === i ? "on" : "bare"} aria-pressed={i===index}
         onClick={() => setIndex(i)}>{t(w.ru,w.en)}</button>)}

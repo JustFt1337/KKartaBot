@@ -6,11 +6,12 @@ from guest_bundle import run_guest
 async def check(page,width,lang,theme,output):
     goals = page.locator(".craft-goal")
     result = page.locator("section[aria-live]")
-    await result.locator("[data-resource='Glue']").wait_for()
+    await result.locator(".cr-blueprint").wait_for()
     def row(item): return result.locator(f"[data-resource='{item}']")
     def text(en,ru): return en if lang=="en" else ru
     # 1 Glue requires 50 Gumdrops at five minutes plus one Glue batch.
     assert "4" in await result.locator("strong").inner_text() and "15" in await result.locator("strong").inner_text()
+    await result.locator(".cr-ledger>summary").click()
     await goals.nth(0).locator("input").fill("2")
     await page.get_by_role("button", name=text("Add goal","Добавить цель")).click()
     await goals.nth(1).locator("button[aria-haspopup=dialog]").click()

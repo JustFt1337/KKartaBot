@@ -48,6 +48,7 @@ export function HoneyPlot({samples, raw, start, end, formatTime, formatAmount}: 
         <line x1={x(item.at)} x2={x(item.at)} y1={0} y2={height} className="honey-guide"/>
         {item.value!==null && <circle cx={x(item.at)} cy={y(item.value)} r={4} className="honey-mark"/>}
       </svg>
+      <div className="honey-axis">{[start,Math.floor((start+end)/2),end-1].map(at=><time key={at} dateTime={new Date(at*1000).toISOString()}>{formatTime(at).match(/\d{1,2}:\d{2}(?::\d{2})?(?:\s?[AP]M)?/i)?.[0] ?? formatTime(at)}</time>)}</div>
     </> : <p>{t("В записях нет измеренного баланса мёда.", "These records contain no measured honey balance.")}</p>}
     <figcaption>
       <label>{label} · {i+1}/{samples.length}

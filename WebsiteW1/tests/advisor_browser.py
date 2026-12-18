@@ -4,10 +4,15 @@ from pathlib import Path
 from guest_bundle import run_guest
 
 async def check(page,width,lang,theme,output):
+    # Read the same tab-local draft through the builder, then inspect its strategy breakdown.
+    await page.evaluate("location.hash='builder'")
+    await page.locator(".cell[data-cell]").first.wait_for()
+    labels=await page.locator(".cell[data-cell]").evaluate_all("(els)=>els.map(e=>e.getAttribute('aria-label'))")
+    await page.evaluate("location.hash='advisor'")
+    await page.get_by_role("button",name="Blue",exact=True).click()
     details=page.locator(".advisor-rules")
     await details.wait_for()
     assert await details.get_attribute("open") is None
-    labels=await page.locator(".cell[data-cell]").evaluate_all("(els)=>els.map(e=>e.getAttribute('aria-label'))")
     assert len(labels)==50
     names=[s.split(" · ")[1].removesuffix(" Bee") for s in labels]
     await details.locator("summary").click()

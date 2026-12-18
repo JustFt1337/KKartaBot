@@ -1,0 +1,252 @@
+.sg {
+  color: #f3eff8;
+  max-width: 1800px;
+  margin: auto;
+}
+.sg-head,
+.sg-tools,
+.sg footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sg-head {
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.sg-head h1 {
+  font-size: clamp(28px, 4vw, 48px);
+  letter-spacing: -0.045em;
+  margin: 4px 0;
+}
+.sg small {
+  font-weight: 700;
+  color: #c5a1ef;
+  letter-spacing: 0.13em;
+  font-size: 11px;
+}
+.sg button,
+.sg select,
+.sg input:not([type="checkbox"]) {
+  background: #24212e;
+  color: #f0eaf8;
+  border: 1px solid #494052;
+  border-radius: 8px;
+  padding: 8px 11px;
+  font: inherit;
+  min-width: 0;
+}
+.sg button {
+  cursor: pointer;
+}
+.sg button:hover {
+  border-color: #b88ae6;
+}
+.sg-head button {
+  background: #d9b7ff;
+  color: #24152f;
+  font-weight: 700;
+}
+.sg-tools {
+  padding: 10px;
+  background: #1f1b27;
+  border: 1px solid #393241;
+  border-radius: 14px 14px 0 0;
+}
+.sg-work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 224px;
+  border: 1px solid #393241;
+  background: #18161d;
+}
+.sg-stage {
+  height: clamp(390px, 58vh, 800px);
+  min-width: 0;
+}
+.sg .react-flow {
+  background: #19171e;
+}
+.sg-card {
+  width: 181px;
+  min-height: 74px;
+  padding: 13px;
+  border: 1px solid #685577;
+  background: #2c2536;
+  border-radius: 12px;
+  box-shadow: 0 6px 15px #0005;
+}
+.sg-card strong {
+  display: block;
+  font-size: 16px;
+  line-height: 1.25;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+  color: #f5eefc;
+}
+.sg-card.chosen,
+.react-flow__node.selected .sg-card {
+  border: 2px solid #cc9dfa;
+}
+.sg .react-flow__handle {
+  background: #d7b4fc;
+  width: 10px;
+  height: 10px;
+}
+.sg .react-flow__edge-path {
+  stroke: #ad88cb;
+  stroke-width: 2;
+}
+.sg .react-flow__minimap {
+  width: 100px;
+  height: 70px;
+}
+.sg .sg-inspector {
+  background: #211d28;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-left: 1px solid #45394b;
+  max-height: 58vh;
+  overflow: auto;
+}
+.sg .sg-inspector label {
+  display: grid;
+  gap: 4px;
+  color: #cfc4da;
+  font-size: 13px;
+}
+.sg .sg-inspector label:has([type="checkbox"]) {
+  display: block;
+}
+.sg .sg-inspector h2 {
+  margin: 8px 0;
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+.sg footer {
+  padding: 9px 0;
+}
+.sg footer span {
+  margin-right: auto;
+}
+.sg details {
+  margin-top: 14px;
+}
+.sg summary {
+  cursor: pointer;
+}
+.sg :focus-visible {
+  outline: 2px solid #dcb4ff;
+}
+.sg .react-flow__attribution a {
+  color: #bbb;
+}
+.sg input[hidden] {
+  display: none;
+}
+@media (max-width: 800px) {
+  .sg-work {
+    grid-template-columns: 1fr;
+  }
+  .sg-stage {
+    height: 420px;
+  }
+  .sg .sg-inspector {
+    border-left: 0;
+    border-top: 1px solid #45394b;
+    max-height: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .sg .sg-inspector > * {
+    min-width: 0;
+  }
+  .sg .sg-inspector h2 {
+    grid-column: 1/-1;
+  }
+  .sg-tools button,
+  .sg-tools select,
+  .sg footer button {
+    font-size: 13px;
+    min-height: 40px;
+  }
+  .sg-stage .react-flow__minimap {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sg * {
+    scroll-behavior: auto !important;
+  }
+}
+
+.sg-inspector-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sg .sg-mobile {
+  display: none;
+}
+.sg .react-flow__controls button {
+  padding: 5px !important;
+  width: 32px;
+  height: 32px;
+  background: #302a3a !important;
+  color: #f5eaff !important;
+  fill: currentColor;
+  border: 1px solid #554862;
+}
+.sg .react-flow__controls svg {
+  fill: currentColor;
+}
+.sg .react-flow__minimap {
+  background: #332c3d;
+}
+.sg .react-flow__minimap-svg {
+  width: 100%;
+  height: 100%;
+}
+.sg .react-flow__attribution {
+  background: #231f28;
+}
+.sg .sg-inspector .sg-inspector-title button {
+  min-width: 40px;
+}
+.sg .sg-inspector {
+  position: static;
+  width: auto;
+  z-index: auto;
+}
+.sg-stage {
+  isolation: isolate;
+}
+.sg-tools button:disabled {
+  opacity: 0.55;
+}
+@media (max-width: 800px) {
+  .sg .sg-mobile {
+    display: inline-flex;
+  }
+  .sg .sg-inspector {
+    display: none;
+  }
+  .sg .sg-inspector.sg-open {
+    display: flex;
+    max-height: 380px;
+    overflow: auto;
+  }
+  .sg-tools {
+    gap: 4px;
+    padding: 6px;
+  }
+  .sg-tools button,
+  .sg-tools select {
+    padding: 6px;
+  }
+  .sg-stage {
+    height: 365px;
+  }
+}

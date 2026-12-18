@@ -66,3 +66,15 @@ test("stock and time conservation across 150 small manual scenarios",()=>{
     for(const row of r.lines)assert.equal(row.required,row.fromStock+row.fromQueue+row.missing);
   }
 });
+import {blenderCatalog} from "../src/blenderCatalog.ts";
+test("reviewed extension: twenty Blender formulas and six shop goals; shared-stock Petal Wand oracle",()=>{
+  const all=blenderCatalog(catalog);
+  assert.equal(all.size,26);
+  assert.equal([...all.values()].filter(r=>r.minutes===5).length,20);
+  const r=ok(planCraft(all,[g("Petal Wand")],new Map(),new Map()));
+  for(const [k,n] of Object.entries({"Honey":1500000000,"Pineapple":31250,"Strawberry":20625,"Blueberry":20625,"Magic Bean":55,"Royal Jelly":3125,"Spirit Petal":1}))
+    assert.equal(line(r,k).external,BigInt(n),k);
+  assert.equal(line(r,"Petal Wand").minutes,0n);
+  const p=ok(planCraft(all,[g("Gummyballer",1000000)],new Map(),new Map()));
+  assert.equal(line(p,"Honey").external,10000000000000000000n);
+});

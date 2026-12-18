@@ -29,6 +29,13 @@ def title(im, d, name):
     label(d, (im.width // 2, 19), name, 22, TEXT, True, "mm")
 
 
+def unavailable(im, d, title_text, description):
+    """Keep unknown activity distinct from a measured zero in partial reports."""
+    cx, cy = im.width // 2, im.height // 2
+    label(d, (cx, cy - 10), title_text, 22, TEXT, True, "mm")
+    label(d, (cx, cy + 20), description, 16, DIM, False, "mm", im.width - 30)
+
+
 def ticks(d, start, w, x, right, y, small=False):
     for i in range(7):
         t = start + w * i // 6
@@ -85,6 +92,9 @@ def honey(im, d, v):
 @widget("gradient")
 def backpack(im, d, v):
     title(im, d, "BACKPACK")
+    if v["partial"] and not v["bag"]:
+        unavailable(im, d, "No backpack observations", "Fill percentage is unknown.")
+        return
     raw = v.get("unclassified_observations")
     # Discrete W2 samples have no measured hold interval. Do not join them,
     # extend them into the next second, or hide observed zeros.
@@ -121,6 +131,12 @@ def mean(v, key):
 @widget("tracks")
 def tracks(im, d, v):
     title(im, d, "BUFF UPTIME")
+    if v["partial"] and not v["tracks"]:
+        # Leave other panels and every measured series alone.
+        for n, key in enumerate(("boost", "clock", "blessing", "bloat")):
+            stamp(im, im.width // 2 + (n - 1.5) * 70, im.height // 2 - 100, key, 44)
+        unavailable(im, d, "No buff observations", "Uptime cannot be calculated for this window.")
+        return
     for row in ROWS:
         y, h = round(row.offset * 2048 / 6000), round(row.height * 2048 / 6000)
         key = (
@@ -298,6 +314,9 @@ def effects(im, d, v):
 @widget("planter_card")
 def planters(im, d, v):
     title(im, d, "PLANTERS")
+    if v["partial"] and not v["pots"]:
+        unavailable(im, d, "No planter observations", "Active slots and timers are unknown.")
+        return
     for j, p in v["pots"].items():
         x = 84 + (j - 1) * 150
         kind = ["Petal", "Hydroponic", "HeatTreated", "Pesticide", "Tacky"][

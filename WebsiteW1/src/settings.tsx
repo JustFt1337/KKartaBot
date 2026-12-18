@@ -123,73 +123,6 @@ function Catalog({
     </Modal>
   );
 }
-export function Style({
-  p,
-  set,
-  account = false,
-}: {
-  p: Appearance;
-  account?: boolean;
-  set: (p: Appearance) => void;
-}) {
-  return (
-    <>
-      <h3>{t("Стиль интерфейса", "Interface style")}</h3>
-      <div className="theme-grid">
-        {(["Graphite", "Soft Glass", "Native"] as const).map((skin, i) => (
-          <button
-            key={skin}
-            className={"theme-choice " + (p.skin === skin ? "selected" : "")}
-            type="button"
-            aria-pressed={p.skin === skin}
-            onClick={() => set({ ...p, skin })}
-          >
-            <span className={"theme-thumb thumb-" + i}>
-              <i />
-              <span>
-                <b />
-                <em />
-                <em />
-              </span>
-            </span>
-            <b>{i === 2 ? "Karta Native" : skin}</b>
-          </button>
-        ))}
-      </div>
-      <h3>{t("Цветовой режим", "Color mode")}</h3>
-      <div className="line wrap">
-        {(["dark", "light", "system"] as const).map((theme, i) => (
-          <button
-            type="button"
-            key={theme}
-            aria-pressed={p.theme === theme}
-            className={p.theme === theme ? "primary" : ""}
-            onClick={() => set({ ...p, theme })}
-          >
-            {
-              [
-                t("Тёмная", "Dark"),
-                t("Светлая", "Light"),
-                t("Системная", "System"),
-              ][i]
-            }
-          </button>
-        ))}
-      </div>
-      <p>
-        {account
-          ? t(
-              "Настройки сохраняются в KK Account.",
-              "Preferences are saved in KK Account.",
-            )
-          : t(
-              "Стиль и цветовой режим сохраняются отдельно в этом браузере.",
-              "Style and color mode are stored independently in this browser.",
-            )}
-      </p>
-    </>
-  );
-}
 export function Settings({ u, flow }: { u: User; flow: Flow }) {
   const [tab, change] = useState(fragment === "appearance" ? 1 : 0),
     [lang, locale] = useState(u.lang === "ru" ? "Русский" : "English"),
@@ -355,7 +288,7 @@ export function Settings({ u, flow }: { u: User; flow: Flow }) {
             ))}
           </div>
           <div hidden={tab !== 1}>
-            <Style p={p} set={set} account />
+            <h2>{t("Язык и отображение", "Language and display")}</h2>
             <p>{t("Язык", "Language")}</p>
             <Picker
               title={t("Язык", "Language")}

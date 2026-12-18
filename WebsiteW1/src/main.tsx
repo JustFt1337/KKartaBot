@@ -43,12 +43,6 @@ function App() {
     window.addEventListener("hashchange", hash);
     return () => window.removeEventListener("hashchange", hash);
   }, []);
-  useEffect(() => {
-    const q = matchMedia("(prefers-color-scheme:light)"),
-      update = () => apply(prefs(user));
-    q.addEventListener("change", update);
-    return () => q.removeEventListener("change", update);
-  }, [user]);
   if (failed)
     return (
       <main>
@@ -125,4 +119,5 @@ function App() {
     );
   return <Workspace u={user} flow={flow} />;
 }
+apply(prefs());
 createRoot(document.getElementById("app")!).render(<App />);

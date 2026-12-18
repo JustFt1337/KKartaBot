@@ -1,8 +1,9 @@
+import { HiveOverview, LabNav } from "./hiveAtlas";
 import { HiveTransfer } from "./hiveTransfer";
 import { AdvisorSources } from "./advisorPanel";
 import { Picture } from "./picture";
 import { BondPanel, useBondPlanner } from "./bondPanel";
-import { CraftPanel, useCraftPlanner } from "./craftPanel";
+import { RecipeWorkspace } from "./craftPanel";
 import { Rankings } from "./ranks";
 import { Icon, Modal } from "./ui";
 import { sample } from "../generated/rules";
@@ -27,8 +28,9 @@ export function Games({ page, user }: { page: string; user: User | null }) {
   const choose = (index:number) => dispatch({type:"select",index});
   const set = (next:Cell[], index?:number) => dispatch({type:"apply",cells:next,index});
   const [baseline, setBaseline] = useState<Cell[]|null>(null);
+  const [comparison,setComparison]=useState(false);
+  useEffect(()=>{const open=()=>setComparison(true);window.addEventListener("hive-compare-open",open);return()=>window.removeEventListener("hive-compare-open",open)},[]);
   const bondPlanner = useBondPlanner();
-  const craftPlanner = useCraftPlanner();
   const fmt = (n: number | bigint) =>
     n.toLocaleString(
       user?.appearance && user.appearance.numbers !== "auto"
@@ -89,7 +91,7 @@ export function Games({ page, user }: { page: string; user: User | null }) {
   if (page === "rank" || page === "player")
     return <Rankings detail={page === "player"} />;
   if (page === "bond") return <BondPanel planner={bondPlanner} builderLevels={cells.map(c => c.level)} fmt={fmt} />;
-  if (page === "recipe") return <CraftPanel planner={craftPlanner} fmt={fmt} />;
+  if (page === "recipe") return <RecipeWorkspace user={user} fmt={fmt} />;
   const c = cells[i],
     none = t("Нет", "None"),
     rule = mutations.find((m) => m.key === c.mutation),
@@ -117,8 +119,12 @@ export function Games({ page, user }: { page: string; user: User | null }) {
     <Picture id={"bee3d:" + x + " Bee"} size={size} />
   );
   const builder = page === "builder";
+  const nav=<LabNav tab={!builder?"advisor":comparison?"comparison":"builder"} change={key=>{setComparison(key==="comparison");location.hash=key==="advisor"?"advisor":"builder"}}/>;
+  if(!builder) return <>{nav}<HiveOverview cells={cells}/></>;
+  if(comparison) return <>{nav}<HiveCompare cells={cells} baseline={baseline} save={setBaseline} inspect={j=>{choose(j);setComparison(false);requestAnimationFrame(()=>document.getElementById("editor")?.focus())}} train={groups=>{bondPlanner.setGroups(groups);location.hash="bond"}}/>{baseline && <button onClick={()=>setComparison(false)}>{t("Править желаемый улей","Edit target hive")} →</button>}</>;
   return (
     <>
+      {nav}
       <svg width="0" height="0" aria-hidden style={{ position: "absolute" }}>
         <defs>
           {Object.entries({
