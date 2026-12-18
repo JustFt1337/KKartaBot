@@ -16,9 +16,9 @@ async def pick(page,title):
 
 async def check(page,width,lang,theme,out):
     await expect(page.get_by_role("heading",name="Progression strategy")).to_be_visible()
-    listing=".strat-itinerary:visible" if width<800 else ".strat-stage"
+    listing=".strat-itinerary:visible" if width<=720 else ".strat-stage"
     async def visible_status(title, status):
-        row=page.locator(listing).locator("button" if width<800 else ".strategy-node").filter(has_text=title).first
+        row=page.locator(listing).locator("button" if width<=720 else ".strategy-node").filter(has_text=title).first
         await expect(row).to_contain_text(status)
     await visible_status("Petal Belt","Ready")
     await visible_status("Petal Wand","Stock conflict")
