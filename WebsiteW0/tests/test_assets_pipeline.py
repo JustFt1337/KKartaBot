@@ -13,9 +13,12 @@ class AssetTests(unittest.TestCase):
     def test_metadata(self):
         r=json.loads((ROOT/"asset-registry.json").read_text())
         e=r["entries"]
+        stick = next(x for x in e if x["key"] == "npc:Stick Bug")
+        self.assertIsNone(stick["assetId"])
+        self.assertTrue(stick["source"].endswith("/mobs/stick-bug.webp"))
         self.assertEqual(len(e),682)
         self.assertEqual(len({x["key"] for x in e}),682)
-        self.assertEqual(len({x["assetId"] for x in e if x["assetId"]}),333)
+        self.assertEqual(len({x["assetId"] for x in e if x["assetId"]}),332)
         self.assertEqual(sum(x["category"]=="Bee Faces" for x in e),46)
         self.assertEqual(sum(x["category"]=="Bee Portraits" for x in e),46)
         self.assertEqual(sum("indexRef" in x for x in e),330)

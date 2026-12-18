@@ -148,3 +148,15 @@ const pilot={...env,KK_W2_PILOT:"1"};
 for (const name of ["batches","latest"]) assert.equal((await worker.fetch(live(name),pilot)).status,200);
 global.fetch=async ()=>Response.json({error:"resync"},{status:412});
 assert.equal((await worker.fetch(live("batches"),pilot)).status,412);
+
+global.fetch = async (_, {headers}) => {
+  assert.equal(headers.has("cookie"), false);
+  return new Response("export default {}", {headers:{"content-type":"text/javascript","set-cookie":"bad"}});
+};
+const artRequest = new Request(env.KK_PUBLIC_ORIGIN + "/w1/art-1234abcdefgh5678.js",{
+  headers:{cookie:"__Host-kk="+"a".repeat(43)}
+});
+const chunk = await worker.fetch(artRequest,env);
+assert.equal(chunk.headers.has("set-cookie"), false);
+assert.match(chunk.headers.get("cache-control"), /immutable/);
+assert.equal((await worker.fetch(new Request(artRequest.url+"?x=1"),env)).status,404);

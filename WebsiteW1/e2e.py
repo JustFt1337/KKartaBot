@@ -180,7 +180,7 @@ async def run(folder):
                         await shot(p, "Approved-" + str(width))
                         await goto(p, "/devices")
                         await p.wait_for_selector("[name=name]")
-                        assert await p.locator("[name=name]").count() == 1
+                        assert await p.locator("[name=name]").count() == (1 if step == "First" else 2)
                         await shot(p, "Devices-" + str(width))
                     await finish(p, "Connect-" + str(width))
                 assert not errors, errors[:3]

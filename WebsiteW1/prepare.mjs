@@ -102,6 +102,8 @@ for (const [key, a] of Object.entries(pack)) {
   if (
     !entry ||
     entry.visualStatus === "conflict" ||
+    entry.rights === "blocked" ||
+    !a.reviewer?.trim() || !a.evidence?.trim() ||
     a.rights !== "approved" ||
     a.visualStatus !== "verified" ||
     entry.sha256 !== a.sourceSha256 ||

@@ -22,13 +22,12 @@ pins = read("WebsiteW1/review-pins.json")
 avatars = read("kk/avatars.json")
 approved = read("kk/avatar_assets.json")
 sources = {f: src for f, src, _ in read("WebsiteW0/tests/review02.json")["sources"]}
-manifest = (overlay / "review.js").read_text().strip()
-review = json.loads(manifest.removeprefix("const privateReview=").removesuffix(";"))
+visual = read("WebsiteW1/visual-review.json")
 assert Counter(x.split(":")[0] for x in avatars) == {"bee3d": 46, "npc": 13, "cub": 12}
 assert len(pins) == 188
 rows, pixels = [], set()
 for key, (file, expected) in list(pins.items()) + [
-    ("npc:Stick Bug", (review["npc:Stick Bug"]["path"], review["npc:Stick Bug"]["sha256"]))
+    ("npc:Stick Bug", ("private/stick-bug.webp", registry["npc:Stick Bug"]["sha256"]))
 ]:
     path = (overlay / file).resolve(strict=True)
     assert path.is_relative_to(overlay)
@@ -45,11 +44,18 @@ for key, (file, expected) in list(pins.items()) + [
         source = "carterh1234/BSS-Hive-Builder/f1f7aeab1e2bdf8cbe5b6640a81ed6e2382e98c6/index.html"
     if key.startswith("planter:") or key == "item:Treat":
         source = "ConorG1247/BSSCalc/3a7087f202683abc7ad9d3d1685353cdc73c1b28/src/images"
-    if key not in pins:
-        assert review[key]["sourceSha256"] == item["sha256"]
+    decision = visual.get(key, {})
+    reviewed = decision.get("sha256") == expected and decision.get("inspected") is True
+    if key == "npc:Stick Bug":
+        assert not item["assetId"] and approved.get(logical) != "2569370995"
     rows.append(dict(key=key, avatar_id=logical if logical in avatars else "",
                      name=item["name"], category=item["category"], web=file, sha256=expected,
-                     verified="yes", source=source or item["source"],
+                     checksum="match", visual="inspected" if reviewed else "pending",
+                     width=raster.width, height=raster.height,
+                     transparency=raster.getchannel("A").getextrema()[0] < 255,
+                     note=decision.get("note", "") if reviewed else "",
+                     native_review=decision.get("native", "") if reviewed else "",
+                     runtime="untested", source=source or item["source"],
                      candidate_id=item.get("assetId") or "", id_source=item["source"],
                      approved_id=approved.get(logical, ""), permission="private review only"))
 assert {x["avatar_id"] for x in rows if x["avatar_id"]} == set(avatars)

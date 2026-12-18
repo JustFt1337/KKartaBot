@@ -1,9 +1,10 @@
-import { CSSProperties } from "react";
+import { CSSProperties, useState } from "react";
 import { entries, imageFor } from "./assets";
 export function Picture({ id, size = 34 }: { id: string; size?: number }) {
+  const [failed, fail] = useState("");
   const src = imageFor(id),
     name = entries.get(id)?.name || id;
-  return src ? (
+  return src && src !== failed ? (
     <img
       src={src}
       className="game-raster"
@@ -11,6 +12,8 @@ export function Picture({ id, size = 34 }: { id: string; size?: number }) {
       width={size}
       alt={name}
       decoding="async"
+      loading="lazy"
+      onError={() => fail(src)}
     />
   ) : (
     <span

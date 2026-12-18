@@ -222,10 +222,34 @@ class Rights(unittest.TestCase):
             )
         self.assertEqual(self.call("a", "me")["profiles"], [])
 
+    def test_session_groups_and_identity(self):
+        self.grant(slots=4)
+
+        def connect(rid, name, group=None):
+            pair = self.call(None, "pair", username=name, roblox=rid, kind="Desktop")
+            code = dict(user_code=pair["user_code"])
+            target = self.call("a", "pair/inspect", **code)["target"]
+            self.call("a", "pair/decision", **code, approve=True, target=target["name"], group=group)
+            return self.call(None, "pair/poll", device_code=pair["device_code"])
+
+        with ThreadPoolExecutor(2) as pool:
+            first, second = list(pool.map(lambda _: connect("10", "Bee"), range(2)))
+        self.assertEqual(self.call(None, "device", **first)["used"], 1)
+        self.assertEqual(self.call(None, "device", **second)["used"], 1)
+        record = self.call("a","me")["devices"][0]
+        self.call("a", "profiles", name="Bee · 11")
+        third = connect("11", "bee", record["group"])
+        self.assertEqual(self.call(None, "device", **third)["profile"], "bee · 11 #2")
+        self.call("a", "devices/edit", did=record["did"], name="Laptop")
+        self.assertEqual(self.call(None, "device", **third)["device"], "Laptop")
+        changed = connect("10", "NewName")
+        self.assertEqual(self.call(None, "device", **changed)["profile"], "Bee")
+        self.assertRaises(Error, connect, "10", "Bee", "g" + "0"*20 + "-")
+
     def test_native_existing_unbound_profile(self):
         self.grant()
         pid = self.call("a", "profiles", name="BeeTest")["pid"]
-        pair = self.call(None, "pair", username="BeeTest", roblox="123", kind="Touch")
+        pair = self.call(None, "pair", username="beetest", roblox="123", kind="Touch")
         code = dict(user_code=pair["user_code"])
         view = self.call("a", "pair/inspect", **code)
         self.assertTrue(view["target"]["bind"])
@@ -270,9 +294,12 @@ class Rights(unittest.TestCase):
             self.call("b", "devices/edit", did=did, name="Other")
         self.call("a", "devices/edit", did=did, name="Home")
         new = connect()
+        self.assertEqual(self.call(None, "device", **old)["device"], "Home")
+        self.assertEqual(self.call(None, "device", **new)["device"], "KARTA · Touch")
+        self.assertEqual(len(self.call("a", "me")["devices"]), 2)
+        self.call("a", "revoke", did=did)
         self.assertRaises(Error, self.call, None, "device", **old)
-        self.assertEqual(self.call(None, "device", **new)["device"], "Home")
-        self.assertEqual(len(self.call("a", "me")["devices"]), 1)
+        self.assertEqual(self.call(None, "device", **new)["used"], 1)
         self.call(None, "device/logout", **new)
         self.assertRaises(Error, self.call, None, "device", **new)
 

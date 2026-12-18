@@ -850,7 +850,7 @@ function connectDevice(pane) {
         await api("pair/decision", {
           user_code: code,
           approve,
-          ...(approve ? (r.native ? {target: r.target.name, bind: r.target.bind ? r.target.pid : undefined} : { ...choice, name: d.name }) : {}),
+          ...(approve ? (r.native ? {target: r.target.name, group: d.group==="new" ? undefined : d.group, bind: r.target.bind ? r.target.pid : undefined} : { ...choice, name: d.name }) : {}),
           ...(pairTicket
             ? { pair_ticket: pairTicket }
             : { password: d.password }),
@@ -888,13 +888,15 @@ function connectDevice(pane) {
       t("Продолжить как @", "Continue as @") + user.username,
       r.native ? [
         el("strong", {}, r.native.display + " · @" + r.native.username),
-        smallNote("Roblox ID · " + r.native.roblox + "　/　" + (r.replacing || r.name)),
+        smallNote("Roblox ID · " + r.native.roblox + "　/　" + r.name),
         p((r.target.bind ? t("Привязать Roblox к профилю", "Link Roblox to profile") : profileLabel)
           + " · " + r.target.name),
-        smallNote(r.replacing
-          ? t("Предыдущий сеанс на этом устройстве или устройстве того же типа завершится.",
-              "This ends the previous session on this or another device of the same type.")
-          : t("Один сеанс этого типа на профиль.", "One connection of this type per profile.")),
+        ...(Object.keys(r.groups || {}).length ? [
+          select("group", t("Устройство", "Device"), [
+            ["new", t("Новое устройство", "New device"), true],
+            ...Object.entries(r.groups).map(([id, name]) => [id, name + " · " + id.slice(1,7)]),
+          ]),
+        ] : []),
         password,
       ] : [
         profile,
@@ -1260,7 +1262,8 @@ function cabinet() {
     for (const x of u.devices)
       pane.append(
         card(
-          x.name,
+          x.name + (x.group && x.group !== x.did ? " · " + x.group.slice(1,7) : ""),
+          info(t("Сеанс", "Session"), x.did.slice(-8)),
           info(profileLabel, u.profiles.find((y) => y.pid === x.pid)?.name),
           info(created, date(x.created)),
           info(last, date(x.seen)),

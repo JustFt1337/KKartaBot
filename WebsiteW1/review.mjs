@@ -17,6 +17,7 @@ const registry = JSON.parse(
 );
 const images = JSON.parse(readFileSync("generated/images.json", "utf8"));
 for (const [key, a] of Object.entries(manifest)) {
+  if (key === "npc:Stick Bug") continue; // historical overlay contains an amulet
   const e = registry.entries.find((x) => x.key === key);
   if (
     !e ||
@@ -38,6 +39,8 @@ for (const [key, a] of Object.entries(manifest)) {
 if (!Object.keys(manifest).length) throw Error("Empty review");
 // Pinned disposable W0.2 portraits, faces, equipment and W0.3 HD replacements.
 const pins = JSON.parse(readFileSync("review-pins.json", "utf8"));
+const stick = registry.entries.find(e => e.key === "npc:Stick Bug");
+pins[stick.key] = ["private/stick-bug.webp", stick.sha256];
 for (const [key, [file, digest]] of Object.entries(pins)) {
   if (!/^private\/[a-zA-Z0-9-]+\.(webp|png)$/.test(file)) throw Error(file);
   const path = realpathSync(resolve(root, file));

@@ -14,12 +14,15 @@ function nameOf(id: string) {
   return items.find(([key]) => key === id)?.[1][0] || "KARTA";
 }
 export function Avatar({ id, size = 44 }: { id: string; size?: number }) {
+  const [failed, fail] = useState("");
   const src = imageFor(id);
-  if (src)
+  if (src && src !== failed)
     return (
       <span className="avatar">
         <img
           src={src}
+          decoding="async"
+          onError={() => fail(src)}
           width={size}
           height={size}
           title={nameOf(id)}
@@ -77,7 +80,7 @@ export function Catalog({
       </div>
       <div id="avatar-tabs">
         <Tabs
-          labels={[t("Пчёлы", "Bees"), t("Медведи", "Bears"), "Cub Buddies"]}
+          labels={[t("Пчёлы", "Bees"), t("NPC и медведи", "NPC & Bears"), "Cub Buddies"]}
           index={group}
           change={(i) => {
             set(i);

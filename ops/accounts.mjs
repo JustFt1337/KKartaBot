@@ -29,9 +29,10 @@ export default {
     const path = url.pathname;
     const native = /^\/kk\/v2\/(diagnostic-permissions|permissions|sessions|batches|end|incidents)$/.test(path);
     const owner = /^\/kk\/v2\/(preferences|consent|latest|sessions-list|range|snapshots|reports|erase|export)$/.test(path);
+    const art = /^\/w1\/art-[A-Za-z0-9_-]{16}\.js$/.test(path);
     const allow =
       (request.method === "POST" && (env.KK_W2_LAB === "1" || env.KK_W2_PILOT === "1") && (native || owner)) ||
-      (request.method === "GET" && pages.has(path)) ||
+      (request.method === "GET" && (pages.has(path) || art)) ||
       (request.method === "POST" &&
         (path === "/kk/stats" ||
           (path.startsWith("/kk/v1/") && actions.has(path.slice(7)))));
@@ -109,7 +110,7 @@ export default {
     const cookie = (request.headers.get("cookie") || "")
       .split(/;\s*/)
       .find((x) => /^__Host-kk=[\w-]{43}$/.test(x));
-    if (cookie && !native) headers.set("cookie", cookie);
+    if (cookie && !native && !art) headers.set("cookie", cookie);
     let r;
     try {
       r = await fetch(new URL(path, origin), {
@@ -136,6 +137,11 @@ export default {
       "x-content-type-options",
     ])
       if (r.headers.has(k)) out.set(k, r.headers.get(k));
+    if (art) {
+      out.delete("set-cookie");
+      if (r.status === 200 && /^text\/javascript(?:;|$)/i.test(out.get("content-type") || ""))
+        out.set("cache-control", "public, max-age=31536000, immutable");
+    }
     return new Response(r.body, { status: r.status, headers: out });
   },
 };

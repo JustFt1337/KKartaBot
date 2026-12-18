@@ -332,6 +332,8 @@ def install(app, accounts, edge=None):
     if w1:
         async def bundle(req):
             name = req.match_info["file"]
+            if re.fullmatch(r"art-[A-Za-z0-9_-]{16}\.js", name) and (dist / name).is_file():
+                return web.Response(body=(dist / name).read_bytes(), content_type="text/javascript")
             if name not in ("app.js", "app.css", "Appearance.jpg", "Modal.jpg", "Palette.jpg"):
                 raise web.HTTPNotFound()
             mime = {"js": "text/javascript", "css": "text/css", "jpg": "image/jpeg"}[name.split(".")[-1]]
