@@ -1,0 +1,9 @@
+# Hive Lab: measurement, not a fictional score
+
+The approved mobile composition drives the layout: score ring, five slim tracks and a stack of improvement cards. The owner-provided image is not copied into the distribution. Layout was adapted to 390, 768, 1280 and 1440 pixels. Results refer to the current **manual draft** (initially a sample), never an authenticated game capture.
+
+- Composition counts distinct species and bins slots by catalogue colour; a percentage or ideal is not implied. Gifting is gifted slots / all 50 slots, not a weighted strength score. Levels show min/max and exact level-frequency bins. Mutation and beequip counts describe equipped slots, not quality.
+- Blue uses only the pinned post-Pop Star community counting model linked in the breakdown. Red, White and Mixed have no validated weights: the UI explicitly withholds ratings. No conversion of source counts to buff uptime. SSA, equipment, nectar and stage are absent, shown as unavailable. There is deliberately no universal Hive Score.
+- Compare uses the same slot coordinates in each 5-column, staggered board; purple marks any difference in species, level, gifted status, mutation/value or beequip. Individual slot details provide the full accessible before/after. Seed the baseline, edit or import a manual target, then open Compare. A narrow display switches current/target.
+- Cost is cumulative Bond from same-species level gains only. Zero starting progress; levels 1–22, no assumed cost of mutations/gifting/replacements. Same-species costs and counts can be transferred into the Bond calculator; the calculator retains its bonuses and stock. Live profile snapshots, market prices and observed buff uptime are not implemented.
+- The guest-only Chromium test uses an isolated bundle and no remote app calls. Run after building WebsiteW1: `W1_BROWSER=/path/to/chromium python tests/hive_atlas_browser.py` from WebsiteW1. No database or migration is involved.

@@ -28,6 +28,7 @@ async def check(page,width,lang,theme,output):
     assert [await fields.nth(i).input_value() for i in range(4)]==[str(old),str(new),"1","0"]
     await page.evaluate("location.hash='builder'")
     await dock.wait_for()
+    await dock.locator(".compare-manage summary").click()
     await dock.get_by_role("button",name=tr("Clear comparison","Очистить сравнение")).click()
     assert await dock.get_by_role("status").count()==0
 

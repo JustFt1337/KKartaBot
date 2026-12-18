@@ -112,7 +112,7 @@ export function LiveOverview({ u, pid }: { u: User; pid: string }) {
   };
   return <section className="live-overview" data-live="overview" aria-labelledby="latest-title">
     <div className="line spread"><h2 id="latest-title">{t("Сводка профиля", "Profile overview")}</h2>
-      
+
     </div>
     <div className="line wrap live-controls">
       <label><input type="checkbox" checked={auto} onChange={e => setAuto(e.target.checked)} />
