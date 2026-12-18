@@ -9,6 +9,7 @@ test('second petal can wait for equipment without replacing its own prerequisite
  const paused=pauseUntil(g,'belt');assert.deepEqual(paused.depends,{all:[{goal:'first'},{goal:'belt'}]});
  assert.deepEqual(pauseUntil(paused,'wand').depends,{all:[{goal:'first'},{goal:'wand'}]});
  assert.deepEqual(pauseUntil(paused,'').depends,g.depends);assert.equal(changeMode(paused,'focused').priority,90);
+ assert.deepEqual(pauseUntil({...paused,details:{...paused.details,pauseBase:'untrusted'}},'').depends,g.depends);
 });
 import {questSteps} from '../src/progression2/quests.ts';
 test('NPC chain names terminate at the selected reward; numbering is chain-local',()=>{
