@@ -32,11 +32,15 @@ function validateExportRow(row: Record<string,unknown>, section: Section, filter
         if (typeof v !== "string" || !/^[a-f0-9]{32}$/.test(v) || (section==="range" && k==="sid" && v!==filter.sid)) throw Error("export_id");
       } else if (k === "fresh") { if (typeof v !== "boolean") throw Error("export_fresh"); }
       else if (k === "session" && !nested) { validate(v as Record<string,unknown>, sessionKeys, true); }
-      else if (k === "kind") { if (v!=="inventory" && v!=="collections") throw Error("export_kind"); }
+      else if (k === "kind") { if (v!=="inventory" && v!=="collections" && v!=="stock" && v!=="overview" && v!=="gear") throw Error("export_kind"); }
       else if (k === "reason") { if (v!=="disconnect" && v!=="kick" && v!=="unknown") throw Error("export_reason"); }
       else if (k === "items") {
         // The owner API decodes SQLite JSON text before returning its numeric ID/count map.
-        if (!validSnapshotItems(v)) throw Error("export_items");
+        if (section==="snapshots" && (row.kind==="stock" || row.kind==="overview" || row.kind==="gear")) {
+          if (!v || typeof v!=="object" || Array.isArray(v) || Object.keys(v).some(k=>row.kind==="stock"
+            ? !/^[a-z0-9_-]{1,48}$/i.test(k) || !Number.isSafeInteger((v as Record<string,unknown>)[k])
+            : !["field","nectar","quests","amulets","shop","planters","blender"].includes(k))) throw Error("export_items");
+        } else if (!validSnapshotItems(v)) throw Error("export_items");
       } else if (!(v === null || (typeof v==="number" && Number.isSafeInteger(v)) ||
           (typeof v==="string" && v.length<=100 && /^-?\d+(?:\.\d+)?(?:E[+-]?\d{1,2})?$/i.test(v)))) {
         throw Error("export_value");

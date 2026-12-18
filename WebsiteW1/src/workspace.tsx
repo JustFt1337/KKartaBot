@@ -42,7 +42,15 @@ export function Workspace({
   const activePage = ["register", "login", "recover"].includes(route)
     ? "account"
     : route;
-  const [selected, select] = useState("");
+  const key = "kk.overview."+u?.kkid;
+  const [selected, setSelected] = useState(() => {
+    try { return u?.profiles.find(x=>x.pid===sessionStorage.getItem(key))?.pid || ""; }
+    catch { return ""; }
+  });
+  function select(pid:string){
+    setSelected(pid);
+    try { if(pid) sessionStorage.setItem(key,pid); else sessionStorage.removeItem(key); } catch {}
+  }
   const current = accountView ?? (
     activePage === "account"
       ? selected

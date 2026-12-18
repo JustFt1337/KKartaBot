@@ -240,6 +240,7 @@ function LabConsent({ pid, flow }: { pid: string; flow: Flow }) {
     stats: t("Передача баланса мёда", "Upload honey balance"),
     bag: t("Пыльца и вместимость", "Pollen and capacity"),
     history: t("История за 48 ч, итоги и сессии за 30 дней", "48h detail, 30 days of totals and sessions"),
+    inventory: t("Снимки до 30 дней · поле, инвентарь, амулеты, нектар, плантеры, квесты, Blender и магазин (нужна история)", "Snapshots for up to 30 days · field, inventory, amulets, nectar, planters, quests, Blender and shop (requires history)"),
     diagnostics: t("Ручные отчёты об отключении за 7 дней", "Manual disconnect reports for 7 days"),
   };
   return (
@@ -261,10 +262,10 @@ function LabConsent({ pid, flow }: { pid: string; flow: Flow }) {
         {(Object.keys(labels) as Array<keyof typeof labels>).map(key => (
           <label key={key}>
             <input type="checkbox" name={"lab-" + key} checked={values[key]}
-              disabled={busy || ((key === "bag" || key === "history") && !values.stats)}
+              disabled={busy || (key==="inventory" && !values.history) || ((key === "bag" || key === "history") && !values.stats)}
               onChange={e => set(key === "stats" && !e.target.checked
                 ? { ...values, stats: false, bag: false, history: false, inventory: false }
-                : { ...values, [key]: e.target.checked })} />
+                : key==="history" && !e.target.checked ? {...values,history:false,inventory:false} : { ...values, [key]: e.target.checked })} />
             {labels[key]}
           </label>
         ))}

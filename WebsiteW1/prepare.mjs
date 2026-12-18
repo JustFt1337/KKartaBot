@@ -125,3 +125,5 @@ const catalog = registry.entries.map(
   }),
 );
 write("generated/catalog.json", JSON.stringify(catalog));
+// Keep the approved review selectors out of Studio, auth and public pages.
+write("generated/overview.css", ".w24 {\n" + read("review/overview.css","utf8") + "\n}\n");
