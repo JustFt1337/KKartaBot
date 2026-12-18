@@ -254,6 +254,10 @@ def install(app, accounts, edge=None):
                 require(re.fullmatch(r"Bearer kkd_[a-zA-Z0-9_-]{43}", auth), 401, "device")
                 key = hashed(auth)
                 limits.check(("w2", key), 30)
+                if op == "incidents" and d.get("schema") == 2:
+                    receiver = getattr(accounts.db, "farm_reports", None)
+                    require(receiver is not None, 404, "private")
+                    return web.json_response(await receiver.accept(auth[7:], d))
                 require(not live_slots.locked() and pending.get(key, 0) < 3, 503, "busy")
                 async with live_slots:
                     pending[key] = pending.get(key, 0) + 1

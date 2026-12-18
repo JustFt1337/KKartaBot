@@ -171,6 +171,9 @@ def main():
 
     app = application(db, transport, readiness=polling_ok)
     if phase:
+        if bot and env.get("KK_W2_PILOT") == "1" and env.get("KK_OWNER_TELEGRAM"):
+            from .farm_reports import FarmReports
+            db.farm_reports = FarmReports(db, bot, path)
         install(app, accounts, edge)
         from .telegram_w2_schedule import install as install_w25
 
@@ -193,7 +196,13 @@ def main():
                         else dispatcher(db, transport)
                     ).start_polling(bot, handle_signals=False, close_bot_session=False)
                 )
+                check = None
+                if getattr(db, "farm_reports", None):
+                    check = asyncio.create_task(db.farm_reports.smoke())
                 yield
+                if check:
+                    check.cancel()
+                    await asyncio.gather(check, return_exceptions=True)
                 polling_task.cancel()
                 await asyncio.gather(polling_task, return_exceptions=True)
             finally:
