@@ -29,6 +29,9 @@ jobs:
           python -m playwright install --with-deps chromium
           python -m unittest discover
           PYTHONPATH=. python WebsiteW1/e2e.py
+          node --test WebsiteW1/tests/*.test.mjs
+          node tests/Progression2QA/scenarios.mjs
+          PYTHONPATH=. python WebsiteW1/tests/progression2_browser.py
   staging-image:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
