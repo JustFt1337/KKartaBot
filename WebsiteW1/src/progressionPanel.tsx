@@ -596,8 +596,8 @@ function Canvas() {
       </div>
       <footer>
         <span role="status">
-          {msg ||
-            warning ||
+          {msg && <span>{msg} · </span>}
+          {warning ||
             t("✓ Все ветви ведут к цели", "✓ All paths lead to a goal")}
         </span>
         <button
