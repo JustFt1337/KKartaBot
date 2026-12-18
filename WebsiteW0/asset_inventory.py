@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFESTS = {
-    'WebsiteW0/asset-registry.json': '01665c3afecaa2a46c8b18fbc483ac0b2a6d4c610c4e719a2894f43e43ae4e63',
+    'WebsiteW0/asset-registry.json': '3fcbfee0ae3ba432c7ac6184b82b8bacd0bf235493171510c6bd728e20917683',
     'WebsiteW1/review-pins.json': 'e4e0da9136ebd35ccd354b8568f7c1f60f0f84ea646611c91c963b671c94fd47',
 }
 

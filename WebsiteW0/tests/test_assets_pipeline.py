@@ -15,6 +15,7 @@ class AssetTests(unittest.TestCase):
         e=r["entries"]
         stick = next(x for x in e if x["key"] == "npc:Stick Bug")
         self.assertIsNone(stick["assetId"])
+        self.assertEqual(stick["auditKey"], "stick-bug.webp")
         self.assertTrue(stick["source"].endswith("/mobs/stick-bug.webp"))
         self.assertEqual(len(e),682)
         self.assertEqual(len({x["key"] for x in e}),682)

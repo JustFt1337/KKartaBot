@@ -6803,7 +6803,8 @@
       "sha256": "fc8db34b833005a5fcbc2e35da56c1763f1b3c032a267ba3903dd069ee42f596",
       "mime": "image/webp",
       "reviewSource": "https://raw.githubusercontent.com/jeremy-cdc/bee-swarm-simulator/ad7cd635788469c4c981bc3361b8632889ede229/public/assets/images/creatures/mobs/stick-bug.webp",
-      "issue": "Rejected 2569370995 (amulet). Visual review covers only the named WebP. No approved native ID."
+      "issue": "Rejected 2569370995 (amulet). Visual review covers only the named WebP. No approved native ID.",
+      "auditKey": "stick-bug.webp"
     },
     {
       "key": "sticker:Dark Scythe",
