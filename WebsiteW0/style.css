@@ -609,7 +609,7 @@ summary {
   display: list-item;
   padding: 12px 0;
 }
-output:not(:empty) {
+body > output:not(:empty) {
   position: fixed;
   z-index: 10;
   bottom: 30px;

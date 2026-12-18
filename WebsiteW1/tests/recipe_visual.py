@@ -7,6 +7,10 @@ async def check(p,w,l,t,o):
  assert await p.locator(".cr-stepper output").inner_text()=="2"
  await p.locator(".cr-stepper button").first.click()
  assert await p.locator(".cr-stepper output").inner_text()=="1"
+ assert await p.locator(".cr-stepper output").evaluate("el => getComputedStyle(el).position !== 'fixed'")
+ pos=await p.locator(".cr-stepper output").bounding_box()
+ step=await p.locator(".cr-stepper").bounding_box()
+ assert pos and step and step["x"] <= pos["x"] <= step["x"]+step["width"]
  await p.screenshot(path=str(o/f"recipe-{w}.png"),full_page=True)
  await p.locator('.cr-picker').click()
  await p.screenshot(path=str(o/f"recipe-picker-{w}.png"))
