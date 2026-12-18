@@ -46,7 +46,7 @@ async function source(entry) {
   throw Error("Source unavailable: " + entry.key);
 }
 
-export async function webArt(registry) {
+export async function webArt(registry, rebuild = false) {
   const csv = await readFile("../docs/W212/source-scope.csv");
   if (digest(csv) !== scopePin) throw Error("Web scope changed; review key and source pins");
   const rows = parse(csv, {bom:true, columns:true});
@@ -66,6 +66,23 @@ export async function webArt(registry) {
   const avatars = JSON.parse(await readFile("../kk/avatars.json", "utf8"));
   if (keys.size !== 372 || inputs.size !== 371 || Object.keys(avatars).some(k => !keys.has(k)))
     throw Error("Incomplete website catalog");
+  // Ship the approved static WebP module with the source tree. Release
+  // builds must not depend on transient thumbnail responses or CDN changes.
+  if (!rebuild) {
+    const packed = JSON.parse(await readFile("web-art-pack.json", "utf8"));
+    if (Object.keys(packed).length !== keys.size) throw Error("Incomplete web pack");
+    for (const {key, source_sha256} of rows) {
+      const pin = outputs[key];
+      const uri = packed[key];
+      const prefix = "data:image/webp;base64,";
+      if (pin?.sourceSha256 !== source_sha256 || typeof uri !== "string" ||
+          !uri.startsWith(prefix)) throw Error("Unapproved WebP: " + key);
+      const data = Buffer.from(uri.slice(prefix.length), "base64");
+      if (digest(data) !== pin.sha256 || prefix + data.toString("base64") !== uri)
+        throw Error("Corrupt WebP: " + key);
+    }
+    return packed;
+  }
   await mkdir(cache, {recursive:true});
   const queue = [...inputs.values()];
   const optimized = new Map();
@@ -100,4 +117,12 @@ export async function webArt(registry) {
   await writeFile("generated/web-art.json", JSON.stringify(audit));
   console.log("WebsiteW1: %d keys, %d distinct sources verified", keys.size, optimized.size);
   return images;
+}
+
+if (process.argv[2] === "--verify-sources") {
+  const registry = JSON.parse(await readFile("../WebsiteW0/asset-registry.json", "utf8"));
+  const rebuilt = await webArt(registry, true);
+  const shipped = await webArt(registry);
+  if (Object.keys(shipped).some(k => shipped[k] !== rebuilt[k]))
+    throw Error("Web pack is not reproducible");
 }
