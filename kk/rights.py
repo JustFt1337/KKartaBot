@@ -350,7 +350,10 @@ def native_profile(c, uid, hint):
         require(row["active"], 409, "profile")
         return dict(row)
     name = hint["username"]
-    if one(c, "SELECT 1 FROM profiles WHERE uid=? AND name=?", uid, name):
+    legacy = one(c, "SELECT pid,name,roblox,active FROM profiles WHERE uid=? AND name=?", uid, name)
+    if legacy:
+        if not legacy["roblox"] and legacy["active"]:
+            return dict(pid=legacy["pid"], name=legacy["name"], bind=True)
         name = name + " · " + hint["roblox"]
     return dict(name=name)
 
@@ -395,6 +398,7 @@ def pairing(c, uid, op, d, now):
         require(pair, 410, "expired")
         if d.get("cancel") is True:
             c.execute("DELETE FROM pairs WHERE secret=?", (secret,))
+            c.execute("DELETE FROM challenges WHERE secret=?", ("native:" + secret,))
             return {"cancelled": True}
         if not pair["uid"]:
             require(pair["poll"] <= now, 429, "wait")
@@ -454,9 +458,15 @@ def pairing(c, uid, op, d, now):
                 (uid,),
             )
         ]
+        target = native_profile(c, uid, hint) if hint else None
+        previous = None
+        if target and target.get("pid"):
+            previous = one(c, "SELECT name FROM devices WHERE uid=? AND pid=? AND did LIKE ?",
+                           uid, target["pid"], "k-" + hint["kind"] + "-%")
         return dict(
             native=hint,
-            target=native_profile(c, uid, hint) if hint else None,
+            replacing=previous[0] if previous else None,
+            target=target,
             name=pair["name"],
             scopes=(SCOPES if "stats" in lic["features"] else [])
             + (["diagnostics:write"] if permitted(c, uid) and "diagnostics" in lic["features"] else []),
@@ -470,6 +480,10 @@ def pairing(c, uid, op, d, now):
         if hint:
             target = native_profile(c, uid, hint)
             require(d.get("target") == target["name"], 409, "profile")
+            if target.get("bind"):
+                require(d.get("bind") == target["pid"], 409, "profile")
+                c.execute("UPDATE profiles SET roblox=? WHERE uid=? AND pid=? AND roblox IS NULL",
+                          (hint["roblox"], uid, target["pid"]))
             d = ({"pid": target["pid"]} if "pid" in target else
                  {"new_profile": target["name"], "roblox": hint["roblox"]})
         require(("new_profile" in d) != ("pid" in d), 422, "select_profile")
@@ -496,6 +510,7 @@ def pairing(c, uid, op, d, now):
         )
     else:
         c.execute("DELETE FROM pairs WHERE code=?", (code,))
+        c.execute("DELETE FROM challenges WHERE secret=?", ("native:" + pair["secret"],))
     return {}
 
 

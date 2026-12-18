@@ -65,7 +65,7 @@ export function Workspace({
       : links[current] ||
         (
           {
-            pair: "Device Code",
+            pair: t("Вход в KARTA", "Sign in to KARTA"),
             activate: t("Активация", "Activation"),
           } as Record<string, string>
         )[route] ||

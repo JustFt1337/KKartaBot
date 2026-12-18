@@ -168,3 +168,33 @@ main pre {
 .w24 .ov .exact span {max-width:70vw;white-space:normal;overflow-wrap:anywhere}
 .w24 .ov .fields.unavailable {grid-template-columns:1fr;color:var(--muted)}
 @media(min-width:721px){.w24 .ov .quests {min-height:126px;height:auto}}
+
+/* Keep the comparison, account and confirmation visible together. */
+.phase .native-pair {
+  max-width: 940px;
+  margin: 8px auto 20px;
+  align-items: start;
+}
+.phase .native-pair :is(p, small, strong) {
+  margin: 0;
+  overflow-wrap: anywhere;
+  letter-spacing: normal;
+}
+.phase .native-pair .match {
+  display: grid;
+  gap: 6px;
+  font-size: 16px;
+  letter-spacing: normal;
+}
+.phase .native-pair .match strong {
+  font-size: 26px;
+  letter-spacing: 2px;
+}
+.phase .native-pair .stack { gap: 12px }
+.phase .native-pair :is(button,form) { width: 100% }
+@media (min-width: 1000px) {
+  .phase .native-pair {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 36px;
+  }
+}

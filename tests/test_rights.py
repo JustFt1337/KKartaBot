@@ -222,6 +222,19 @@ class Rights(unittest.TestCase):
             )
         self.assertEqual(self.call("a", "me")["profiles"], [])
 
+    def test_native_existing_unbound_profile(self):
+        self.grant()
+        pid = self.call("a", "profiles", name="BeeTest")["pid"]
+        pair = self.call(None, "pair", username="BeeTest", roblox="123", kind="Touch")
+        code = dict(user_code=pair["user_code"])
+        view = self.call("a", "pair/inspect", **code)
+        self.assertTrue(view["target"]["bind"])
+        decision = dict(**code, approve=True, target="BeeTest")
+        self.assertRaises(Error, self.call, "a", "pair/decision", **decision)
+        self.call("a", "pair/decision", bind=pid, **decision)
+        profiles = self.call("a", "me")["profiles"]
+        self.assertEqual([(p["pid"], p["roblox"]) for p in profiles], [(pid, "123")])
+
     def test_native_returning_browser(self):
         from kk.accounts import Accounts, secret
         from kk.cabinet import MemoryMail

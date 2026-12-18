@@ -779,7 +779,7 @@ function connectDevice(pane) {
     const comparison = el(
       "div",
       { class: "match" },
-      tag(t("Сверьте код в KARTA", "Match the code in KARTA")),
+      tag(t("Сверьте код с KARTA", "Match the code in KARTA")),
       el("strong", {}, code.slice(0, 5) + "  " + code.slice(5)),
       p(
         t(
@@ -850,7 +850,7 @@ function connectDevice(pane) {
         await api("pair/decision", {
           user_code: code,
           approve,
-          ...(approve ? (r.native ? {target: r.target.name} : { ...choice, name: d.name }) : {}),
+          ...(approve ? (r.native ? {target: r.target.name, bind: r.target.bind ? r.target.pid : undefined} : { ...choice, name: d.name }) : {}),
           ...(pairTicket
             ? { pair_ticket: pairTicket }
             : { password: d.password }),
@@ -888,11 +888,13 @@ function connectDevice(pane) {
       t("Продолжить как @", "Continue as @") + user.username,
       r.native ? [
         el("strong", {}, r.native.display + " · @" + r.native.username),
-        p("Roblox ID · " + r.native.roblox),
-        p(profileLabel + " · " + r.target.name),
-        p(r.name),
-        p(t("Предыдущее подключение этого типа для профиля будет заменено.",
-            "This replaces the previous connection of this type for the profile.")),
+        smallNote("Roblox ID · " + r.native.roblox + "　/　" + (r.replacing || r.name)),
+        p((r.target.bind ? t("Привязать Roblox к профилю", "Link Roblox to profile") : profileLabel)
+          + " · " + r.target.name),
+        smallNote(r.replacing
+          ? t("Предыдущий сеанс на этом устройстве или устройстве того же типа завершится.",
+              "This ends the previous session on this or another device of the same type.")
+          : t("Один сеанс этого типа на профиль.", "One connection of this type per profile.")),
         password,
       ] : [
         profile,
@@ -952,13 +954,13 @@ function connectDevice(pane) {
               "The device can read settings and send statistics and alerts.",
             )
           : t(
-              "Только подключение аккаунта. Statistics недоступна.",
+              "Только доступ к аккаунту без статистики.",
               "Account connection only. Statistics unavailable.",
             ),
       ),
     );
     pane.replaceChildren(
-      el("div", { class: "pair-grid" }, context, card(title, confirm, decline)),
+      el("div", { class: r.native ? "pair-grid native-pair" : "pair-grid" }, context, card(title, confirm, decline)),
     );
   }
   if (user.license.status !== "active") {
