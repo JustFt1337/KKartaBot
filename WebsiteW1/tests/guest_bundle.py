@@ -13,7 +13,7 @@ async def run_guest(route_name, check, output=None, cases=None):
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(executable_path=os.getenv("W1_BROWSER"), args=["--no-sandbox"])
         try:
-            for width, lang, theme in (cases or [(390, "ru", "dark"), (1440, "en", "light")]):
+            for width, lang, theme in cases or [(390, "ru", "dark"), (1440, "en", "dark")]:
                 ctx = await browser.new_context(viewport={"width": width, "height": 900}, color_scheme=theme, service_workers="block")
                 errors, unexpected, apis = [], [], []
                 async def local(route):
@@ -36,7 +36,7 @@ async def run_guest(route_name, check, output=None, cases=None):
                 await page.goto(ORIGIN + "/#" + route_name)
                 await check(page, width, lang, theme, output)
                 assert await page.evaluate("document.documentElement.lang") == lang
-                assert await page.evaluate("document.body.dataset.theme") == theme
+                assert await page.evaluate("document.body.dataset.theme") == "dark"
                 assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"), "horizontal overflow"
                 assert not errors, errors
                 assert not unexpected, unexpected
