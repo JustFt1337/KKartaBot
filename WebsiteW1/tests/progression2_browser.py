@@ -72,4 +72,4 @@ async def check(page,width,lang,theme,out):
     assert await page.evaluate("JSON.parse(localStorage.getItem('kk.progression.studio/2')).account.facts['milestone:supreme-star']") is True
 
 out=Path(sys.argv[1]) if len(sys.argv)>1 else None
-asyncio.run(run_guest("progression",check,out,[(w,"en","dark") for w in (390,768,1280,1440)]))
+asyncio.run(run_guest("progression",check,out,[(w,"en","dark") for w in (390,768,1280,1440)],bootstraps=2))
