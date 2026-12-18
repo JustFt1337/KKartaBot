@@ -2,248 +2,289 @@
   "beequip:Autumn Sunhat": {
     "sha256": "24ed8573ce3da588f0a93c6da418db34a09d555ea3fa657c42781653cf4b78ce",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "1722fe01f35d80645f460079fa1c7a6a4faad95461034052125670aad2db14aa"
   },
   "beequip:Bandage": {
     "sha256": "9d3f35de91ae3ee576c5629a64923415d79aa7cfae35a1fe9567722eb5a1f3b3",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "0d711cc20f88fe89e93d891701ba528a4b03d001d14cdeb30ca3eca4b2e4c390"
   },
   "beequip:Bang Snap": {
     "sha256": "1555a5fc35114da3faedabe271b1ab5e803c9794e7a87ff090754de0c088cefe",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "96162a006e8c5ece3db2acae664d41d03fa4c06f6a36209b7765483403b65c81"
   },
   "beequip:Bead Lizard": {
     "sha256": "55efb24321756bcf58143b339cbfdc8ea8c4b4087c2a8c46472dd4970758c089",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "2da67e568aabc3bfca6d4472b2d42c2d72d3b9639653d2cda25c514253cedee7"
   },
   "beequip:Beesmas Top": {
     "sha256": "da9634c326b4d65785737e99e5bc5be061e52bab194f11c734176dccbfa4f3be",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "af570844b1659ceb4d4f14bc603fc824ccd7f2f114dd0e6046dca3132160a11e"
   },
   "beequip:Beesmas Tree Hat": {
     "sha256": "de4c51f673272c353a115d84cac7ce36092d14b31f3e2a615d4c0c21d416e984",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "7bd25fb820d4a501e44061f22d8bf950c81fa6ea1feaafe0a2ff9a3212fe65cb"
   },
   "beequip:Beret": {
     "sha256": "1f143b2702f8f2d08a866406c760b7bfab3339c86a61be724a28ffde99018875",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "afe599a96d3c52cc24488106f407f918ab4c11fec235451cc3c3a8bf78bd02bd"
   },
   "beequip:Bottle Cap": {
     "sha256": "56edcae969895572900c8880816ffb82cb936476911fe5cb361c3c1ba374eeee",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "475a8c47d0640a135f127aa4ace57451e863adb7b5f102a86c59f5ee3a4118af"
   },
   "beequip:Bubble Light": {
     "sha256": "9530e1fbd62e20cb54f87523c11a8ee523748e1ed8b0330bac0117ef5c399c68",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "e737f10fe967e43c711870759ab4027579954975b4dee655c571ab97967ff1b0"
   },
   "beequip:Camo Bandana": {
     "sha256": "fb331c1214cbe4ab227a9e1cd020c07bbff8f51629b158ad9c2c233bffa6a217",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "91620480f1ffe7fcfc39860bee36ccda488861540ffc1032b8d85f1a28989918"
   },
   "beequip:Camphor Lip Balm": {
     "sha256": "00d83bf226e302d9fc21f69ee9185f4f7bebb6a6320ccb2cd76fe280314200de",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "7ad555ff46733094f185aab9e0dd508e2b31e28afeee8d6d12ea630258dcbf89"
   },
   "beequip:Candy Ring": {
     "sha256": "1a91ad0720821b1fa38662d779f09c2a3fe2c885ecedddb67150c11d7829611d",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "2c49a5cc45be9e4c5318aa916c2c8587110fda0e4039be6720402dae20dd26e8"
   },
   "beequip:Charm Bracelet": {
     "sha256": "a43ce9f3dbb827eec6d4361890194053d4a6cae3e01579fc2af031a7ee14441e",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "206ad608baa8f6bf56ae078b89b1205d26c43579a75babd90c77beae537e6f83"
   },
   "beequip:Demon Talisman": {
     "sha256": "5413d23158e8fc79808c745a975034aed0b56761a7670b13ecf7f57675cea5f1",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "134dd27a415bac8b1a7b6d2c194f8bcccc6b1dd072d38975d8b00719514a27f9"
   },
   "beequip:Electric Candle": {
     "sha256": "3158310e119070d8eed44ccc9fac655447f4d7672afa9c372284cd17b0ef937c",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "a44585dffdd9975709b34f3087fa42f61615111e0be6501327f595fbee3def0d"
   },
   "beequip:Elf Cap": {
     "sha256": "1e0efcd96800f185f1928b7971b0bb72fc28ce70b01ad4e9d928039c27730174",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "ac2fda3f4de164c9e0c84f407aa0c174da3daff51defff2bc198fdf13175ed78"
   },
   "beequip:Festive Wreath": {
     "sha256": "862df83ce8fc1368f5b9f4c1efc60e8d7b61764dc051b0c53fbba378ae2efa96",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "b42b2d7d22d6c20176cdf20b024f2c929d1f05fe69bc32d1e7407b2d60356197"
   },
   "beequip:Icicles": {
     "sha256": "e3565514a779ca524ed9f2d596b7b27c7c330a192dbb8fc1e1bc999ea4d7d79e",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "6549b2f8dc14b476f600ed40f756152303518418b078870ffd26978b6b1c1ca6"
   },
   "beequip:Kazoo": {
     "sha256": "077796bd0752e46905e1a9917bc478a91560373ce3b487d1a41da776cde184fd",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "a2b2ea2a3571a1091ac3b8ac374f160e1d248820753fc90518c18ff9241d0c02"
   },
   "beequip:Lei": {
     "sha256": "1f26bb5a9bb781205adfb87943ca80a093f0467e2c51a1b2b09c481040f16955",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "27cdf0f6d1e12d76645fea39fd7f000d5cacec4fd118d1866f6928dd63fc0236"
   },
   "beequip:Lump Of Coal": {
     "sha256": "6c96d1ff88b0400acd5084403ac19144152890359c02624d71cc16cfe3fa2eec",
     "inspected": true,
-    "note": "red bow, coal not visible; confirm seasonal variant before use",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "fbf3198c90935fdff276806d60ecf7b4f545d65019128593ede1f4dd299c2c0c"
   },
   "beequip:Paper Angel": {
     "sha256": "d971294ddceeff93659a67f4f87df02773628c110be2a2e8be690a48a80071cc",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "3039f3de626a6df9f27a3f0ba4bc478e916f14b7fe4715b097415b5bdbfb1154"
   },
   "beequip:Paperclip": {
     "sha256": "1eaeda03c11601b6d2b5b07887d3a5f0056245ee794e0bd71091096591d6d97d",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "43e85a8c05be640d3455ec3300ef5c9c5fefe21770edbefb67e7827e12f9f7c0"
   },
   "beequip:Peppermint Antennas": {
     "sha256": "61f75534a1379f0c364b83642a859768ba38b1968b263731210c28ab12619dc0",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "a3f76df29989073bfffb179163172c814fc5231adb8d4d649939c750b38bef6e"
   },
   "beequip:Pinecone": {
     "sha256": "f4b049f5d7d7941695377a8cae88bb58d233b2a76147e0c13a8efcd2a1f69d89",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "2313e756557a1ee7322ab70a391ef7af84cf96e10b7387d0de3d1e0cb3ef0543"
   },
   "beequip:Pink Eraser": {
     "sha256": "3f4da44e5f3d72c38350a81a19f3467b7fbe31b15f700e85d4a34f5488c89995",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "917b74b054b687ce94a0c282560119e8a7d5a2c2fbea79d9eccb00fac2d98bbd"
   },
   "beequip:Pink Shades": {
     "sha256": "22aa2179d93274686f04463a4668abc007300f82219a77ec604f7cef2eb80b62",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "23d9d34ad27688e216670a82cf1a9a96a3907735ce4582f1aa33d9ea59ed3686"
   },
   "beequip:Poinsettia": {
     "sha256": "080cde0dd320d88c1403df8cf1e4222bdd9ad47fee7d3e875031caf4e3f6804c",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "6cc9203222134076d6a9f5ca8d3550b61092828bf6de2ee6e615de42725e84b1"
   },
   "beequip:Reindeer Antlers": {
     "sha256": "bdf11ff8eb01b61170a35f129581844a35d5ef7762e5a5a3f26d028ffc0b737d",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "f002a10ba6aaca58714d89d4658651c73692ccd5482aef8d6148117c759edfdb"
   },
   "beequip:Rose Headband": {
     "sha256": "a33751831f729619e23d8cef2b679a441f60cfb0d5d346a705d218b69008cdc2",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "df4ad9ad7ae017657083e86732950beb72165f06476035cdd27c43fa883baad7"
   },
   "beequip:Single Mitten": {
     "sha256": "8abf5a6e033db44b8572bc114da256847dd725c00a553c47788c73c8af84f3ce",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "35699bc35f9527fe045faec916e40a832cb05b8f5478352bb1d036fcf8e78d71"
   },
   "beequip:Smiley Sticker": {
     "sha256": "5b0cc28b00248548af2dca9d9ebf6429fd88a86cdee77654cf4e2b40ced219af",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "bf574ab22249f60d25b885d66fc36f43d2072fb66e2af9caa59c7db4f97f99be"
   },
   "beequip:Snow Tiara": {
     "sha256": "a51dac5407cb43bda87d1c7004d9804d1a019ae7b1d9a7d2d16bf0ab02c7fe54",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "cc449f57f757f79f4aef5c903c9868757e071d614787b7fc369f50052586aa4c"
   },
   "beequip:Snowglobe": {
     "sha256": "995c451d275c7d5a0d48d986f49d5686c2db95f6d74ea94580fc2845804e94ff",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "11dd0c5cb848feef6e5d173ef8f5997bc9d99bb39249b3253ff53d14f77f160b"
   },
   "beequip:Sweatband": {
     "sha256": "7638691e112b0cb7ad2f6c75910b25239cf706f3f45d0872587c29bf60aef5c6",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "ffb580530a6096324779876b57dcdc784b02c8d65ba217aadcb2d6f344674512"
   },
   "beequip:Thimble": {
     "sha256": "b78c4cea2ce6855fad99cec0011dfa8cf7c28b3b126ebc127e6a0f845070f49c",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "60cdd7bdd10e482537c754c9be64906977fe330b681bb3c8c841308f7c3c25e3"
   },
   "beequip:Thumbtack": {
     "sha256": "538e3d7068abf011f697957c4f96bf12d94be651dce9875939b5db32e3a89a44",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "a5e4e5335c1a9b78ec37de77b5e613c7e591b1f847167dee1e004685b6a0d15f"
   },
   "beequip:Toy Drum": {
     "sha256": "07689881a0bc73164804ac2d39aaba132d76a11c7a2ee932cabe86b68625751d",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "5ac30ec66e205c3179d080a654d83d97b29a626c6bfadb8094e98df713afc0ee"
   },
   "beequip:Toy Horn": {
     "sha256": "6029a8c40d7b0ace0a978a3cbf2e48a0f36ef330c3db68749ed5301eb9830e74",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "f415516559231cb55d422599820a6c35435ac27886f9ba751cc8071094d2113b"
   },
   "beequip:Warm Scarf": {
     "sha256": "b75b0bfdb523b5bccccbc1c469f4d2ac141b980717c2e97d58794b998653c8b4",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "094d2ab22f3f6e7468c9abdb3902b7f6cc9301c4c30e32317ec37dc0ce04e08c"
   },
   "beequip:Whistle": {
     "sha256": "7f34041a55e44577b69188d46e775dc7cfd411db0fad247ab8293af3dc5362ea",
     "inspected": true,
-    "note": "small sprite; inspect at native scale; possible edge pixels",
-    "native": ""
+    "note": "small sprite, potential atlas bleed; prefer inspected W0 render",
+    "native": "",
+    "reviewWebp": "91e61714ab11965c9e14595bc1f86c5a0b91e7218abb13a9afbb18173a231a82"
   },
   "bee3d:Rad Bee": {
     "sha256": "864b102a9c151d7b48e5174b504680b83b9471be4d1902ab46015f27d5320fe8",

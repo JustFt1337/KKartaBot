@@ -55,6 +55,7 @@ for key, (file, expected) in list(pins.items()) + [
                      transparency=raster.getchannel("A").getextrema()[0] < 255,
                      note=decision.get("note", "") if reviewed else "",
                      native_review=decision.get("native", "") if reviewed else "",
+                     preferred_review_sha=decision.get("reviewWebp", "") if reviewed else "",
                      runtime="untested", source=source or item["source"],
                      candidate_id=item.get("assetId") or "", id_source=item["source"],
                      approved_id=approved.get(logical, ""), permission="private review only"))
