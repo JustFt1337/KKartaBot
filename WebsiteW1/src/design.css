@@ -166,3 +166,5 @@ main pre {
 .w24 .ov .shop span {flex-wrap:wrap}
 .w24 .ov .metrics-strip>div {min-width:0;overflow-wrap:anywhere}
 .w24 .ov .exact span {max-width:70vw;white-space:normal;overflow-wrap:anywhere}
+.w24 .ov .fields.unavailable {grid-template-columns:1fr;color:var(--muted)}
+@media(min-width:721px){.w24 .ov .quests {min-height:126px;height:auto}}

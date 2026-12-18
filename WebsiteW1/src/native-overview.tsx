@@ -139,7 +139,9 @@ const items = new Map(
 const item = (k: string) =>
   items.get(k.replace(/[^a-z0-9]/gi, "").toLowerCase()) || k;
 const pot = (name: string) =>
-  name.endsWith(" Planter") ? name : name + " Planter";
+  name.endsWith(" Planter") || name.includes("Planter of Plenty")
+    ? name
+    : name + " Planter";
 function Face({ name, size = 44 }: { name: string; size?: number }) {
   return (
     <span className="avatar monogram" style={{ width: size, height: size }}>
@@ -229,8 +231,7 @@ export function NativeCard({
                       : r.fresh
                         ? t("Снимок", "Snapshot")
                         : t("Архив", "Past snapshot")) +
-                    " · " +
-                    (d?.field || "—")
+                    (d?.field ? " · " + d.field : "")
                   : message || "—"}
             </span>
           </div>
@@ -242,10 +243,19 @@ export function NativeCard({
           {compact(r?.honey, u)}
         </strong>
         <span
-          className="rate"
+          className={s?.honey_hour?.startsWith("-") ? "loss" : "rate"}
           title={t("Изменение баланса в час", "Net balance per hour")}
         >
-          {compact(s?.honey_hour, u)}/{t("ч", "h")}
+          {s?.honey_hour ? (
+            <>
+              {!s.honey_hour.startsWith("-") && s.honey_hour !== "0" && (
+                <Icon id="up" />
+              )}{" "}
+              {compact(s.honey_hour, u)}/{t("ч", "h")}
+            </>
+          ) : (
+            "—"
+          )}
         </span>
       </div>
       {!list && (
@@ -358,15 +368,18 @@ export function NativeOverview({
                 </>
               )}
             </div>
-            <div className="ov-meta">
-              {s?.ended != null
-                ? t("Сессия завершена", "Session ended")
-                : t("Статус неизвестен", "Presence unknown")}{" "}
-              · {d?.field && <span title={time}>{d.field} · </span>}
-              {r?.fresh
-                ? t("Снимок", "Observation")
-                : t("Последние данные", "Last observed")}{" "}
-              {when(r?.at)}
+            <div className="ov-meta" title={when(r?.at)}>
+              <span>
+                {s?.ended != null
+                  ? t("Сессия завершена", "Session ended")
+                  : t("Статус неизвестен", "Presence unknown")}
+              </span>
+              {d?.field && <time title={time}> · {d.field}</time>} ·{" "}
+              {r?.fresh && r.at
+                ? new Date(r.at * 1000).toLocaleTimeString(u.lang, {
+                    timeZone: u.tz,
+                  })
+                : when(r?.at)}
             </div>
           </div>
           <div className="action">
@@ -593,7 +606,7 @@ export function NativeOverview({
         </Block>
         <div className="duo lower">
           <Block title="Guiding Star" icon="star">
-            <div className="absent">
+            <div className={d?.quests ? "fields unavailable" : "absent"}>
               {t("Вероятности недоступны", "Probabilities unavailable")}
             </div>
           </Block>
