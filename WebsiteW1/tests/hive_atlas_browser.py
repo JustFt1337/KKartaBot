@@ -1,8 +1,8 @@
-import asyncio
+import asyncio, sys
 from pathlib import Path
 from guest_bundle import run_guest
 from hive_compare_browser import check as compare
-out=Path(__file__).resolve().parents[2]/"docs/VisualRecovery/hive"
+out=Path(sys.argv[1]) if len(sys.argv)>1 else Path(__file__).resolve().parents[2]/"docs/VisualRecovery/hive"
 async def advisor(p,w,l,t,o):
     await p.get_by_role('heading',name="Hive Advisor").wait_for()
     await p.screenshot(path=o/f"advisor-{w}.png",full_page=True)

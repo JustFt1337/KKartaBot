@@ -1,9 +1,10 @@
 """Run from repo root after npm run build; synthetic localhost guest, Chromium only."""
 from pathlib import Path
-import os,json
+import os,json,sys
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
-repo=Path.cwd();out=repo/'docs/visual-recovery/studio'
+repo=Path.cwd();out=Path(sys.argv[1]) if len(sys.argv)>1 else repo/'docs/visual-recovery/studio'
+out.mkdir(parents=True,exist_ok=True)
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=os.getenv('W1_BROWSER','/usr/bin/chromium'),args=['--no-sandbox'])
  for width in [390,768,1280,1440,1920]:
