@@ -275,14 +275,15 @@ async def run(folder):
             await p.locator(".catalog button").first.click()
             await p.locator("dialog button.primary").click()
             await p.locator("main > .tabs button").nth(1).click()
-            await p.locator(".theme-choice").nth(1).click()
+            assert await p.locator(".theme-choice").count() == 0
+            assert await p.get_attribute("body", "data-theme") == "dark"
             await p.locator("main > .tabs button").first.click()
             await p.fill("textarea", "Pine Tree Forest")
             async with p.expect_navigation():
                 await submit(p, "form button.primary:not([type=button])", "settings")
             await p.wait_for_selector("textarea")
             assert await p.input_value("textarea") == "Pine Tree Forest"
-            assert await p.get_attribute("body", "data-skin") == "Soft Glass"
+            assert await p.get_attribute("body", "data-skin") == "Native"
             assert (
                 await p.locator(".monogram").first.get_attribute("title") == "Baby Bee"
             )
@@ -475,7 +476,9 @@ async def run(folder):
                         )
                         await goto(p, "/")
                         assert await p.get_attribute("html", "lang") == lang
-                        assert await p.get_attribute("body", "data-skin") == skin
+                        assert await p.get_attribute("body", "data-skin") == "Native"
+                        assert await p.get_attribute("body", "data-theme") == "dark"
+                        assert await p.evaluate("JSON.parse(localStorage.getItem('kk-theme')).theme") == mode
                         for w in [320, 390, 768, 1024, 1440, 1920]:
                             await p.set_viewport_size(dict(width=w, height=844))
                             assert await p.evaluate(
