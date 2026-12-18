@@ -14,10 +14,16 @@ from . import rights, telemetry
 
 
 def owner_check(c, env, now):
-    uid = env["KK_W2_OWNER_UID"]
+    uid = env.get("KK_W2_OWNER_UID")
+    if not uid:
+        row = rights.one(c, "SELECT uid FROM users WHERE kkid=?", env.get("KK_OWNER_KKID"))
+        require(row, 403, "pilot_owner")
+        uid = row["uid"]
     require(telemetry.pilot() and telemetry.permitted(c, uid), 403, "pilot_owner")
     lic = rights.authorize(c, uid, None, now, "stats")
     require(lic["ends"] is None and lic["slots"] == 100, 403, "pilot_license")
+    if env["KK_W2_PROFILES"] == "owner-active":
+        return
     for pid in env["KK_W2_PROFILES"].split(","):
         require(bool(pid), 403, "pilot_profile")
         rights.authorize(c, uid, pid, now, "stats")
