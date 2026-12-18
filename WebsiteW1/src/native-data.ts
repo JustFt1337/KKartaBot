@@ -14,6 +14,7 @@ type Native = {
     growth?: number;
     nectar?: string;
   }[];
+  guiding?: { field: string; percent: number }[];
   quests?: Record<string, number>;
   amulets?: Record<string, { name: string; mods?: string[] }>;
   blender?: {
@@ -229,6 +230,7 @@ export function useNative(
           if (row.fresh !== undefined && typeof row.fresh !== "boolean")
             throw Error();
           if (!p.bag) {
+            if (row.gear) delete row.gear.items.guiding;
             row.pollen = row.capacity = null;
             row.bag_percent = null;
           }

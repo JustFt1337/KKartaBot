@@ -506,10 +506,10 @@ def ingest(c, token, op, d, now, *, accepted=None):
     if "sync" in d:
         require(history and prefs["inventory"] and not {"native","snapshot"}.intersection(d), 403, "inventory")
         payload = overview.reconstruct(c,pid,sid,s["started"],last,now,d["sync"])
-        overview.store(c,pid,sid,last,payload,P.snapshots)
+        overview.store(c,pid,sid,last,payload,P.snapshots,allow_pollen=bool(s["bag"] and prefs["bag"]))
     if "native" in d:
         require(history and prefs["inventory"] and "snapshot" not in d, 403, "inventory")
-        overview.store(c,pid,sid,last,d["native"],P.snapshots)
+        overview.store(c,pid,sid,last,d["native"],P.snapshots,allow_pollen=bool(s["bag"] and prefs["bag"]))
     if "snapshot" in d:
         require(prefs["inventory"] and history, 403, "inventory")
         snap = d["snapshot"]

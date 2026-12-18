@@ -5,7 +5,7 @@ import { useNative, type Profile } from "./native-data";
 import { amount, compactDecimal, exactDecimal } from "./live-format";
 import { observedCoverage } from "./observed-coverage";
 import { Picture as Art } from "./picture";
-import { canonical, entries } from "./assets";
+import { canonical, entries, imageFor } from "./assets";
 import { t, Icon } from "./ui";
 import "../generated/overview.css";
 const paths = {
@@ -582,9 +582,21 @@ export function NativeOverview({
         </Block>
         <div className="duo lower">
           <Block title="Guiding Star" icon="star">
-            <div className={d?.quests ? "fields unavailable" : "absent"}>
-              {t("Вероятности недоступны", "Probabilities unavailable")}
-            </div>
+            {d.guiding?.length === 5 ? (
+              <div className="fields" title={when(r?.gear?.at)}>
+                {d.guiding.map(({field, percent}) => (
+                  <div key={field}>
+                    {imageFor("field:" + field) && <Art id={"field:" + field} size={32} />}
+                    <div className="guiding-name">{field}</div>
+                    <strong>{percent}%</strong>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className={d?.quests ? "fields unavailable" : "absent"}>
+                {t("Вероятности недоступны", "Probabilities unavailable")}
+              </div>
+            )}
           </Block>
           <Block title={t("Счётчики квестов", "Quest counters")} icon="check">
             {!d?.quests ? (
