@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from aiohttp.web import AppKey
 
 from kk_classic.metrics import delta, ratio, segments
-from . import rights, overview
+from . import rights, overview, snapshot_diff
 from .protocol import require
 
 
@@ -466,7 +466,7 @@ def ingest(c, token, op, d, now, *, accepted=None):
         require(type(items) is dict and len(items) <= 128)
         for k, v in items.items():
             require(re.fullmatch("[1-9][0-9]{0,5}", k))
-            integer(v)
+            require(snapshot_diff.quantity_ok(v))
         c.execute(
             """INSERT INTO w_snapshot VALUES(?,?,?,?,?,?) ON CONFLICT(pid,kind)
         DO UPDATE SET at=excluded.at,sid=excluded.sid,items=excluded.items,expires=excluded.expires

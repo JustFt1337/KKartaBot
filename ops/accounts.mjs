@@ -64,7 +64,8 @@ export default {
       return new Response(null, { status: 415 });
     let body;
     if (request.method === "POST") {
-      const limit = path === "/kk/stats" ? 524288 : 16384;
+      const limit = path === "/kk/stats" ? 524288 :
+        path === "/kk/v2/batches" ? 131072 : path === "/kk/v2/latest" ? 65536 : 16384;
       const declaredHeader = request.headers.get("content-length");
       const declared = declaredHeader === null ? null : Number(declaredHeader);
       if (

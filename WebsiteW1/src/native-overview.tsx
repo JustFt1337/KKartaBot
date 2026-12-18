@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { type User, api } from "./api";
 import { useNative, type Profile } from "./native-data";
-import { amount } from "./live-format";
+import { amount, compactDecimal, exactDecimal } from "./live-format";
 import { observedCoverage } from "./observed-coverage";
 import { Picture as Art } from "./picture";
 import { entries } from "./assets";
@@ -79,25 +79,13 @@ const numberLocale = (u: User) =>
     : u.lang;
 function compact(value: string | null | undefined, u: User) {
   if (!value) return "—";
-  const locale = numberLocale(u),
-    parts = /^(-?)(\d+)(?:\.\d+)?$/.exec(value);
-  if (!parts || parts[2].length < 7) return amount(value, locale);
-  const n = BigInt(parts[2]);
-  let i = Math.floor((parts[2].length - 1) / 3);
-  const scaled = () =>
-    (100n * n + 10n ** BigInt(3 * i) / 2n) / 10n ** BigInt(3 * i);
-  if (scaled() >= 100000n) i++;
-  return (
-    parts[1] +
-    (Number(scaled()) / 100).toLocaleString(locale) +
-    " " +
-    ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc"][i]
-  );
+  const locale = numberLocale(u);
+  return compactDecimal(value, locale);
 }
 function Exact({ value, u }: { value?: string | null; u: User }) {
   const [show, set] = useState(false);
   if (!value) return <>—</>;
-  const exact = amount(value, numberLocale(u));
+  const exact = exactDecimal(value, numberLocale(u));
   return (
     <button
       className="exact"
@@ -691,7 +679,8 @@ export function NativeOverview({
           ) : (
             <div className="stock">
               {stock.map(([k, n]) => {
-                const delta = r?.changes?.[k];
+                const change = r?.changes?.[k];
+                const delta = change == null ? 0n : BigInt(change);
                 return (
                   <div key={k}>
                     <Art id={"item:" + item(k)} size={34} />
@@ -699,10 +688,10 @@ export function NativeOverview({
                       <b>{item(k)}</b>
                       <Exact value={String(n)} u={u} />
                     </div>
-                    {delta != null && delta !== 0 && (
-                      <b className={delta > 0 ? "gain" : "lost"}>
+                    {delta !== 0n && (
+                      <b title={delta.toLocaleString(locale)} className={delta > 0 ? "gain" : "lost"}>
                         {delta > 0 ? "+" : ""}
-                        {delta.toLocaleString(locale)}
+                        {compact(String(delta), u)}
                       </b>
                     )}
                   </div>

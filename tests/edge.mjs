@@ -138,3 +138,9 @@ global.fetch=async (target,{headers})=>{
 };
 for (const name of ["batches","latest"]) assert.equal((await worker.fetch(live(name),lab)).status,200);
 assert.equal((await worker.fetch(live("unknown"),lab)).status,404);
+for(const [name,max] of [["batches",131072],["latest",65536]]) {
+  for(const size of [max,max+1]) {
+    const req = new Request(live(name),{body:" ".repeat(size)});
+    assert.equal((await worker.fetch(req,lab)).status,size===max?200:413);
+  }
+}

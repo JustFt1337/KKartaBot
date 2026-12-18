@@ -25,7 +25,31 @@ def specimen():
     return data
 
 
+def full():
+    data = specimen()
+    data["stock"] = {f"{i:048d}":"9"*30 for i in range(512)}
+    gear = data["gear"]
+    gear["quests"] = {f"{i:064d}":2147483647 for i in range(48)}
+    gear["shop"] = [dict(name="A"*64,quality=10000,eligible=True,nextUpdate=2000000000,
+                         requirements=[2147483647]*8) for _ in range(16)]
+    gear["amulets"] = {k:dict(name="A"*64,mods=["🐝"*25]*16) for k in w.overview.SLOTS}
+    return data
+
+
 class Overview(unittest.TestCase):
+    def test_large(self):
+        data = full()
+        self.send(1,data)
+        before = dict(self.read()[0]["stock"],rev=1,sid=self.sid,pid="p0")
+        self.assertEqual(before["items"],data["stock"])
+        key = "0"*48
+        data["stock"][key]="0"
+        self.send(2,data)
+        self.assertEqual(self.read(previous=before)[0]["changes"][key],"-"+"9"*30)
+        for v in ("-1","01","1e5","1"*31,2**53,False):
+            self.assertRaises(Error,self.send,3,dict(stock=dict(Treat=v)))
+        self.assertRaises(Error,self.send,3,dict(stock=dict(data["stock"],Treat="0")))
+
     def setUp(self):
         tmp=tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -51,7 +75,7 @@ class Overview(unittest.TestCase):
         self.assertEqual(set(self.read("card")[0]["overview"]["items"]),{"field","planters"})
         before=dict(first["stock"],rev=1,sid=self.sid,pid="p0")
         self.send(2,dict(stock=dict(Ticket=2,Enzymes=0,Unknown=20)))
-        self.assertEqual(self.read(previous=before)[0]["changes"],dict(Ticket=2,Enzymes=-23))
+        self.assertEqual(self.read(previous=before)[0]["changes"],dict(Ticket="2",Enzymes="-23"))
         self.assertEqual(self.read(previous=dict(before,pid="p1"))[0]["changes"],{})
         with self.db.tx() as c:
             self.assertEqual(len(w.owner(c,"u0","export",dict(pid="p0",section="snapshots"),self.now)["rows"]),3)

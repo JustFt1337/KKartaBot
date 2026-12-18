@@ -86,7 +86,7 @@ class W2SnapshotDiff(unittest.TestCase):
         obj = spec["components"]["schemas"]["Snapshot"]["properties"]
         self.assertEqual(set(obj["kind"]["enum"]), {"inventory","collections"})
         self.assertEqual(obj["items"]["maxProperties"], 128)
-        self.assertEqual(obj["items"]["additionalProperties"]["maximum"], 2**31-1)
+        self.assertEqual(obj["items"]["additionalProperties"]["oneOf"][0]["maximum"], 2**31-1)
         self.assertEqual(obj["items"]["propertyNames"]["pattern"],"^[1-9][0-9]{0,5}$")
         with sqlite3.connect(":memory:") as db:
             db.execute("pragma foreign_keys=on")

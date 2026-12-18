@@ -3,7 +3,7 @@
   "info": {
     "title": "KK Telemetry Lab",
     "version": "2.4.0",
-    "description": "Local opt-in only. 16384 bytes, JSON without compression. No query. Owner operations require matching Origin. Times are UTC seconds except monotonic offset t. See Lab.md for coverage and retention."
+    "description": "Local opt-in only. 16384 bytes (batches 131072, latest 65536), JSON without compression. No query. Owner operations require matching Origin. Times are UTC seconds except monotonic offset t. See Lab.md for coverage and retention."
   },
   "paths": {
     "/kk/v2/permissions": {
@@ -1139,9 +1139,17 @@
               "pattern": "^[1-9][0-9]{0,5}$"
             },
             "additionalProperties": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 2147483647
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2147483647
+                },
+                {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,29})$"
+                }
+              ]
             }
           }
         },
@@ -1234,14 +1242,22 @@
       "Stock": {
         "type": "object",
         "minProperties": 1,
-        "maxProperties": 256,
+        "maxProperties": 512,
         "propertyNames": {
           "pattern": "^[A-Za-z0-9_-]{1,48}$"
         },
         "additionalProperties": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 2147483647
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647
+            },
+            {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]{0,29})$"
+            }
+          ]
         }
       },
       "NativeOverview": {

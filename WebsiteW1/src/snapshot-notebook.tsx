@@ -5,7 +5,7 @@ import { validSnapshotItems } from "./snapshot-values";
 import { t } from "./ui";
 
 type Kind = "inventory" | "collections";
-type Snapshot = { pid:string; sid:string; at:number; expires:number; kind:Kind; items: Record<string,number> };
+type Snapshot = { pid:string; sid:string; at:number; expires:number; kind:Kind; items: Record<string,string | number> };
 const title = (k:Kind) => k === "inventory" ? t("Инвентарь","Inventory") : t("Коллекции","Collections");
 function age(at:number) {
   const lag=Math.floor(Date.now()/1000)-at;
@@ -76,7 +76,7 @@ function Items({row,u}:{row:Snapshot;u:User}) {
       !exact.length?<p role="status">{t("Для этого ID измерение отсутствует. Количество неизвестно.","This ID was not observed. Its count is unknown.")}</p>:
       <table className="snapshot-table"><caption>{title(row.kind)} · {t("записей в снимке","records in snapshot")}: {keys.length}</caption>
         <thead><tr><th scope="col">ID</th><th scope="col">{t("Значение счётчика","Recorded count")}</th></tr></thead>
-        <tbody>{exact.slice(offset,offset+per).map(k=><tr key={k}><th scope="row">{k}</th><td>{row.items[k].toLocaleString(local)}</td></tr>)}</tbody>
+        <tbody>{exact.slice(offset,offset+per).map(k=><tr key={k}><th scope="row">{k}</th><td>{BigInt(row.items[k]).toLocaleString(local)}</td></tr>)}</tbody>
       </table>}
     {exact.length>per && <div className="line wrap">
       <button type="button" className="bare" disabled={!offset} onClick={()=>setPage(n=>n-1)}>{t("Назад","Previous")}</button>

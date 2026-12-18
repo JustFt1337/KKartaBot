@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api, type User } from "./api";
 import { t } from "./ui";
+import { validCounter } from "./snapshot-values";
 import { safeEpoch } from "./owner-page";
 export type Profile = User["profiles"][number];
 type Snapshot<T> = { at: number; expires: number; items: T };
@@ -49,8 +50,8 @@ type Row = {
   };
   overview?: Snapshot<Native>;
   gear?: Snapshot<Native>;
-  stock?: Snapshot<Record<string, number>>;
-  changes?: Record<string, number>;
+  stock?: Snapshot<Record<string, string | number>>;
+  changes?: Record<string, string | number>;
   plot?: (string | null)[];
 };
 type Data = { row?: Row; rev?: number; message: string };
@@ -159,6 +160,11 @@ export function useNative(
             )
               throw Error();
           }
+          if (row.stock && (Array.isArray(row.stock.items) || Object.keys(row.stock.items).length > 512 ||
+              !Object.values(row.stock.items).every(validCounter))) throw Error();
+          if (row.changes && Object.values(row.changes).some(v =>
+              typeof v === "number" ? !Number.isSafeInteger(v) :
+              typeof v !== "string" || !/^(0|-?[1-9][0-9]{0,29})$/.test(v))) throw Error();
           if (row.fresh !== undefined && typeof row.fresh !== "boolean")
             throw Error();
           if (!p.bag) {

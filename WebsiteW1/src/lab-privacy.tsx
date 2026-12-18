@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "./api";
 import { t } from "./ui";
-import { validSnapshotItems } from "./snapshot-values";
+import { validCounter, validSnapshotItems } from "./snapshot-values";
 
 type Scope = { pid: string; name: string };
 type Mode = "closed" | "menu" | "export" | "erase";
@@ -38,7 +38,7 @@ function validateExportRow(row: Record<string,unknown>, section: Section, filter
         // The owner API decodes SQLite JSON text before returning its numeric ID/count map.
         if (section==="snapshots" && (row.kind==="stock" || row.kind==="overview" || row.kind==="gear")) {
           if (!v || typeof v!=="object" || Array.isArray(v) || Object.keys(v).some(k=>row.kind==="stock"
-            ? !/^[a-z0-9_-]{1,48}$/i.test(k) || !Number.isSafeInteger((v as Record<string,unknown>)[k])
+            ? !/^[a-z0-9_-]{1,48}$/i.test(k) || !validCounter((v as Record<string,unknown>)[k])
             : !["field","nectar","quests","amulets","shop","planters","blender"].includes(k))) throw Error("export_items");
         } else if (!validSnapshotItems(v)) throw Error("export_items");
       } else if (!(v === null || (typeof v==="number" && Number.isSafeInteger(v)) ||

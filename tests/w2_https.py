@@ -90,7 +90,7 @@ async def main(client, manual_retry=False):
                 assert latest["rows"][0]["honey"] == "777"
                 if os.getenv("KK_TEST_NATIVE")=="1":
                     row=(await post("latest",dict(**pid,view="overview")))["rows"][0]
-                    assert row["stock"]["items"]=={"Ticket":0}
+                    assert row["stock"]["items"]=={"Ticket":"0","Treat":"32270000000","RoyalJelly":"9007199254740993"}
                     assert row["overview"]["items"]["nectar"]=={"Comforting":0}
                     assert row["gear"]["items"]["quests"]["Dapper Bear"]==12
                     card=(await post("latest",dict(**pid,view="card")))["rows"][0]
@@ -108,7 +108,9 @@ async def main(client, manual_retry=False):
                             await expect(page.locator(".account .nums strong")).to_have_text("777")
                             await page.locator(".account").click()
                             await expect(page.locator(".ov .stock")).to_contain_text("Ticket")
-                            await expect(page.locator(".ov .stock .exact")).to_have_text("0")
+                            for item, digits in (("Ticket","0"),("Treat","32270000000"),("Royal","9007199254740993")):
+                                button = page.locator(".ov .stock > div").filter(has_text=item).locator(".exact")
+                                assert "".join(filter(str.isdigit,await button.get_attribute("title"))) == digits
                             await expect(page.locator(".ov .shop")).to_contain_text("Kazoo")
                             await expect(page.locator(".ov .pots")).to_contain_text("Clover Field")
                             await expect(page.locator(".ov .quests")).to_contain_text("12")

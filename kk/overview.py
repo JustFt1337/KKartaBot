@@ -19,9 +19,9 @@ def count(x):
 def validate(kind, data):
     require(type(data) is dict and data)
     if kind == "stock":
-        require(len(data) <= 256)
+        require(len(data) <= 512)
         for k, v in data.items():
-            require(re.fullmatch(r"[A-Za-z0-9_-]{1,48}", k) and count(v))
+            require(re.fullmatch(r"[A-Za-z0-9_-]{1,48}", k) and diff.quantity_ok(v))
         return
     require((kind == "overview" and set(data) <= {"field","nectar","planters","blender"})
             or (kind == "gear" and set(data) <= {"quests","amulets","shop"}))
@@ -66,13 +66,15 @@ def validate(kind, data):
 def store(c, pid, sid, at, payload, ttl):
     require(type(payload) is dict and payload and set(payload) <= {"overview","gear","stock"})
     encoded = json.dumps(payload, ensure_ascii=False, separators=(",",":"))
-    require(len(encoded.encode()) <= 10000)
+    require(len(encoded.encode()) <= 120 * 1024)
     for kind, data in payload.items():
         validate(kind, data)
+        if kind == "stock":
+            data = {k:str(v) for k,v in data.items()}
         c.execute("""INSERT INTO w_snapshot VALUES(?,?,?,?,?,?)
           ON CONFLICT(pid,kind) DO UPDATE SET at=excluded.at,sid=excluded.sid,
           items=excluded.items,expires=excluded.expires WHERE excluded.at>w_snapshot.at""",
-          (pid,kind,at,sid,json.dumps(data),at+ttl))
+          (pid,kind,at,sid,json.dumps(data,ensure_ascii=False,separators=(",",":")),at+ttl))
 
 
 def changes(uid, pid, rev, sid, previous, current, now):
@@ -97,7 +99,7 @@ def changes(uid, pid, rev, sid, previous, current, now):
         compared = diff.compare(page(previous),page(current),current_scope=scope,current_rev=rev,now=now)
         for row in compared["rows"]:
             if row["delta"] is not None:
-                result[names[int(row["id"])-1]] = row["delta"]
+                result[names[int(row["id"])-1]] = str(row["delta"])
     return result
 
 
@@ -122,6 +124,8 @@ def project(c, uid, latest, prefs, request, now):
               AND kind IN ('overview','gear','stock') AND (kind='overview' OR ?=0)""",(pid,sid,now,summary)):
             obj = dict(row)
             items = obj["items"] = json.loads(row["items"])
+            if row["kind"] == "stock":
+                items = obj["items"] = {k:str(v) for k,v in items.items()}
             if summary:
                 items = {k:v for k,v in items.items() if k in ("field","planters")}
             latest[row["kind"]] = dict(at=row["at"],expires=row["expires"],items=items)
