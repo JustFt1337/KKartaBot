@@ -297,6 +297,11 @@ export function NativeOverview({
         });
   const time = when(r?.overview?.at),
     empty = <div className="absent">{t("Нет данных", "No data")}</div>;
+  const update = d.shop?.[0]?.nextUpdate;
+  const restock =
+    update && d.shop?.every((a) => a.nextUpdate === update)
+      ? when(update)
+      : undefined;
   const stock = Object.entries(r?.stock?.items || {});
   return (
     <div className="w24">
@@ -432,7 +437,7 @@ export function NativeOverview({
         </Block>
         <div className="duo">
           <Block title={t("Амулеты", "Amulets")} icon="gem">
-            <div className="medals">
+            <div className="medals" title={when(r?.gear?.at)}>
               {[
                 "Star",
                 "Moon",
@@ -478,12 +483,26 @@ export function NativeOverview({
           <Block
             title={t("Блендер", "Blender")}
             icon="mix"
-            note={b ? time : ""}
+            note={
+              b?.remaining != null && r?.overview
+                ? t("Финиш ≈ ", "ETA ≈ ") + when(r.overview.at + b.remaining)
+                : b
+                  ? time
+                  : ""
+            }
           >
             {!b ? (
               empty
             ) : (
-              <div className="craft">
+              <div
+                className="craft"
+                title={
+                  b.start == null
+                    ? ""
+                    : t("Старт, игровые секунды · ", "Start, game seconds · ") +
+                      b.start
+                }
+              >
                 <Art size={43} id={"item:" + item(b.name)} />
                 <div>
                   <div className="pair">
@@ -496,7 +515,11 @@ export function NativeOverview({
                     bar((100 * b.estimate) / b.count, "#f2c56b")}
                   {t("Осталось ≈ ", "Remaining ≈ ")}
                   {b.estimate != null ? b.count - b.estimate : "—"} ·{" "}
-                  {clock(b.remaining)}
+                  <span title={time}>
+                    {b.remaining === 0
+                      ? t("По расчёту готово", "Estimated complete")
+                      : clock(b.remaining)}
+                  </span>
                 </div>
               </div>
             )}
@@ -578,7 +601,7 @@ export function NativeOverview({
             {!d?.quests ? (
               empty
             ) : (
-              <div className="quests">
+              <div className="quests" title={when(r?.gear?.at)}>
                 {Object.entries(d.quests).map(([name, n]) => (
                   <div key={name}>
                     <Art
@@ -601,12 +624,18 @@ export function NativeOverview({
         <Block
           title={t("Магазин Dapper Bear", "Dapper Bear Shop")}
           icon="shop"
-          note={d?.shop ? when(r?.gear?.at) : ""}
+          note={
+            restock
+              ? t("Смена · ", "Refresh · ") + restock
+              : d?.shop
+                ? when(r?.gear?.at)
+                : ""
+          }
         >
           {!d?.shop ? (
             empty
           ) : (
-            <div className="shop">
+            <div className="shop" title={when(r?.gear?.at)}>
               {d.shop.map((a, i) => (
                 <div key={i}>
                   <Art id={"beequip:" + a.name} size={40} />
@@ -614,9 +643,18 @@ export function NativeOverview({
                   <span>
                     {a.quality != null && (
                       <>
-                        {t("Качество", "Quality")}{" "}
-                        {(a.quality / 10000).toLocaleString(locale)}
+                        <Mark i="star" />
+                        {(a.quality / 2000).toLocaleString(locale, {
+                          maximumFractionDigits: 2,
+                        })}
                       </>
+                    )}
+                    {a.eligible != null && (
+                      <small>
+                        {a.eligible
+                          ? t("Доступно", "Eligible")
+                          : t("Недоступно", "Unavailable")}
+                      </small>
                     )}
                     {a.requirements && (
                       <em>

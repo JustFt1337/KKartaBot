@@ -53,7 +53,10 @@ async def run(root):
     now+=60
     payload=batch(sid,1,*[(i,str(19620000000000+i*2024674)) for i in range(0,61,5)])
     payload["points"][-1].update(pollen="346500000",capacity="525000000")
-    w.write(db,token(0),"batches",dict(payload,native=specimen()))
+    native=specimen()
+    for i,offer in enumerate(native["gear"]["shop"]):
+        offer.update(eligible=i<5,nextUpdate=now+8000)
+    w.write(db,token(0),"batches",dict(payload,native=native))
     tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
                     "-subj", "/CN=127.0.0.1", "-keyout", "key", "-out", "cert"],

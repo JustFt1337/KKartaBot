@@ -49,7 +49,8 @@ def validate(kind, data):
                 require("nectar" not in row or row["nectar"] in NECTAR)
                 require("growth" not in row or count(row["growth"]) and row["growth"] <= 100)
             else:
-                require(set(row) <= {"name","quality","nextUpdate","requirements"})
+                require(set(row) <= {"name","quality","nextUpdate","requirements","eligible"})
+                require("eligible" not in row or type(row["eligible"]) is bool)
                 for k in ("quality","nextUpdate"):
                     require(k not in row or count(row[k]) and (k != "quality" or row[k] <= 10000))
                 req = row.get("requirements", [])

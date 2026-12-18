@@ -95,6 +95,27 @@ async def main(client, manual_retry=False):
                     assert row["gear"]["items"]["quests"]["Dapper Bear"]==12
                     card=(await post("latest",dict(**pid,view="card")))["rows"][0]
                     assert "gear" not in card and "stock" not in card and card["overview"]["items"]["field"]=="Clover Field"
+                    if os.getenv("KK_WEBSITE_W1")=="1":
+                        from playwright.async_api import async_playwright, expect
+                        async with async_playwright() as pw:
+                            browser=await pw.chromium.launch(executable_path=os.getenv("W1_BROWSER"),args=["--no-sandbox"])
+                            context=await browser.new_context(ignore_https_errors=True)
+                            await context.add_cookies([dict(name="__Host-kk",value=cookie,url=origin,
+                                secure=True,httpOnly=True,sameSite="Strict")])
+                            await context.route("**/*",lambda route:route.continue_() if route.request.url.startswith(origin+"/") else route.abort())
+                            page=await context.new_page()
+                            await page.goto(origin+"/account")
+                            await expect(page.locator(".account .nums strong")).to_have_text("777")
+                            await page.locator(".account").click()
+                            await expect(page.locator(".ov .stock")).to_contain_text("Ticket")
+                            await expect(page.locator(".ov .stock .exact")).to_have_text("0")
+                            await expect(page.locator(".ov .shop")).to_contain_text("Kazoo")
+                            await expect(page.locator(".ov .pots")).to_contain_text("Clover Field")
+                            await expect(page.locator(".ov .quests")).to_contain_text("12")
+                            await page.locator(".ov .medals button").click()
+                            await expect(page.locator(".ov .mods")).to_contain_text("+10% Pollen")
+                            await browser.close()
+                            print("Synthetic game cache → Luau → TLS → SQLite → owner cards and overview OK")
                 await post("latest", dict(pid="p1"), 403)
                 await post("latest", pid, 403, {})
                 device = {"Authorization": "Bearer " + token(0)}

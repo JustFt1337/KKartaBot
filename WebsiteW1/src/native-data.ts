@@ -24,6 +24,7 @@ type Native = {
   };
   shop?: {
     name: string;
+    eligible?: boolean;
     quality?: number;
     nextUpdate?: number;
     requirements?: number[];

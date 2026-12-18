@@ -1440,6 +1440,9 @@
                     "minimum": 0,
                     "maximum": 2147483647
                   }
+                },
+                "eligible": {
+                  "type": "boolean"
                 }
               },
               "required": [
