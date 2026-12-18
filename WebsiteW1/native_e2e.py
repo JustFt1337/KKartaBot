@@ -88,8 +88,21 @@ async def run(root):
             # Do not fetch any external or review-only assets, even on an attached network.
             await context.route("**/*", lambda route: route.continue_() if route.request.url.startswith(origin + "/") else route.abort())
             page.set_default_timeout(6000)
+            if os.getenv("W242_TEST_PILOT"):
+                guest = await browser.new_page(ignore_https_errors=True)
+                await guest.goto(origin + "/")
+                await guest.locator(".hero").wait_for()
+                await guest.locator(".studio-window").first.wait_for(state="attached")
+                await guest.close()
+                await page.goto(origin + "/")
+                await page.locator(".hero").wait_for()
+                await page.goto(origin + "/#builder")
+                await page.locator('main a[href="/#tools"]').wait_for()
+                assert not await page.locator(".comb, .studio-window").count()
             await page.goto(origin+"/account")
             await page.locator(".account").first.wait_for()
+            for tool in ("rank", "builder", "recipe", "bond", "progression"):
+                assert await page.locator(f'aside a[href="/#{tool}"]').count() == 1
             await page.wait_for_load_state("networkidle")
             async def shots(name):
                 for width in (390,768,1280,1440,1920):

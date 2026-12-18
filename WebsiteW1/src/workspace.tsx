@@ -39,7 +39,7 @@ export function Workspace({
     settings: t("Настройки", "Settings"),
     ...(u && allowed(u) ? { admin: "Administration" } : {}),
   };
-  const activePage = (route === "home" && import.meta.env.MODE === "pilot") || ["register", "login", "recover"].includes(route)
+  const activePage = ["register", "login", "recover"].includes(route)
     ? "account"
     : route;
   const key = "kk.overview."+u?.kkid;

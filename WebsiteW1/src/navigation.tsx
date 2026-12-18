@@ -44,11 +44,11 @@ export function Navigation({
         "progression",
         "settings",
         "home",
-      ].filter(id=>import.meta.env.MODE !== "pilot" || ["dash","settings","home"].includes(id)).map((id, i) => (
+      ].map((id, i) => (
         <Fragment key={id}>
           {i === 0 ? (
             <small>Workspace</small>
-          ) : i === 1 && id !== "settings" ? (
+          ) : i === 1 ? (
             <small>{t("Инструменты", "Game tools")}</small>
           ) : id === "settings" ? (
             <small>{t("Профиль", "Profile")}</small>
