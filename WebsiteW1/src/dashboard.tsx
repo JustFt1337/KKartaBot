@@ -15,10 +15,12 @@ export function Dashboard({
   u,
   selected,
   select,
+  renderCard,
 }: {
   u: User;
   selected: string;
   select: (pid: string) => void;
+  renderCard?: (profile: User['profiles'][number], list: boolean) => React.ReactNode;
 }) {
   const [list, mode] = useState(false),
     [filter, set] = useState(0),
@@ -267,6 +269,7 @@ export function Dashboard({
           <button className="account" key={x.pid} onClick={() => change(x.pid)}
             aria-labelledby={"account-name-"+x.pid}
             aria-describedby={["account-state-"+x.pid, ...(data.has(x.pid)||!list ? ["account-readout-"+x.pid] : [])].join(" ")}>
+            {renderCard?.(x, list) ?? <>
             <div className="line spread">
               <div className="line">
                 <Avatar id={u.avatar} />
@@ -295,6 +298,7 @@ export function Dashboard({
                 {t("Плантеры", "Planters")} · —
               </span>
             </div>
+            </>}
             </>}
           </button>
         ))}
