@@ -276,6 +276,16 @@ class Rights(unittest.TestCase):
         self.call(None, "device/logout", **new)
         self.assertRaises(Error, self.call, None, "device", **new)
 
+        active = connect()
+        with self.db.tx() as c:
+            c.execute("UPDATE users SET state='blocked' WHERE uid='a'")
+        self.assertRaises(Error, self.call, None, "device", **active)
+        with self.db.tx() as c:
+            c.execute("UPDATE users SET state='active' WHERE uid='a'")
+        account.request(cookie, "password", dict(password=password, new_password=secret()))
+        self.assertRaises(Error, self.call, None, "device", **active)
+        self.assertRaises(Error, account.request, cookie, "me", {})
+
     def test_scoped_login_confirmation(self):
         from kk.accounts import Accounts, secret
         from kk.cabinet import MemoryMail
