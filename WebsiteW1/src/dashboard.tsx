@@ -1,3 +1,4 @@
+import { Avatar } from "./settings";
 import { useState } from "react";
 import { User } from "./api";
 import { NativeOverview, NativeCard } from "./native-overview";
@@ -248,12 +249,7 @@ export function Dashboard({
                 <>
                   <div className="line spread">
                     <div className="line">
-                      <span
-                        className="avatar monogram"
-                        style={{ width: 44, height: 44 }}
-                      >
-                        {Array.from(x.name).slice(0, 2).join("").toUpperCase()}
-                      </span>
+                      <Avatar id={u.avatar} fallback={x.name} />
                       <div>
                         <h3 id={"account-name-" + x.pid}>{x.name}</h3>
                         <span

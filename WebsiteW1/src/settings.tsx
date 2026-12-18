@@ -13,7 +13,7 @@ const groups = ["bee3d:", "npc:", "cub:"].map((prefix) =>
 function nameOf(id: string) {
   return items.find(([key]) => key === id)?.[1][0] || "KARTA";
 }
-export function Avatar({ id, size = 44 }: { id: string; size?: number }) {
+export function Avatar({ id, size = 44, fallback }: { id: string; size?: number; fallback?: string }) {
   const [failed, fail] = useState("");
   const src = imageFor(id);
   if (src && src !== failed)
@@ -22,6 +22,7 @@ export function Avatar({ id, size = 44 }: { id: string; size?: number }) {
         <img
           src={src}
           decoding="async"
+          loading="lazy"
           onError={() => fail(src)}
           width={size}
           height={size}
@@ -36,7 +37,7 @@ export function Avatar({ id, size = 44 }: { id: string; size?: number }) {
       style={{ width: size, height: size }}
       title={nameOf(id)}
     >
-      {nameOf(id)
+      {(fallback || nameOf(id))
         .split(" ")
         .map((x) => x[0])
         .join("")

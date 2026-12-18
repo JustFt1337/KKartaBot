@@ -1,10 +1,11 @@
+import { Avatar } from "./settings";
 import { useId, useState, type ReactNode } from "react";
 import { type User, api } from "./api";
 import { useNative, type Profile } from "./native-data";
 import { amount, compactDecimal, exactDecimal } from "./live-format";
 import { observedCoverage } from "./observed-coverage";
 import { Picture as Art } from "./picture";
-import { entries } from "./assets";
+import { canonical, entries } from "./assets";
 import { t, Icon } from "./ui";
 import "../generated/overview.css";
 const paths = {
@@ -119,24 +120,11 @@ const nectar: Record<string, string> = {
   Refreshing: "#5ddca6",
   Invigorating: "#ff8466",
 };
-const items = new Map(
-  [...entries.values()]
-    .filter((e) => e.key.startsWith("item:"))
-    .map((e) => [e.name.replace(/[^a-z0-9]/gi, "").toLowerCase(), e.name]),
-);
-const item = (k: string) =>
-  items.get(k.replace(/[^a-z0-9]/gi, "").toLowerCase()) || k;
+const item = (k: string) => entries.get(canonical("item:" + k))?.name || k;
 const pot = (name: string) =>
   name.endsWith(" Planter") || name.includes("Planter of Plenty")
     ? name
     : name + " Planter";
-function Face({ name, size = 44 }: { name: string; size?: number }) {
-  return (
-    <span className="avatar monogram" style={{ width: size, height: size }}>
-      {Array.from(name).slice(0, 2).join("").toUpperCase()}
-    </span>
-  );
-}
 function Plot({ values, color }: { values: (string | null)[]; color: string }) {
   const id = useId();
   const known = values
@@ -207,7 +195,7 @@ export function NativeCard({
     <>
       <div className="line spread">
         <div className="line">
-          <Face name={name} />
+          <Avatar id={u.avatar} fallback={name} />
           <div>
             <h3 id={"account-name-" + pid}>{name}</h3>
             <span id={"account-state-" + pid} className="status off">
@@ -311,7 +299,7 @@ export function NativeOverview({
           </button>
         </div>
         <div className="ov-head heading">
-          <Face name={profile.name} size={52} />
+          <Avatar id={u.avatar} fallback={profile.name} size={52} />
           <div className="identity">
             <div>
               {editing ? (
@@ -579,7 +567,7 @@ export function NativeOverview({
                   <Art size={48} id={"planter:" + pot(p.name)} />
                   <div>
                     <b>{pot(p.name)}</b>
-                    <div>{p.field}</div>
+                    <div>{entries.has(canonical("field:" + p.field)) && <Art id={"field:" + p.field} size={16} />} {p.field}</div>
                     {p.growth != null &&
                       bar(p.growth, nectar[p.nectar || ""] || "var(--accent)")}
                     <div className="pair">
@@ -608,7 +596,7 @@ export function NativeOverview({
                     <Art
                       size={36}
                       id={
-                        (name.includes("Bear") ? "npc:" : "bee3d:") +
+                        (entries.has("npc:" + name.replace(/ 2$/, "")) ? "npc:" : "bee3d:") +
                         name.replace(/ 2$/, "")
                       }
                     />
