@@ -3,7 +3,7 @@ import { HiveTransfer } from "./hiveTransfer";
 import { AdvisorSources } from "./advisorPanel";
 import { Picture } from "./picture";
 import { BondPanel, useBondPlanner } from "./bondPanel";
-import { CraftPanel, useCraftPlanner } from "./craftPanel";
+import { RecipeWorkspace } from "./craftPanel";
 import { Rankings } from "./ranks";
 import { Icon, Modal } from "./ui";
 import { sample } from "../generated/rules";
@@ -31,7 +31,6 @@ export function Games({ page, user }: { page: string; user: User | null }) {
   const [comparison,setComparison]=useState(false);
   useEffect(()=>{const open=()=>setComparison(true);window.addEventListener("hive-compare-open",open);return()=>window.removeEventListener("hive-compare-open",open)},[]);
   const bondPlanner = useBondPlanner();
-  const craftPlanner = useCraftPlanner();
   const fmt = (n: number | bigint) =>
     n.toLocaleString(
       user?.appearance && user.appearance.numbers !== "auto"
@@ -92,7 +91,7 @@ export function Games({ page, user }: { page: string; user: User | null }) {
   if (page === "rank" || page === "player")
     return <Rankings detail={page === "player"} />;
   if (page === "bond") return <BondPanel planner={bondPlanner} builderLevels={cells.map(c => c.level)} fmt={fmt} />;
-  if (page === "recipe") return <CraftPanel planner={craftPlanner} fmt={fmt} />;
+  if (page === "recipe") return <RecipeWorkspace user={user} fmt={fmt} />;
   const c = cells[i],
     none = t("Нет", "None"),
     rule = mutations.find((m) => m.key === c.mutation),
