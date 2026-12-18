@@ -1,3 +1,13 @@
+FROM node:24-bookworm-slim AS build
+WORKDIR /src
+COPY WebsiteW1/package*.json WebsiteW1/
+RUN npm ci --prefix WebsiteW1
+COPY WebsiteW1 WebsiteW1
+COPY WebsiteW0 WebsiteW0
+COPY kk/web/app.js kk/web/app.js
+COPY kk/avatars.json kk/
+RUN npm run build --prefix WebsiteW1 -- --mode pilot
+
 FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 KK_DB=/app/data/kk.sqlite KK_BIND=0.0.0.0 PORT=8080 KK_MODE=telegram KK_BOT_USERNAME=KKarta_app
 # Explicit opt-in deployment branch for Phase A on the existing KARTA bot.
@@ -8,6 +18,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt && pip check
 COPY kk kk
 COPY kk_classic kk_classic
+COPY --from=build /src/kk/w1 kk/w1
 # Private pilot artwork, pinned and verified at image build time.
 ARG KK_INCLUDE_CLASSIC_ART=1
 ENV KK_CLASSIC_ART=/opt/kkarta/classic-art

@@ -58,18 +58,30 @@ WEB = (
 
 def pilot():
     return (os.getenv("KK_MODE") == "telegram" and os.getenv("KK_W2_PILOT") == "1"
-            and bool(os.getenv("KK_W2_OWNER_UID")) and bool(os.getenv("KK_W2_PROFILES")))
+            and bool(os.getenv("KK_W2_OWNER_UID") or os.getenv("KK_OWNER_KKID")) and bool(os.getenv("KK_W2_PROFILES")))
 
 
 def permitted(c, uid, pid=None):
     if os.getenv("KK_MODE") != "telegram":
         return enabled()
-    if not pilot() or uid != os.getenv("KK_W2_OWNER_UID"):
+    if not pilot():
         return False
-    if not rights.one(c, """SELECT 1 FROM users WHERE uid=? AND username='JustFt'
-                       AND role='owner' AND state='active'""", uid):
+    account = rights.one(c, """SELECT kkid FROM users WHERE uid=? AND username='JustFt'
+                       AND role='owner' AND state='active'""", uid)
+    if not account:
         return False
-    return pid is None or pid in os.environ["KK_W2_PROFILES"].split(",")
+    expected = os.getenv("KK_W2_OWNER_UID")
+    if expected:
+        if uid != expected:
+            return False
+    elif str(account["kkid"]) != os.getenv("KK_OWNER_KKID"):
+        return False
+    if pid is None:
+        return True
+    allowed = os.environ["KK_W2_PROFILES"]
+    if allowed == "owner-active":
+        return bool(rights.one(c, "SELECT 1 FROM profiles WHERE uid=? AND pid=? AND active=1", uid, pid))
+    return pid in allowed.split(",")
 
 
 def enabled():

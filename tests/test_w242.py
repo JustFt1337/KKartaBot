@@ -24,6 +24,19 @@ class Pilot(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
+    def test_initial_profile(self):
+        with patch.dict(os.environ, KK_W2_OWNER_UID="", KK_OWNER_KKID="1000",
+                        KK_W2_PROFILES="owner-active"):
+            with self.db.tx() as c:
+                self.assertTrue(w.permitted(c,"u0","p0"))
+                self.assertFalse(w.permitted(c,"u0","p1"))
+                self.assertFalse(w.permitted(c,"u1","p1"))
+                c.execute("UPDATE profiles SET active=0 WHERE pid='p0'")
+                self.assertFalse(w.permitted(c,"u0","p0"))
+            with patch.dict(os.environ,KK_OWNER_KKID="9999"):
+                with self.db.tx() as c:
+                    self.assertFalse(w.permitted(c,"u0"))
+
     def test_isolation(self):
         def read(i):
             return w.write(self.db,token(i),"permissions",{"schema":1})

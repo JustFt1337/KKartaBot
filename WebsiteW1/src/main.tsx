@@ -83,21 +83,22 @@ function App() {
       </Workspace>
     );
   }
-  if (import.meta.env.MODE === "pilot" && route === "home")
-    return user ? <Workspace u={user} flow={flow} /> : <a href="/login">KK Account</a>;
-  if (route === "home" && page === "progression")
-    return (
-      <Workspace u={user} flow={flow}>
-        <ProgressionPreviewPanel />
-      </Workspace>
-    );
   if (
     route === "home" &&
-    ["advisor", "builder", "recipe", "bond", "rank", "player"].includes(page)
+    ["advisor", "builder", "recipe", "bond", "rank", "player", "progression"].includes(page)
   )
     return (
       <Workspace u={user} flow={flow}>
-        <Games page={page} user={user} />
+        {import.meta.env.MODE === "pilot" ? (
+          <section>
+            <h1>{t("Инструмент пока недоступен", "Tool not yet available")}</h1>
+            <a href="/#tools">{t("К списку инструментов", "Back to tools")}</a>
+          </section>
+        ) : page === "progression" ? (
+          <ProgressionPreviewPanel />
+        ) : (
+          <Games page={page} user={user} />
+        )}
       </Workspace>
     );
   if (["home", "terms", "privacy"].includes(route))

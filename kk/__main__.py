@@ -120,6 +120,12 @@ def main():
             config["KK_EDGE_SECRET"] = resolved
         public_origin, edge, smtp = account_runtime(config, mode)
         mail = SMTP(env) if smtp else MemoryMail()
+        if env.get("KK_W2_PILOT") == "1":
+            from .pilot_check import check, verify
+            # Only on first migration. Never overwrite an earlier recovery point.
+            if verify(path)["schema_versions"][-1] < 7:
+                check(path, path.with_name(path.name+".before-w242"))
+                print("W242 backup, restore, owner and trial migration verified", flush=True)
         db = AccountStats(path, w25_lab=w25_schema(env, mode))
         if env.get("KK_W2_PILOT") == "1":
             from .pilot_check import owner_check
