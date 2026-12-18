@@ -28,6 +28,13 @@ jobs:
           python -m pip install -r requirements.txt playwright
           python -m playwright install --with-deps chromium
           python -m unittest discover
+          PYTHONPATH=. W211_REVIEW=1 W1_OUTPUT="$RUNNER_TEMP/kk-auth" python WebsiteW1/e2e.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-auth
+          path: ${{ runner.temp }}/kk-auth/
+          retention-days: 3
+      - run: |
           PYTHONPATH=. python WebsiteW1/e2e.py
           PYTHONPATH=. python WebsiteW1/native_e2e.py
   staging-image:
