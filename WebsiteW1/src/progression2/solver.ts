@@ -3,9 +3,10 @@ const amount=(v:unknown)=>typeof v==='string'&&/^(0|[1-9]\d{0,79})$/.test(v)?Big
 const own=<T>(d:Record<string,T>,k:string)=>Object.prototype.hasOwnProperty.call(d,k)?d[k]:undefined;
 const refs=(c?:Condition):string[]=>!c?[]:'goal'in c?[c.goal]:'all'in c?c.all.flatMap(refs):'any'in c?c.any.flatMap(refs):[];
 export function solve(plan:Plan,a:Account):Record<string,Result>{
- const out:Record<string,Result>=Object.create(null), goals=new Map(plan.goals.map(g=>[g.id,g])),completed=new Set(a.completed),cycle=new Set<string>(),visited=new Set<string>(),path:string[]=[];
- function visit(id:string){const i=path.indexOf(id);if(i>=0){path.slice(i).forEach(k=>cycle.add(k));return}if(visited.has(id))return;path.push(id);const g=goals.get(id);if(g)for(const d of [...refs(g.depends),...refs(g.achieved),...(g.supersededBy??[])])visit(d);path.pop();visited.add(id)}
- goals.forEach((_,id)=>visit(id));
+ const out:Record<string,Result>=Object.create(null), goals=new Map(plan.goals.map(g=>[g.id,g])),completed=new Set(a.completed),cycle=new Set<string>();
+ // Bounded plan: check membership per origin, including cycles reached by a cross edge.
+ const edges=new Map(plan.goals.map(g=>[g.id,[...refs(g.depends),...refs(g.achieved),...(g.supersededBy??[])]]));
+ for(const id of goals.keys()){const stack=[...(edges.get(id)??[])],seen=new Set<string>();while(stack.length){const next=stack.pop()!;if(next===id){cycle.add(id);break}if(seen.has(next))continue;seen.add(next);stack.push(...edges.get(next)??[])}}
  type Tri=true|false|null;
  function test(c:Condition):Tri{if('all'in c||'any'in c){const all='all'in c,rs=(all?c.all:c.any).map(test);return rs.includes(!all)?!all:rs.includes(null)?null:all}
  if('goal'in c){if(!goals.has(c.goal)||cycle.has(c.goal))return null;return reached(c.goal)}
