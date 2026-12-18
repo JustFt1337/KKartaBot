@@ -51,9 +51,11 @@ for (const [key, [file, digest]] of Object.entries(pins)) {
     ";base64," +
     bytes.toString("base64");
 }
+const overview = process.argv[3] === "--overview";
 // Do not ship unrelated records (stickers, masks, tools) to the phone.
 for (const key of Object.keys(images))
   if (
+    !(overview && /^field:(Bamboo Field|Mushroom Field|Pineapple Patch|Spider Field)$/.test(key)) &&
     !/^(bee:|bee3d:|beequip:|model:npc:|cub:|item:|nectar:|amulet:|planter:|field:Clover Field)/.test(
       key,
     )
@@ -70,5 +72,9 @@ await build({
       },
     },
   ],
-  build: { outDir: resolve(root, "w1"), emptyOutDir: false },
+  build: overview ? {
+    outDir: resolve(root, "native"),
+    emptyOutDir: false,
+    rollupOptions: { input: resolve("review/index.html") },
+  } : { outDir: resolve(root, "w1"), emptyOutDir: false },
 });
