@@ -1,0 +1,36 @@
+.p2-resource-board {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.p2-resource-board section {
+  margin: 0;
+  padding: 16px;
+}
+.p2-resource-board label {
+  margin: 9px 0;
+}
+.p2-resource-board select {
+  width: 100%;
+}
+.p2-resource-board p {
+  color: var(--muted);
+  font-size: 13px;
+}
+.p2-reserve-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.p2-resource-board .p2-combined {
+  grid-column: 1 / -1;
+}
+.p2-combined summary {
+  padding: 0;
+  cursor: pointer;
+}
+@media (max-width: 720px) {
+  .p2-resource-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

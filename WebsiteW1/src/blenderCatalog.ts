@@ -17,6 +17,8 @@ const added: Record<string,Record<string,number>> = {
   Turpentine:{"Super Smoothie":10,"Caustic Wax":10,"Star Jelly":100,Honeysuckle:1000}
 };
 export const gear:Record<string,[string,Record<string,number>]> = {
+  "Petal Belt":["Belts",{"Spirit Petal":1,"Star Jelly":25,Glitter:50,Glue:100,Honey:15000000000}],
+  "Cobalt Guard":["Guards",{"Blue Extract":100,Stinger:100,Enzymes:50,Glitter:25,Honey:200000000}],
   "Gummyballer":["Tools",{"Glue":1500,Gumdrops:2000,"Caustic Wax":50,"Super Smoothie":50,Turpentine:5,"Satisfying Vial":3,Honey:10000000000000}],
   "Petal Wand":["Tools",{"Spirit Petal":1,"Star Jelly":10,Glitter:25,Enzymes:75,Honey:1500000000}],
   "Diamond Mask":["Masks",{"Blue Extract":250,Oil:150,Glitter:100,"Diamond Egg":5,"Comforting Vial":1,Honey:5000000000}],

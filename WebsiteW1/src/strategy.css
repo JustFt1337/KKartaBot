@@ -1,0 +1,291 @@
+.strat {
+  --am: #d3afff;
+  --line: #39333f;
+  display: block;
+  padding: 0 !important;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #151419;
+  color: #f5f0f9;
+}
+.strat:fullscreen {
+  overflow: auto;
+}
+.strat-top,
+.strat-tools,
+.strat-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 18px;
+}
+.strat-top {
+  justify-content: space-between;
+  background: linear-gradient(110deg, #26202e, #16141a);
+}
+.strat-top small,
+.strategy-node small,
+.strat-side > small {
+  font-size: 10px;
+  letter-spacing: 0.07em;
+  color: var(--am);
+}
+.strat h1 {
+  font-size: clamp(24px, 3vw, 39px);
+  line-height: 1.16;
+  margin: 5px 0;
+}
+.strat-top button,
+.strat .add-goal {
+  background: #d6b7fb;
+  color: #201827;
+  border: 0;
+  font-weight: 700;
+}
+.strat button,
+.strat select {
+  margin: 0;
+  min-height: 36px;
+  border-radius: 8px;
+}
+.strat-tabs {
+  overflow: auto;
+  justify-content: flex-start;
+  background: #19171d;
+  padding-block: 8px;
+  border-block: 1px solid var(--line);
+}
+.strat-tabs button {
+  flex: none;
+  background: none;
+  border: 0;
+  color: #b5aebe;
+}
+.strat-tabs button[aria-pressed="true"] {
+  color: #e4caff;
+  background: #3c2b4c;
+}
+.strat-tools h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 19px;
+}
+.strat-tools button {
+  padding: 5px 10px;
+}
+.strat-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  position: relative;
+}
+.strat-grid.with-side {
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 30%);
+}
+.strat-stage {
+  height: clamp(430px, 62vh, 810px);
+  min-width: 0;
+  background: #100f14;
+}
+.strat .react-flow {
+  background: transparent;
+}
+.strat .react-flow__minimap {
+  background: #27202f;
+}
+.strategy-node {
+  width: 195px;
+  background: linear-gradient(125deg, #2c2533, #201e24);
+  padding: 15px 16px;
+  border: 1px solid #6b587c;
+  border-radius: 12px;
+  box-shadow: 0 6px 16px #0004;
+}
+.strategy-node strong,
+.strategy-node span {
+  display: block;
+}
+.strategy-node strong {
+  font-size: 18px;
+  margin: 6px 0;
+  color: #faf4ff;
+}
+.strategy-node span {
+  font-size: 12px;
+  color: #c4bacd;
+}
+.strategy-node.ready {
+  border-color: #6f9582;
+}
+.strategy-node.conflict,
+.strategy-node.cycle {
+  border-color: #db8c89;
+}
+.strat .selected > .strategy-node {
+  outline: 2px solid #c693f0;
+}
+.strat .react-flow__handle {
+  background: var(--am);
+  border-color: #342a3d;
+}
+.strat-side {
+  background: #211e25;
+  border: 0;
+  border-left: 1px solid var(--line);
+  padding: 16px;
+  margin: 0;
+  border-radius: 0;
+  overflow: auto;
+  max-height: 62vh;
+}
+.strat-side h3 {
+  margin: 9px 0;
+  font-size: 22px;
+}
+.strat-side button,
+.strat-side select,
+.strat-side input:not([type="checkbox"]) {
+  width: 100%;
+  margin: 4px 0;
+}
+.strat-side button {
+  justify-content: space-between;
+}
+.strat-side .strat-close {
+  width: 32px;
+  min-height: 32px;
+  float: right;
+  justify-content: center;
+}
+.strat-transfer,
+.strat > p {
+  margin: 0;
+  padding: 5px 18px;
+}
+.strat-transfer button {
+  display: inline-flex;
+  margin: 5px;
+}
+.strat-transfer {
+  border-top: 1px solid var(--line);
+}
+.strat-empty {
+  position: absolute;
+  inset: 40% 15% auto;
+  text-align: center;
+  pointer-events: none;
+}
+.strat-switch,
+.strat-itinerary {
+  display: none;
+}
+.strat button:focus-visible {
+  outline: 2px solid var(--am);
+}
+@media (max-width: 720px) {
+  .strat-top,
+  .strat-tools,
+  .strat-tabs {
+    padding: 10px;
+  }
+  .strat-tools {
+    flex-wrap: wrap;
+  }
+  .strat-tools h2 {
+    width: 100%;
+    flex: auto;
+  }
+  .strat-switch {
+    display: block;
+  }
+  .strat-grid,
+  .strat-grid.with-side {
+    display: block;
+  }
+  .strat-stage {
+    display: none;
+  }
+  .strat-stage.mobile-map {
+    display: block;
+    height: 55vh;
+  }
+  .strat-itinerary {
+    display: grid;
+    padding: 3px 10px 12px;
+    gap: 7px;
+  }
+  .strat-itinerary button {
+    justify-content: flex-start;
+    width: 100%;
+    padding: 12px;
+    text-align: left;
+    background: #242127;
+  }
+  .strat-itinerary button > small {
+    font-size: 14px;
+    color: var(--am);
+  }
+  .strat-itinerary div {
+    flex: 1;
+  }
+  .strat-itinerary span {
+    display: block;
+    color: #bdb2c9;
+    font-size: 12px;
+  }
+  .strat-itinerary.hide-mobile,
+  .strat-grid.with-side .strat-itinerary,
+  .strat-grid.with-side .strat-stage {
+    display: none;
+  }
+  .strat-side {
+    max-height: none;
+    border-left: 0;
+    border-top: 2px solid #715783;
+  }
+  .strat-tabs {
+    scrollbar-width: thin;
+  }
+  .strat-top small {
+    letter-spacing: 0.02em;
+  }
+}
+.strat-navframe {
+  position: relative;
+}
+.strat-slide {
+  display: none;
+}
+.strat-node svg {
+  max-width: 100%;
+}
+.strat .strategy-node > .game-raster,
+.strat .strategy-node > .asset-missing {
+  float: right;
+  margin-left: 6px;
+}
+.strat-observed {
+  padding: 12px 18px;
+}
+.strat-observed label {
+  display: inline-grid;
+  gap: 4px;
+  margin: 6px 12px 6px 0;
+}
+@media (max-width: 720px) {
+  .strat-slide {
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    position: absolute;
+    right: 0;
+    inset-block: 1px;
+    width: 23px;
+    background: linear-gradient(to right, transparent, #211b2bea 40%);
+    color: #e2c6ff;
+    font-size: 21px;
+  }
+  .strat-tabs {
+    padding-right: 26px;
+  }
+}

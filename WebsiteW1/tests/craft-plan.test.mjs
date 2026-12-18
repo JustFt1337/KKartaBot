@@ -67,9 +67,9 @@ test("stock and time conservation across 150 small manual scenarios",()=>{
   }
 });
 import {blenderCatalog} from "../src/blenderCatalog.ts";
-test("reviewed extension: twenty Blender formulas and six shop goals; shared-stock Petal Wand oracle",()=>{
+test("reviewed extension: twenty Blender formulas and eight shop goals; shared-stock Petal Wand oracle",()=>{
   const all=blenderCatalog(catalog);
-  assert.equal(all.size,26);
+  assert.equal(all.size,28);
   assert.equal([...all.values()].filter(r=>r.minutes===5).length,20);
   const r=ok(planCraft(all,[g("Petal Wand")],new Map(),new Map()));
   for(const [k,n] of Object.entries({"Honey":1500000000,"Pineapple":31250,"Strawberry":20625,"Blueberry":20625,"Magic Bean":55,"Royal Jelly":3125,"Spirit Petal":1}))
@@ -77,4 +77,12 @@ test("reviewed extension: twenty Blender formulas and six shop goals; shared-sto
   assert.equal(line(r,"Petal Wand").minutes,0n);
   const p=ok(planCraft(all,[g("Gummyballer",1000000)],new Map(),new Map()));
   assert.equal(line(p,"Honey").external,10000000000000000000n);
+});
+
+test("Petal Belt and Cobalt Guard require one shared stock of Glitter and independently documented costs",async()=>{
+ const {blenderCatalog,gear}=await import("../src/blenderCatalog.ts");
+ assert.deepEqual(gear["Petal Belt"][1],{"Spirit Petal":1,"Star Jelly":25,Glitter:50,Glue:100,Honey:15000000000});
+ const out=ok(planCraft(blenderCatalog(catalog),[g("Petal Belt"),g("Cobalt Guard")],supply({Glitter:60,"Star Jelly":25}),supply({Glitter:8}),new Set(["Glitter"])));
+ const x=line(out,"Glitter"); assert.deepEqual([x.required,x.fromStock,x.fromQueue,x.external],[75n,60n,8n,7n]);
+ assert.equal(line(out,"Honey").required,15200000000n);
 });
