@@ -77,8 +77,23 @@ export function changeMode(g: Goal, mode: QuestMode): Goal {
   };
 }
 export function pauseUntil(g: Goal, target: string): Goal {
-  const previous = g.details?.pauseBase as Condition | undefined;
-  const base = g.details?.pauseId ? previous : g.depends;
+  const old = g.details?.pauseId;
+  // Recover the existing non-pause clause from the validated condition tree.
+  // Never bring a hidden copy in imported metadata back into the solver.
+  let base = g.depends;
+  if (typeof old === "string" && base) {
+    const isOld = (c: Condition) => "goal" in c && c.goal === old;
+    if (isOld(base)) base = undefined;
+    else if ("all" in base) {
+      const remaining = base.all.filter((c) => !isOld(c));
+      base =
+        remaining.length === 0
+          ? undefined
+          : remaining.length === 1
+            ? remaining[0]
+            : { all: remaining };
+    }
+  }
   const depends = target
     ? base
       ? { all: [base, { goal: target }] }
@@ -89,7 +104,6 @@ export function pauseUntil(g: Goal, target: string): Goal {
   delete details.pauseBase;
   if (target) {
     details.pauseId = target;
-    if (base) details.pauseBase = base;
   }
   return { ...g, depends, details };
 }
