@@ -4,6 +4,7 @@ COPY WebsiteW1/package*.json WebsiteW1/
 RUN npm ci --prefix WebsiteW1
 COPY WebsiteW1 WebsiteW1
 COPY WebsiteW0 WebsiteW0
+COPY docs/W212/source-scope.csv docs/W212/
 COPY kk/web/app.js kk/web/app.js
 COPY kk/avatars.json kk/
 RUN npm run build --prefix WebsiteW1 -- --mode pilot

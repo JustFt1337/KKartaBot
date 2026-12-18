@@ -1,0 +1,1490 @@
+{
+  "bee:Basic Bee": {
+    "sourceSha256": "35d6aa1b8d8989b06b61de30cac1b1915c98f0771fc4bf9fd5c2d0987423f7f7",
+    "sha256": "00aa26e143e19ea9d39ba65aa205bc7249acc2079f7d73a58c69580b0e7b9295"
+  },
+  "bee:Bomber Bee": {
+    "sourceSha256": "a7023cf22ba779dbd2c08b5f8136af2d8c70031253c4a91a15a56065f1c8657b",
+    "sha256": "f33fc71cbb926edaf26b256155b86204d664d13c7bacbfe8dc8d0a4bf77f6c25"
+  },
+  "bee:Brave Bee": {
+    "sourceSha256": "1e5c033915ad2cfafc3fceb728c6c8f09a005f7e87cfd4dcfcdb639f313afae7",
+    "sha256": "dd8145d9718536c820c7ea912ac48a3f15170ecf99a7c729e8db186534edbcdb"
+  },
+  "bee:Bumble Bee": {
+    "sourceSha256": "9ac241ac3252d72ce0acf1548b487f86028ee45390febc21ae675becf25b701b",
+    "sha256": "b7c6b9df96f3e09fe9b25d7fc9ed3a45fdaeb37fda70b1a687658f48336e1672"
+  },
+  "bee:Cool Bee": {
+    "sourceSha256": "5fd6ab2a20be4af1f78cc0db89acc98882e3e4576d9a8b5cc0bad862efd86953",
+    "sha256": "f8c46c5d83c086500f4e589a4324065756409d33ec583c0a058c7e0e4f1cbe1f"
+  },
+  "bee:Hasty Bee": {
+    "sourceSha256": "1992513afa59bedc29c1c1ba12bc6cf2c6fd8f8c05ee1597dcc2c693dd76a750",
+    "sha256": "dac01ccd7af36e9c75ec519218c28b2a865f76bb179e55efac6ac8e869aad29f"
+  },
+  "bee:Looker Bee": {
+    "sourceSha256": "692d1eed6d44f9c03f58837b7498385bfbe1de280b48b1252d3c7f52850d9a46",
+    "sha256": "163a537ee866aed1884b833b3e8dcb5d9e6956118975f978dfb35915a554e187"
+  },
+  "bee:Rad Bee": {
+    "sourceSha256": "83a4d4c2593a5f66415a0773ed8e3a971822eefcaea1224541239a0167788499",
+    "sha256": "e87881a2fab1d51247ac774892d3d4f6a463083a7ae030f7ad50f0d6b7141deb"
+  },
+  "bee:Rascal Bee": {
+    "sourceSha256": "a6ee8e45e97a8f640c6efea574d0ee59936ec1ed1d0d367cb2ff2d4b6fd5b060",
+    "sha256": "3dba85a541b0b8e4613a3bc4cfceaac808ba5c21344278dc87aa2e7524a676dc"
+  },
+  "bee:Stubborn Bee": {
+    "sourceSha256": "2846e8eebec11cff1f1a9450fac6c374137a6be95b48ed504319030bd158db59",
+    "sha256": "939e5dbbb084a1a6d9980d73bd5fbd63a39dd59d5226eb37816624ec4132c3ea"
+  },
+  "bee:Bubble Bee": {
+    "sourceSha256": "5a18805ebb720d9bc8ddba95ddf92c33fff945b4bbeeba0581866361a058e3b0",
+    "sha256": "52e3155b0b4a1e41f32b2f4490a69c0ee9bef5e15bf7d16443092273c6200e7f"
+  },
+  "bee:Bucko Bee": {
+    "sourceSha256": "d48d960329adf613074cd5d7d34e96b458a0633b9c570e7a04d1798d86623473",
+    "sha256": "679f4e76e5b232c452b9ac27e27a843ad61ffbfb90d0ab309123c26d52796ff2"
+  },
+  "bee:Commander Bee": {
+    "sourceSha256": "9d80f220b87bdb2b446bffc23e4b603ac0d598760ee1e60cfbad2543d8212478",
+    "sha256": "d2835f3f11804b417ff41f9f94c079d6da82285ca9652d8068afdb92f057e543"
+  },
+  "bee:Demo Bee": {
+    "sourceSha256": "808260cba55795a5ea95ad1d0da65408d460734585444f48295506d9636b4b16",
+    "sha256": "c8699c845930ae71f867c42b24e548f96b2adc04f77cfafa4ffbf3c653947c48"
+  },
+  "bee:Exhausted Bee": {
+    "sourceSha256": "dc02c50b6c550806fbd733923cf37cdbdbb73cc7e6e4391f4b263e689b768fb1",
+    "sha256": "6af6343469947739e35663b9adcd67e15618435c400bef35066e61f3d60e8b08"
+  },
+  "bee:Fire Bee": {
+    "sourceSha256": "83ba9de9023016dee453a4f1a512121f6440d97f0d7db678baa74cef489d6805",
+    "sha256": "08a794568de2ff504cf6e86e06f68fdb5b255bffad0da0b81a17b057ee683003"
+  },
+  "bee:Frosty Bee": {
+    "sourceSha256": "9837316c4eb18a1e1fb1e23e50563b1c294ea33bb8c1809f9aa3ada5390b1e38",
+    "sha256": "6b04d9e9edad5a235a920cc27a756041d2102948f1c1701781579d5f7cdbf8d9"
+  },
+  "bee:Honey Bee": {
+    "sourceSha256": "6dcc8dfca58c45216b34f9f27acb976fb1d990d31c6cbb626875d070c684e908",
+    "sha256": "cdffe466304bc57225402090b2936f56888616bb439d3e9db25e298d6d095264"
+  },
+  "bee:Rage Bee": {
+    "sourceSha256": "cfbc96860f9dcc902e3e3c85a42dbdd7328de73ebc8156b409476711905560f0",
+    "sha256": "a3bea5804288834dbd44e9bc8d724493b6e2691df801e7ae498a1fe1a4e77811"
+  },
+  "bee:Riley Bee": {
+    "sourceSha256": "ef065935d14444ebef6093f8286ca3881dfd822f18127d7fe8db996785b2e4e7",
+    "sha256": "c4439296e781201a083607bf45bc79569241fce467a5c93976adb8dab887fab5"
+  },
+  "bee:Shocked Bee": {
+    "sourceSha256": "c46ace16a55efd76c8c08beb4cb8ac6f37c6d3f628da0a01b763c8d5023c926f",
+    "sha256": "4e3c0b7aae7583a1a1a7f46950e0c944cb477140ea14f8277ea5fb7430e839ef"
+  },
+  "bee:Baby Bee": {
+    "sourceSha256": "b71765a99b4da2606b207c58e1dacf53db1fcc98f368a7bf3d5ee14b4cd928cf",
+    "sha256": "25744278658a9d957fcf9308454e2664a269a3b42d89b71256c45b0161018db5"
+  },
+  "bee:Carpenter Bee": {
+    "sourceSha256": "fea45da40f2015d9b5a08e7ca86e29d5dc0b369d81747914bc127384379bfc89",
+    "sha256": "e345f7688bf52ac069990ae94ed18acfe7acc61a567989cabdeee4954c2203e4"
+  },
+  "bee:Demon Bee": {
+    "sourceSha256": "1c7b20c301931dc69a56b5e7868231722b013132ffee2fefba047848106178e7",
+    "sha256": "a8be596f948055083df7cf200c764e033db09f83cdc8b18ec6d57c200f6e55a2"
+  },
+  "bee:Diamond Bee": {
+    "sourceSha256": "77ec8c61ef0467d2b01bdbefd384056c4b0ec0b2069dd9064a917054759c9359",
+    "sha256": "7cae99a17abded231ff7c3b658fb78c586071265751b13c4f6acb0febecc1f15"
+  },
+  "bee:Lion Bee": {
+    "sourceSha256": "8901c3047aea6336edd7a44a04e11216e7474fb8b6766b457f8eb8f7daee4440",
+    "sha256": "53a1977a4a6545a71017876dd52d9475a7283a7a1ab263bf09fc2d31c5b15936"
+  },
+  "bee:Music Bee": {
+    "sourceSha256": "11a629af14f5bc9c54bd14f38f63cf85a4a6dd741396f8503a0027987da32608",
+    "sha256": "bde494a5f725a900c10a2b4c7a47957a26ade59905b1d198a1710305f719f9f8"
+  },
+  "bee:Ninja Bee": {
+    "sourceSha256": "dac1589b0ac6714932c3fd11d27b09512e96b024837745a63ed6898fc05cc0c9",
+    "sha256": "b53d6bf50775fed3b4767f79c06053d9cad063f02a00ced54b30e9de8f8ea67f"
+  },
+  "bee:Shy Bee": {
+    "sourceSha256": "4ab24cee3908eed59b4c9c90736d4719157e89f9889c8694179a2af194c831b4",
+    "sha256": "4eed53803b2ba9935b59e692802dd6fad60e9155717958d5a7824417dd57f7bd"
+  },
+  "bee:Buoyant Bee": {
+    "sourceSha256": "82ea33384a7f1a83055ee796150b032a48dd70ec326fb2131159e552b81a4db9",
+    "sha256": "3479b7caaacc7cc46cfa57e628b40b118652226862b7a58dc2b39ef481e8bd70"
+  },
+  "bee:Fuzzy Bee": {
+    "sourceSha256": "3862cfc73dbdad08754ad283bba0b37fe8b30b3671282c63ff5b02486c81de55",
+    "sha256": "a7306aa89b3914cacfe03dfa8e879d1c11c16c73fecc930250ca06b4996af47e"
+  },
+  "bee:Precise Bee": {
+    "sourceSha256": "f976da34e6e780b63489091e82b7ea968ae5d32055d36610ac44ec5d026ceda6",
+    "sha256": "58ed25543c298692e17612a33997db7372888c23994852231cd2cd0366d3843a"
+  },
+  "bee:Spicy Bee": {
+    "sourceSha256": "0acc9859fa047e5fe948a24924b424914a8cc0775f66f52de9c1cec02a95f46f",
+    "sha256": "e8b42be51d9af77d97df21ea266b627d44895d148ebf6c4100abf152e19fe7b3"
+  },
+  "bee:Tadpole Bee": {
+    "sourceSha256": "27d4f2a099a059ca7c1b5b3be55125bf18c9449f339e77291678a8f7eb4e72bf",
+    "sha256": "2bdf8bafdb56be3bb80348e6182d6473e298ebda8cae1ec721e118e19e3b8748"
+  },
+  "bee:Vector Bee": {
+    "sourceSha256": "49bd133cc249eacbfacabc840a32a0d9c4252d1da6621fa299bb4a20646c14e9",
+    "sha256": "f18c753897706c565b6a76b9c85c34ada2826e90800db085c5a4b3670affec98"
+  },
+  "bee:Bear Bee": {
+    "sourceSha256": "da2810161ae54c55485be08f60b6412339433e62398d5a027fa31c46a8344c4a",
+    "sha256": "baa071c7833d90db180399223ba0dfae23b553101793f820b11980ccdfffd538"
+  },
+  "bee:Cobalt Bee": {
+    "sourceSha256": "0ba30e85367451e229eeaf505b978803406f8d7a3574e683653204a9f9c60786",
+    "sha256": "71de6277f7219cb5f81a9d444938ecd1e7e2e1d9bf51392313b05872dce5c8f7"
+  },
+  "bee:Crimson Bee": {
+    "sourceSha256": "7bcd2f9b9a6df2b3356646140e7cdc77f576aee3761df19f444ee250750cf546",
+    "sha256": "1effb6bd36f30795a207eb59488f61f591b6338c2258900f51d90ebfb331e54c"
+  },
+  "bee:Digital Bee": {
+    "sourceSha256": "258ff6e74a2bffdcfb3065c7b1e309d15e0871714a25897deb7d01d1f53ae31e",
+    "sha256": "8d9e7cb713f78eacbeedf47dd6ce46e2b8bc7cbd0c9f4b0dbcad7e7207c3027e"
+  },
+  "bee:Festive Bee": {
+    "sourceSha256": "e197909696853a77a4d0481c8b8e7eac9752fb3b762697911745bd0df5eef49d",
+    "sha256": "57093e81a27cfb414646dfdadc09e741d48618a9d043ddc014a97edcc776d537"
+  },
+  "bee:Gummy Bee": {
+    "sourceSha256": "2112cb219c7811216791566de1c0b3580435249687ce9a6af752d6d9034fa1ea",
+    "sha256": "62da77214e0eaa8dff8813910172e17cbc65db51a14c492982e03b8fe71452d2"
+  },
+  "bee:Photon Bee": {
+    "sourceSha256": "ca703098297fb68d4df9aff30e40301e362cc7378fb01215a3e6cdf45e0089e5",
+    "sha256": "55b207df8b9bb578e694bab9ccd03708a0137e6d053c65cd20e439ae72d5e6c7"
+  },
+  "bee:Puppy Bee": {
+    "sourceSha256": "558a862e1d5af86596e9a6d7c0766db13c3e27e1c852c3aacb4d62a63f52eb22",
+    "sha256": "5f92466fcd3b3c24699bf74691e14f8dc7dac6528019c50b236eec31742604cf"
+  },
+  "bee:Tabby Bee": {
+    "sourceSha256": "a769ce387df1e8d08a5bd8ad1b9b6603eb4372b8152a1e1a18293c06f9bc422d",
+    "sha256": "473fda555d973228e4fa3b0f282f8046cd91085017bd5f8a5cabe45d8fd62e57"
+  },
+  "bee:Vicious Bee": {
+    "sourceSha256": "a94cf1edd7f4e0ead52bb85da4b1e44ba492da20ae248fce6c7919913fd05f60",
+    "sha256": "0defb720ab38de1940f980f7f70ff63dc376629840a43b838767d1b6506acf5e"
+  },
+  "bee:Windy Bee": {
+    "sourceSha256": "59dad7e1fe8254d5d32241bd8276e594b0289f986c29c5ee3c5d292461252301",
+    "sha256": "3c11a5deb27d92796c81a983c7809e1ad739cb019bba4a67378477cdbffec774"
+  },
+  "bee3d:Baby Bee": {
+    "sourceSha256": "7e5437fbb0b38361a247ec1fe97a8d093b9130514003b87a63c936888ddc5ffa",
+    "sha256": "9c98e0b4c6bfb2911d919a1cd6b8eb616b58d181b141ba8f1d90c3bae39f94f2"
+  },
+  "bee3d:Basic Bee": {
+    "sourceSha256": "3b4ad6c3dec1c004a0c3a0a96810213f2a71d0ef4cfd3a69a62136b2b7102112",
+    "sha256": "fe504d701f820f5218a1cabbac52bb903e8bbecf3c5adc7540828e5c1ec2f77f"
+  },
+  "bee3d:Bear Bee": {
+    "sourceSha256": "6f28d1a399d3d45223acd88dc6524e0699addac1a55ce546f3114cd1ac515cb5",
+    "sha256": "51948c98a0372de80640a1e7f00afa606b4e8537be66343604ed963ce1449a2e"
+  },
+  "bee3d:Bomber Bee": {
+    "sourceSha256": "88b9c1f771dd17dc8df10683ef56d838ff5f70820704f764cb220ffcde1ca925",
+    "sha256": "31db4c5b541d2d1d773f463a405efa95c3dbc16dc5be676745850fa165e436c9"
+  },
+  "bee3d:Brave Bee": {
+    "sourceSha256": "e03f2f37ef2ddc361597e79cc4ed92cc0708c3d97299e09b65bf8779f7f71389",
+    "sha256": "3746aa52313f74b6bbff2a9a77e31932c7792f82136566dcb9bff093efdaacf2"
+  },
+  "bee3d:Bubble Bee": {
+    "sourceSha256": "9bf9f2a80d740c4f915a86e081751ac3d9e207fc0be4917c27e5c46a4dcf9ce5",
+    "sha256": "864c82cf917bac1db81ecfd88f3d87eb41192e7f4a0cb9634b5dcbb26875e0b9"
+  },
+  "bee3d:Bucko Bee": {
+    "sourceSha256": "26aea55c2fa76bbe7b97d2f3f8ed65580bd362c61671593db29f7ea9a19ebb20",
+    "sha256": "c06310f314ddf51125c0e3bfd0bfcf6af314b33b6bf9692e395060b3eea54635"
+  },
+  "bee3d:Bumble Bee": {
+    "sourceSha256": "067c69ec35066bc21a3fe37290229ca78dcedd49bdffc6cad49485e79b62301a",
+    "sha256": "1b3b155878aa326241a3f4bc33d18e69cfcfe8e3f65a6c98eb01d62ba974d60f"
+  },
+  "bee3d:Buoyant Bee": {
+    "sourceSha256": "88d4bf27d94f95018d117beb61e41175267127f983ef8b0625c9f3af9994fd23",
+    "sha256": "8295a57799b1a7aeae3d186363eb240f00eff7d4b09fce4946c1cdcf7d9e465d"
+  },
+  "bee3d:Carpenter Bee": {
+    "sourceSha256": "a1941fdaad77b445eae32c50352f9fc5ff433bcd22edfa2378abcd6f167b3113",
+    "sha256": "03de25c1fd05292fcd1730597613a7f88dd94cca4cf650053827859e9e81676b"
+  },
+  "bee3d:Cobalt Bee": {
+    "sourceSha256": "b319156eaf09f69c6ceb3fa473b57d319f639c1f6cb4cde3fa707c6c6b3fd3e9",
+    "sha256": "f9b255b1af80809d815f10b0594d67eb56ce00692f7b1ad059f213b236cf375c"
+  },
+  "bee3d:Commander Bee": {
+    "sourceSha256": "acb4d99447672487c9b3fd78d4bfd66778a03b43f1629f586667eb39be1e5086",
+    "sha256": "97af19e2f61e4bdc92cf2ebd78ab5c98f66c768c3478f25fc0afecdf92a145a1"
+  },
+  "bee3d:Cool Bee": {
+    "sourceSha256": "7f31809fdabb790bb28750eab859ae63ee92360a3a91d52f93d84777c5e3f838",
+    "sha256": "324c5c55b29aeb0ea3c683d8e8cd393c438ea8a313e53aed574d8a93dfad5a3b"
+  },
+  "bee3d:Crimson Bee": {
+    "sourceSha256": "38f15d4a9c4e28301223754d4d6e999f216fcad3d3bd6b7f8a15e8b0dc86e3c2",
+    "sha256": "de8f10eeca93b88b3dcffdc4b6206f94f7166ac4afd3fab79307521422591692"
+  },
+  "bee3d:Demo Bee": {
+    "sourceSha256": "c660f7393200b30947d185227f8b39e9ee53c9fb7f4a1531e088770ed346ae0c",
+    "sha256": "1e8a3814cee485aebee6367f2f2138c6c0594af2829c394320f6835cbca8c93a"
+  },
+  "bee3d:Demon Bee": {
+    "sourceSha256": "7cee29dbae50943d50279fc8e011cb53f590e4e3238c389184d74b994297375e",
+    "sha256": "e6df431cb54821c81029b61e0e60027953c37ddcecd982eba43c0a4b8e33093f"
+  },
+  "bee3d:Diamond Bee": {
+    "sourceSha256": "338aa2a1ff2b40888bea9aeade9a6c03d249285017f127db91fb819e08da2916",
+    "sha256": "24f650d813cb54f78a0ad0468e422b87e6a68bcef39ad4a87961ffa2882c7406"
+  },
+  "bee3d:Digital Bee": {
+    "sourceSha256": "968e1a1f67e48bde406432bd1aa5c7acfbc3b09b3263b8128d95a96f963bd5eb",
+    "sha256": "02a9be90dd9f9157713ffc71b81f74bc4f17bebf0ada8a709d6bd91fc7c2a43a"
+  },
+  "bee3d:Exhausted Bee": {
+    "sourceSha256": "a4444d8145ec277cf636d136cdd377a28fc5e3e2571df8ac8f4ca025ff780083",
+    "sha256": "0410a1daa1693555f6c94229ef7dd6f2a0c0edddcaecca9a915dcbd6d0a0aa16"
+  },
+  "bee3d:Festive Bee": {
+    "sourceSha256": "87daa138807c6da56a877e5312c8f25d98bdf1b4f76025768c53804eb8159482",
+    "sha256": "6d7dd5b13d4e468e31c5592826c6058e5a19a4d2f39024f0c220058dae688fce"
+  },
+  "bee3d:Fire Bee": {
+    "sourceSha256": "8992fbabc16c2ba617b061535bcea153458dc3d2470f997d7f6f653de915e46a",
+    "sha256": "53849b54fc1f044823069ac89e5e935eb9e1a4f3d014036097a2d6db90943819"
+  },
+  "bee3d:Frosty Bee": {
+    "sourceSha256": "8aa64e0b54dc649b7395c5d9e13e9e9e6f844dc87090f2045772002b642699b5",
+    "sha256": "6e4d59ed68d9ea86e48a51c7e4a0030ff065a97d12ae02d5d17007effd3088d8"
+  },
+  "bee3d:Fuzzy Bee": {
+    "sourceSha256": "7dc4e0fd9d30d42b9e0e148ee93a55dac1cebdc31dbfc24489777b435984475b",
+    "sha256": "361b8fd44fe15aeb217c14f9707d1166fb897be4ce63248de02c3131044b3ff4"
+  },
+  "bee3d:Gummy Bee": {
+    "sourceSha256": "582163466e3002e93f54000969fbeb441fab19a435de40251b775f2e2960e962",
+    "sha256": "aee4aa7cfb9f53edfe5b8cf1a22606232955bde585887bce241e5d1d66110f2e"
+  },
+  "bee3d:Hasty Bee": {
+    "sourceSha256": "879e5cf400531e1519437f318940238b7a239f0ada611bbcd582d61c0fb687b4",
+    "sha256": "cb709f8062642172954aea8afc18228cefa799cea44a987764b8c2ec09ef316f"
+  },
+  "bee3d:Honey Bee": {
+    "sourceSha256": "5ce0b525a7e43eb6e348212d82783ca9d3cad19ed2205f99c50a637a536f8a55",
+    "sha256": "2022771142bfe63cd31fda766982ff70181314dac233e1c7fcb40a98cadc041e"
+  },
+  "bee3d:Lion Bee": {
+    "sourceSha256": "f61f0159c785ce77a1e76bd53eb51676a90fa2283f7cc7d458360536bb140a39",
+    "sha256": "44118b618652ac2e96945abc94b1bed96d269e512828e11b4c32478074b2d2d7"
+  },
+  "bee3d:Looker Bee": {
+    "sourceSha256": "dac27a89315caebb5cde5f521b5d579f134d780767b9bbbb6a821ba1509e72d7",
+    "sha256": "39bf6182f8f864135528b0680faa3ebe8d54cdeb1f8ed152002d2534ced3d6a6"
+  },
+  "bee3d:Music Bee": {
+    "sourceSha256": "d01b9c018e9e8cd3a49f7c90866a3d2255217538098c3228e276fe15fd7a66b4",
+    "sha256": "b2b925dc1e832facbda71b301f981b7c689e13d4c4b211ad1e3c2b0eb702b4f3"
+  },
+  "bee3d:Ninja Bee": {
+    "sourceSha256": "d9fb2bd9c48aaa632867fef23ea15f9add9053157bddafe31778bcffcaf386e2",
+    "sha256": "b9f2c43c1a79bbfd9ef8c34738e2ff7522eedd1744af641ed7f23fe4bc7becac"
+  },
+  "bee3d:Photon Bee": {
+    "sourceSha256": "893c000d195ec3635d1f525d7a672a6e8433912913e360c26df5d4485dd5fe64",
+    "sha256": "27be1355701b9ae4d3a3fd80d60a077670b0d19c2ec6d25bfe36336318e2f6d9"
+  },
+  "bee3d:Precise Bee": {
+    "sourceSha256": "b7bf6376bb54afdebd1ccff436164c4f9d0729851352f2650e79ff347abb681f",
+    "sha256": "f0283f88c52367ceffb7129fc6fe3c03ed81714e2a66a683d8247efb0c5fbd23"
+  },
+  "bee3d:Puppy Bee": {
+    "sourceSha256": "4ee5e8805f1f31dcb1bf4c492ab69d047779321d4ffe11db4010d301c4d85ee6",
+    "sha256": "629d92a560e1f31019ed7f8a544bdfceeb5699017b6f07052d06155064ffba51"
+  },
+  "bee3d:Rad Bee": {
+    "sourceSha256": "80e6656628c1a4f789a35a9863040af6fde6fb2d0809a0b1b272749b0ff11e61",
+    "sha256": "1d1e1d5c54f5194fae0f93f568a9e6e1905a12642990c36046ec9a389a2680b7"
+  },
+  "bee3d:Rage Bee": {
+    "sourceSha256": "8c0c1cb59cc504fe54f4acdafdba4339e916c92072e5497628c6756a329748f2",
+    "sha256": "2f76be71a3139d2fd8167d8f1835b164540aa335d68eeaa69c5d0b1d4fa8140a"
+  },
+  "bee3d:Rascal Bee": {
+    "sourceSha256": "eb0b8478399fa2b0f1e139cfc190183e546cf62b6d9bd4cabd694be16979021b",
+    "sha256": "693a37f167f2a78779a9518ffb183e27a98cbaccc00f2fa2e5a365ac0162d742"
+  },
+  "bee3d:Riley Bee": {
+    "sourceSha256": "186333b50f9152c4f0608adbea5f29ed86bd1291edbd91cccc095469b075689a",
+    "sha256": "bb84e45a97ead8305af0b7416b76f40610ee48d9fe30ac6cc40c86ecb987c942"
+  },
+  "bee3d:Shocked Bee": {
+    "sourceSha256": "cb1e66e48cca52e9afc6d3d1329a5f2197438fced6cef8b2d571924f497a7465",
+    "sha256": "f1a28414a867c4846be49e20e72bf8389e9ed0a1c0d6b4f5386e0ebdde92ee28"
+  },
+  "bee3d:Shy Bee": {
+    "sourceSha256": "d8013ec60965f53ea1cd082628d59d50e1fced5c6805d31bd16c8c2eec5d2f97",
+    "sha256": "e0633685aac2a014543ba238413ddd1ad1af85824fb460122d1685b7a14508be"
+  },
+  "bee3d:Spicy Bee": {
+    "sourceSha256": "7abd4d22ecebdb77723f7b61ea417b324e048145040dc93ca27077b1441f9114",
+    "sha256": "716ae87e94f7e18efaeb86e8f8b19accfe053a428bd773848913d323060051d7"
+  },
+  "bee3d:Stubborn Bee": {
+    "sourceSha256": "828393ef6b95b5b94b14fa0e0c0d5e4e39d301d4f906451472672185b5e22e63",
+    "sha256": "63c234426d84d057cdfc29a8f56718ec81867d42fcfb33f059f5c25ab5e162b5"
+  },
+  "bee3d:Tabby Bee": {
+    "sourceSha256": "a517af7f2904108548a23bc1fc7efef24122c26c3e09350911023cf1287ce6ac",
+    "sha256": "9a6cb910775579d3d9bc0b31db034347d019a21a60ceb9ec8269df0a6ee7bd9f"
+  },
+  "bee3d:Tadpole Bee": {
+    "sourceSha256": "473f0765bdda230a709ac4244121c4b3e969efbe4f9c8d20ad9625921d4c8b1e",
+    "sha256": "cc0875083f576ac436e3a9afa8e5a843a3ee487d8e839819dbb62a5f93381071"
+  },
+  "bee3d:Vector Bee": {
+    "sourceSha256": "ab61844b34124b89a981dcb086781d6ff3984a00e27edadbb2666c7df4656a78",
+    "sha256": "78923a942fbd22b6598c5c7cbaef57da1abe76c32c76c255d1e1296753bc48ed"
+  },
+  "bee3d:Vicious Bee": {
+    "sourceSha256": "92c1f683a1c2deb4f2cb3fe582b8adc13cd919e22009a6677cca7ad5b9efa2f2",
+    "sha256": "279d709cc1972d14392b93df905454bef969edb63328048f3e8fa88f277e1c2c"
+  },
+  "bee3d:Windy Bee": {
+    "sourceSha256": "31c4cee4396f02f4c3ee02992cdc2d3ffdff6c4a4360817791299bc7758af534",
+    "sha256": "537f6e24813a05d82d6a7005f31e41190bc6dcb28dac37812ad56c66b10f07c6"
+  },
+  "beequip:Autumn Sunhat": {
+    "sourceSha256": "9b11e2ed6ded5204dd1e377b3a3ff14220c02680fee4c0246044c1dbd68635f8",
+    "sha256": "3573eaf4a67b401a03fe8145d9337837365cd48ad3b58cf7d63df5e6b2fe18ea"
+  },
+  "beequip:Bandage": {
+    "sourceSha256": "1ffc7ad9f62b97c35fbbc0cb32cfddc373aa376342d3ad8a32eaeeab4ef8f571",
+    "sha256": "a5cd33a0672a80d29b5806036445230cd5ba5df812bcbb6c79134ffc3b867aca"
+  },
+  "beequip:Bang Snap": {
+    "sourceSha256": "e0a78da9ba3325c4309a9eb9b1fe17b9464fc5bfc82a8472514eb4254a1d10c0",
+    "sha256": "98d7d2a4c23969608ddfdd705d853b13a8276725fe98f27d4363c394d08026e4"
+  },
+  "beequip:Bead Lizard": {
+    "sourceSha256": "9bc6b1b89879a7fa1dcb3e16f410e903831652b51ad69b15bee3b32e05463c49",
+    "sha256": "5a761c7b575f67e8354824fb7ba3242862f0c94e27caa082bd6dd4421d28ad4d"
+  },
+  "beequip:Beesmas Top": {
+    "sourceSha256": "1d20b79b8cc9afc163568f6d856e920743ba956d2178e27b37828aa775e5974a",
+    "sha256": "3f950901547e2d41fac4b9b04d46ae380f56a11db6b5ec18aa37a0a5f666a311"
+  },
+  "beequip:Beesmas Tree Hat": {
+    "sourceSha256": "0269066a64646edcb06e4df55f1e2ddf92fece07fb989191c0303735cd3c1eeb",
+    "sha256": "02a3d9e15878b73d5d87b470be7e9c1696c6c640aaa9ff7c3aa243c0d8e8ac09"
+  },
+  "beequip:Beret": {
+    "sourceSha256": "2e1c8feebd8ebb78cbd53e8ed376a4830fb42bc5ac0237324d8d7ad55f0b3f84",
+    "sha256": "86f4edc267b7ea6aac19a8202cc0395ca4c997538d239fd334802b8c86ac18c5"
+  },
+  "beequip:Bottle Cap": {
+    "sourceSha256": "65d04ac53493c3deb7cbfa0fd95d1a6b2642680c14727a58b9fc5fae5234a87d",
+    "sha256": "07703038389796e26e75d911e69eb9775ddd70afa961e6587ade8c0076530a0c"
+  },
+  "beequip:Bubble Light": {
+    "sourceSha256": "dabebb78a8e99b683df21216e14b22adb0eca3330194c68a94f25a162cffa4af",
+    "sha256": "fa3b8c088107eccc27472ec33287e04fbf7d065fa541b723af21da26f1693d70"
+  },
+  "beequip:Camo Bandana": {
+    "sourceSha256": "7de8c7cd1c10c5f39b27175158c02898dd5fea882585931e377c0158ea782339",
+    "sha256": "85cedc8de05c9966e587e520bddbe6742fcd306fae5131ce9587af544ace3780"
+  },
+  "beequip:Camphor Lip Balm": {
+    "sourceSha256": "eac108882410ea5f5a53cc01751e1c13318f3d0300e1704a6cb7c0aa48bc3921",
+    "sha256": "a90a695d979eed8a593f7b1adc1a7ecc7ec606ea3e18e838f8a60ac514ec51df"
+  },
+  "beequip:Candy Ring": {
+    "sourceSha256": "e2d1fdb4691fe62053baeaeb3f0a8c6e2e52d9192cb2c6cd000d426c7945683a",
+    "sha256": "fd69c8429ba57b44785d2c18281fd71135f5762d7e9f405a82fe5ea1745d626c"
+  },
+  "beequip:Charm Bracelet": {
+    "sourceSha256": "1659d8241d6d5ac39b7e08fd5d75867223307431c7f304ee7af402e20128b2b9",
+    "sha256": "c65895735e36255990fde267223bdc193414a19d29bec2b7584e2b4cf18943c4"
+  },
+  "beequip:Demon Talisman": {
+    "sourceSha256": "10c7d2aac925c22ab61436bca4cf236c202b51917f18bd5c3a436b601e3ebea9",
+    "sha256": "cb13a72a0fadf3dd8c73edf716dae5e0f89c286f4fed47f6171907de2468d9aa"
+  },
+  "beequip:Electric Candle": {
+    "sourceSha256": "db81890f52c1db463258f83ca1aecaed36b2790cc3eee4cbe8b62e02f8f188f8",
+    "sha256": "063636240cbf68d52bff21e85a75b73314c755700b5e3069de2b9229221cad0b"
+  },
+  "beequip:Elf Cap": {
+    "sourceSha256": "ac3297db5839bcf67252d0e11533c1810fde04a99d62d021fa515762d405f920",
+    "sha256": "2b4172a15de5a882baddb42dbf019c971c348b629daa99307f429ee74af0ff11"
+  },
+  "beequip:Festive Wreath": {
+    "sourceSha256": "369163d93a6b2e70cbac092015a5ef3d09dcb76a9fc8c1a9ccaf0befb9faa6bf",
+    "sha256": "d632da03adab554500c5e2548ce7998ac4a0dc7ce6a0e091809378109e6b7744"
+  },
+  "beequip:Icicles": {
+    "sourceSha256": "c956b88074e230f277e39294c381af750619b9e7076d19a2da05bfa6121d2961",
+    "sha256": "c097266a4136612c7453af574a57836dde2f508b406db3a65d9cef7df92f0cf4"
+  },
+  "beequip:Kazoo": {
+    "sourceSha256": "c45b281375d614ecfd40e9ce5eb5ef010969119f24c0077efacdba6b05870d2c",
+    "sha256": "bf9905b4252773cc716df788ac811f649e24319967f388a3b7b087d0444d335f"
+  },
+  "beequip:Lei": {
+    "sourceSha256": "84842fbb98b217242ed810852d5f28b71ee533fda17bb015833163dc4030acff",
+    "sha256": "73822e7762a8625d750d7149d7911a20345441d280d8962221231e013a7b0e41"
+  },
+  "beequip:Lump Of Coal": {
+    "sourceSha256": "2652ac798a460d2134e11712ec8c04ca49c07abdcaf96e1b877d654696fe2578",
+    "sha256": "608467f676794a0aad9dffe681576a2fb7b2dffed9b08c81efdbca47bed3ce5e"
+  },
+  "beequip:Paper Angel": {
+    "sourceSha256": "5c838370919da0c7ea7cf44d1b8c97ba0b2c15d4d7b5655c6fb1175edde3cc8e",
+    "sha256": "72fed194ff8676f53b57b79f554b136a04eb471e43477d58a8682910b444bc66"
+  },
+  "beequip:Paperclip": {
+    "sourceSha256": "7e89604b8934d71bfc0f8ae863e81d01a61908ed663f1e7c8fccda90de42377f",
+    "sha256": "46b64009c83634a4994ee9060683e81e2964540658a2f745b169ab087c099766"
+  },
+  "beequip:Peppermint Antennas": {
+    "sourceSha256": "d507c6113570d44d2fd0692b7acf791f3882bcacef1a52b6544354b9f9452d79",
+    "sha256": "aa032347a1f83f4286a814f7bc24f6fa6aba652da5bd78c9de1e3037acf8c257"
+  },
+  "beequip:Pinecone": {
+    "sourceSha256": "4023b26a423fa4dc41184527c7625c303ab7f50445ff13ba8e2d4c7691062f9c",
+    "sha256": "46ee5e4ed6fdb089b253215a033bf62e12a40ff2eb31e157721c778e19b72b23"
+  },
+  "beequip:Pink Eraser": {
+    "sourceSha256": "4cd87c5bc9b0f94d72ee6ee9d80ca2d6f938ca9ee1db9af3b27a5994bc20822c",
+    "sha256": "079be1921f4d74b26c661b9e790f729b8a08d6be180c624bab34f5efe829b868"
+  },
+  "beequip:Pink Shades": {
+    "sourceSha256": "7081eebe3bc56ddb6b5169f684063434481da77e5561dc66360c4ff8faab0112",
+    "sha256": "3006721cc09c799f2b856d056f8a2d00ca1d26a0915f3a3f574a5a01722a2729"
+  },
+  "beequip:Poinsettia": {
+    "sourceSha256": "43e50085efe66c540c8f4ad003540a021d29690f57b05c90c0c1b88289e8f2fa",
+    "sha256": "bea1f3195d03b6b308b9cec5cd11962ec42d9929ef99fec3082864eba00d6192"
+  },
+  "beequip:Reindeer Antlers": {
+    "sourceSha256": "260bf50b7968d937424a9b13e3245ab7694ebc85912d36a9610bf60bdb91436c",
+    "sha256": "e29a65debd0545b2b8679fcb8ac1cf136dd8571fae163a1d6bfcebbea529791c"
+  },
+  "beequip:Rose Headband": {
+    "sourceSha256": "ad292c3dfa659b03cebabdd857ddee612456681939ebbcd8b23e949e3f7e75d4",
+    "sha256": "a8d4a4c9abec0b86cd65262b67b8de962018578fe2904734b0338e9c9cb9082b"
+  },
+  "beequip:Single Mitten": {
+    "sourceSha256": "64d4e79a108786c1cf78a4d0c65ffaae635e68cfd627acb64eadb1a02d7a0986",
+    "sha256": "8876b5ab6708b898c98b6ec613e0a49ecd4155ada83fd265b39cb4fd83e1a93a"
+  },
+  "beequip:Smiley Sticker": {
+    "sourceSha256": "b18515e114490533ea0adef57c3a5526e67e0d4f596abc01d6acfa58ee29b73b",
+    "sha256": "afaab69d386da68bf695332c63cb110403e6fe29dbccf6b6ad677423dc8bf269"
+  },
+  "beequip:Snow Tiara": {
+    "sourceSha256": "7e35ed9b6e8fa35ecd9064408fa457280e94da030c0bfe349239ff9fa95433f9",
+    "sha256": "235595a51aab2474cd80ebc34d37bcf8462390dcc1f393e98b312a13248a8275"
+  },
+  "beequip:Snowglobe": {
+    "sourceSha256": "1f659c6c9957caf81f057968dd00b385a37882daaeb1e899f0fb841b61a918d1",
+    "sha256": "48f44ebfdbca9bed218d10d51dbb5391c2ff9a30df86830e8325258723b78a19"
+  },
+  "beequip:Sweatband": {
+    "sourceSha256": "67196b7115e67b2ca9211370eac85d050a93d8add9e2bb73ee12eae80e74d0b4",
+    "sha256": "023cb1d7bc7e98d5d5074c289c85af85d89f437320870f36d1b52f48bb8188e1"
+  },
+  "beequip:Thimble": {
+    "sourceSha256": "ac84d8b34ad06205ed655508aae16905432654d1ac1259cd7f15dda1d618f8c1",
+    "sha256": "f4e5d9a3f0aa66d3008e253f1725a73d0f8bf0c534461289b1a440fb48605d3d"
+  },
+  "beequip:Thumbtack": {
+    "sourceSha256": "b141d4cd9d34600f7e1069dd93279a340af5b744a098fdc63c1c4e59518affd1",
+    "sha256": "a814f634bd350de88e1752ed5cbd164ea7fb3d4150a8ff4ccd1864e048c3f43e"
+  },
+  "beequip:Toy Drum": {
+    "sourceSha256": "fbac3e9792ea6f68d621ef639bc2235e1be14d4bd06c071f0d420a8b5495941a",
+    "sha256": "01b74d97766f44ec24f02a88ac81102b25f7c2f1a9a29e307854df34dc8e0a73"
+  },
+  "beequip:Toy Horn": {
+    "sourceSha256": "89930e28f8fb06e4c0a65f5b04cdecb8a301a34528f9860fffab02c83b7bbe99",
+    "sha256": "541870879d1627031cd2bca3c59aaf5ec5d46e3a58416c72be765dd0591f0166"
+  },
+  "beequip:Warm Scarf": {
+    "sourceSha256": "84bf5b96d740c1f481e41e96e45fe7b93431eacc724cb9d97cbd7953b78233ec",
+    "sha256": "04d5c5afc21c542c51a96dc88ed57b5a39af8e73f34d1a5801a241acba19083b"
+  },
+  "beequip:Whistle": {
+    "sourceSha256": "95ccbbc8b31684993799db23f1839a4ddacc4d7b60d5f8a0432956c4e0951183",
+    "sha256": "970cf60ceeb12f3d41fba19fc28269fa424086c357cbf62e830042e08b9906b0"
+  },
+  "amulet:Supreme Star Amulet": {
+    "sourceSha256": "7e22d1b0e26b957081101d9443e207ce01f88c3923a542207bda3ed4061f4a7e",
+    "sha256": "1635e8b62461a37089dec82aa4afcaa31495930ad2067241ad96a6a114140cf9"
+  },
+  "amulet:Supreme Ant Amulet": {
+    "sourceSha256": "e6f61d12f0f307066795a60acc606ca7c1cf0dc5e793fa6349ad1c0434fc1520",
+    "sha256": "f847dcd88a371ae91615d27e7bff4ddf1efbcdeb3a5c665e21e02a82305eab7e"
+  },
+  "amulet:Supreme Shell Amulet": {
+    "sourceSha256": "0b83b244e3213ca9e7c8168fd527773402c8b9a8de5bed8f564a098006bf4b30",
+    "sha256": "77d85af4af82ebcaeefc7b0296e6d4f280e204d481658fd00c8a2474d3787631"
+  },
+  "amulet:Supreme Cog Amulet": {
+    "sourceSha256": "09d707ec0a5057c7e55a56af5cdbf96a9b6c6947561257196064bfa9d5e1be2b",
+    "sha256": "61176e25271cd552297e978f48c63b70a39775ab6a727846d0f3266192af0be2"
+  },
+  "amulet:Diamond Stick Bug Amulet": {
+    "sourceSha256": "79ed5c0fcec80471ba9dca488faba17bb030ab9baa13753bb68749fc71b9bc34",
+    "sha256": "f37391105f090d89ecad5f911ae6c891e8b4f1ce6e6b0c03a656cbd45b1fade8"
+  },
+  "amulet:King Beetle Amulet": {
+    "sourceSha256": "144b094bc6eaf1ea8aab35d349f3110dcc321dc76b65a3a3a46f608bb89e62e2",
+    "sha256": "0fac58a9437b859ea8d0104c4f3ac39826603932c8bf56d4d97812d2555dd569"
+  },
+  "amulet:Moon Amulet": {
+    "sourceSha256": "18a73fffafabbaf675966184272163ed92560d6607fb33d8665a5c77fa341841",
+    "sha256": "8d456f8448df87eff0a5142cd0198166872580cbf2bcd86c656d187a0d563726"
+  },
+  "passive:Scorching Star": {
+    "sourceSha256": "fb5b329169971f0543c847b2f639492ad7a1024f29a57fae60cf42aa6648f4b9",
+    "sha256": "e7d03464f866a9357880e134c8b8ab4ca75c5c043e1efc51b8b4f9df23658e06"
+  },
+  "passive:Star Saw": {
+    "sourceSha256": "1d9f3dd2b1528830fdeff5294dee30ebd485f36124f3d730994f6a0f76d0a979",
+    "sha256": "bfe35ecc7f7851a64efb30639c29a45297649b6f5700a5bc56205e411d4969eb"
+  },
+  "passive:Pop Star": {
+    "sourceSha256": "3201de8235cd3f5896af3a94becb9b9d1e2a32df8a7111c23f7dff850048c4ce",
+    "sha256": "077b9c23d6035347c44a94bd03e6b8f6a1b78b9ee156e4f54e3331e7307da487"
+  },
+  "passive:Gummy Star": {
+    "sourceSha256": "e4e1152b3d731cbe0a8b6ec429fb2737924e53474140acebc96f06593824d6ca",
+    "sha256": "2072960e692927522243bb3b33089eed90a659427689dddd3916345540b4a96c"
+  },
+  "passive:Guiding Star": {
+    "sourceSha256": "afb9dc71b568f48d7128394fa8db3138172e0bd683ca829ba47005f15c9e11bb",
+    "sha256": "d2d4d5fd679be64e52c0b40385fbfab954afee4ff0b00150f1f64eaa18a9e425"
+  },
+  "passive:Star Shower": {
+    "sourceSha256": "2edb0376f08b4f1df30ce6e52518729ab402b12ec89d827062434b64fbeb486f",
+    "sha256": "6f2ce3a9cdbb970d1b766e1f1afd1d3c87cf8a85595bac2d257a4bb182f4b48b"
+  },
+  "planter:Heat-Treated Planter": {
+    "sourceSha256": "cb481e58a9e28716984a5493a4b83d0d0c93924c8211f15d1615fb56ed531ce0",
+    "sha256": "2cba7a7f4405929f9dd91811389af10eae81c0548d958c4692497fdc17f955e5"
+  },
+  "planter:Hydroponic Planter": {
+    "sourceSha256": "12ffdd1602fead1a972bb4e99887cd38218029d6feed1b173df72e30977afc4a",
+    "sha256": "efec8a0a613e02d8174729dcfb459b5e0b7d29e7fd39c4d11c552aa7c546f24c"
+  },
+  "planter:Petal Planter": {
+    "sourceSha256": "9ccdc42cadb4baaaed2fa70a772501317602381083e07c36f572d60695704f49",
+    "sha256": "c0337da9023aad6dec5b32f634d48f17af15b788e00d51c3a7788afd3ec7bbff"
+  },
+  "planter:Planter of Plenty": {
+    "sourceSha256": "be8102736eddb3d56277422f0ec1be1ab7f514eb17075e457d0490def4973b87",
+    "sha256": "f990a3ccc3821e3b5ff2780cc606ee1520301f3289b854e65c31149f936f872f"
+  },
+  "planter:The Planter Of Plenty": {
+    "sourceSha256": "be8102736eddb3d56277422f0ec1be1ab7f514eb17075e457d0490def4973b87",
+    "sha256": "f990a3ccc3821e3b5ff2780cc606ee1520301f3289b854e65c31149f936f872f"
+  },
+  "planter:Red Clay Planter": {
+    "sourceSha256": "b3b17f72fccf22678137b083a70e28cfa0a0b12ffdfb866d945c5b6d10466901",
+    "sha256": "e409e6ff70bfb4b0a912540167fd1e62dbdf78661814c0babd20472b81f96272"
+  },
+  "planter:Blue Clay Planter": {
+    "sourceSha256": "8cd43f3d4d6a7a36e60470a25612b948f99d5a0bb6b66415cd98cb3dc1cefc0b",
+    "sha256": "18320a1176bb8a5d1af85b2d9cc78d176f1243d95da7378542c00f639ca4e9ca"
+  },
+  "planter:Candy Planter": {
+    "sourceSha256": "c742d84695a37c5ce3eb2a4939449bcbc70f805329ce74d134503f012e81bdd1",
+    "sha256": "6e466b7cb2f53ccca35e7b78740802fa18b527c370a916440fdf47a842e28a41"
+  },
+  "planter:Pesticide Planter": {
+    "sourceSha256": "d9617d565dbda10df58619fca8bdd7cc730c46d4a61d39ff76ec9bba7a38fe4b",
+    "sha256": "072e5d5518212392f0672ed6170e2ad02d2e7dd95ec3c004b70f42016c209f85"
+  },
+  "planter:Tacky Planter": {
+    "sourceSha256": "1382453a8bcd956fc9a4e3d9f58d4c6523458064bfb72c840af466ba62f6b6de",
+    "sha256": "cf1e2b8f8ba57ab675b8651167ecda55c2cf632a6e7b3525e39477de47410d9f"
+  },
+  "planter:Plastic Planter": {
+    "sourceSha256": "6c313ab9b63b7ef4d240099b692b2d88678ddf8c977f88a01d4882a47f085694",
+    "sha256": "62b92d02986227d262f1ab5989e94172b31869cd62a5e1e831175aa7432fb987"
+  },
+  "planter:Paper Planter": {
+    "sourceSha256": "8c7c662fdc85dd20ae63bb1512a43df591b19274a6ff5dd94647ba81d2bf5ae7",
+    "sha256": "28a049d44cd116265e707d197060500215a015a4a784402728a3c6d3afc4db24"
+  },
+  "planter:Ticket Planter": {
+    "sourceSha256": "bdeb85d2ce0d6ba701cea80306e38b10e8794afc38b2258703126d4db5e15fa8",
+    "sha256": "6349b7bba9eb9a25cd6c788ce633d356e06bb20aaded362c88ef53d27af07caa"
+  },
+  "planter:Festive Planter": {
+    "sourceSha256": "4f5b6887e8c1c4afd1da50d4e8e1579937894d2fa892a76d63b5e2a8d84dc253",
+    "sha256": "78b1d8f97f23780d667f39faeadab3473888479c5c07c4e1c98d7d5e7ae85458"
+  },
+  "planter:Sticker Planter": {
+    "sourceSha256": "6514aa0ad72321275c9812406f66633e24a714d7504cbd42dba1db1702a7e40e",
+    "sha256": "268d9ea5db7cee9fac8911e352302637ada9223688e1e78931b0cc0bf523ebe2"
+  },
+  "nectar:Invigorating": {
+    "sourceSha256": "2d200707ed1d4acbfb7651af66845f11e40914f863535774f663b540ba89f43e",
+    "sha256": "def80bb6c0d42fdc518c10ff606225937b167e369dde7d7dec01bc771b3de2c2"
+  },
+  "nectar:Refreshing": {
+    "sourceSha256": "ab68d63a7c53cf7ff3cc60466c7d517be4ea20c42addc061443e09d0c48cc313",
+    "sha256": "a13bde4f93d49a555cb5666baab6c03dd4a93ced7c995bdd224e863b3529db66"
+  },
+  "nectar:Motivating": {
+    "sourceSha256": "0de76e7d43fafeb46c706bc7a09eebc8fb1ecc3027923ddcbdaaae2aeb810638",
+    "sha256": "b70903d1dab96c4e938a45971a4498c83f90e52f1da06cc7990e6b4580412f6e"
+  },
+  "nectar:Satisfying": {
+    "sourceSha256": "0391491492bb7e1a0fc742e24d59bb1882487624dbedc710a9bf72638627d554",
+    "sha256": "61773ccd1813767052094f54f62ad4f855d00be0c4fbac5b620ae475ae1d81ce"
+  },
+  "nectar:Comforting": {
+    "sourceSha256": "ba9a29fff0be5b81eb60224e356a15aa34766150de2fc3317e8276027719c853",
+    "sha256": "a86480dcb3d870a547105d9fdc02478c63319763464aa6e65baac2379ccc8665"
+  },
+  "drive:Red Drive": {
+    "sourceSha256": "ed4136b57f94a91cbf650dfe3df55c24f9c6dcdab7d79518abd62f81d260f5c2",
+    "sha256": "4dcd26ced866c9226ae2541de5d5faae20ce7cd88c27df32fd330880a10de959"
+  },
+  "drive:Blue Drive": {
+    "sourceSha256": "939f2dc995ba26638640593868fb5dc5dc14907c169f0216102d9a5e7c21dd7d",
+    "sha256": "42fa0a26fa099f5c4d2adb08d6e856627455d5f7fd2325574e45e8df884e8033"
+  },
+  "drive:White Drive": {
+    "sourceSha256": "01c057efbae025fcb41207e2c6e9a359748a8284b57efb6e6ec070d491c8935c",
+    "sha256": "3204a39ba47310ba31dbd2588f195893e89bfa3c645ccfa9f24769f06a3907ac"
+  },
+  "drive:Glitched Drive": {
+    "sourceSha256": "475b48ed6b876ad475a21ad2beea7c1fca21453d457ebe812fec855bcce53075",
+    "sha256": "9ff1015c36dea8b8db8e86c95d78b1d9a9446ea48b9714d758ec00fd59c9a367"
+  },
+  "field:Ant Field": {
+    "sourceSha256": "5e36a33f35cd75b4491f7fb98e2eeeddf1182e0e54d1294620b5435c7376e50e",
+    "sha256": "72ea557d8cfc23e85937318a91ca131c22f80dca010f42b3be30d84f52d07870"
+  },
+  "field:Bamboo Field": {
+    "sourceSha256": "85728066dbd04a4fcedb017b200385695a77def7b5e9fca70eeda08599b3e847",
+    "sha256": "a6fe798c7bb0e7d3d54b2bd137662defcd3dcefbfcfebd703cf6a369a10133a7"
+  },
+  "field:Blue Flower Field": {
+    "sourceSha256": "6d9728e1218769e3158cb657a1390e6e62d92aad7ee38046bc5934708706751d",
+    "sha256": "97c9c796e3d120ab90fe407483b1b266feecf3ef7d427b8d9cd9123997955b95"
+  },
+  "field:Cactus Field": {
+    "sourceSha256": "cf4087e3d24be7231c93a03329b164f0dea9df688699012275f8ecc720b4ee43",
+    "sha256": "0c759b1098d9472d7fd19358fa08310c282ffa0ab28e0bc22fbd7dd57ecaffa0"
+  },
+  "field:Clover Field": {
+    "sourceSha256": "7fee662ba4c72aa8beb63569638df70d06292e99e6557be6bf2dbbc3777f3282",
+    "sha256": "993f8f5142c544d0b26680d0d37b0ddfbb890c6892aa47a4a98b0ea7e85b2573"
+  },
+  "field:Coconut Field": {
+    "sourceSha256": "d9fe5f98df246f7113e161a4136fb3c2642463f8ecc55c7bfd51e9fd34e72c93",
+    "sha256": "87847c784b55d8e73d6abd3236f1aa6f73dc1f50520bb9c754877632ce03b11e"
+  },
+  "field:Dandelion Field": {
+    "sourceSha256": "38ac8ee57e2215745ad4b237df641080d32bce97f364895c3f1e59040467588a",
+    "sha256": "08de52b2e5cb53300c0dd9bc8deb7f29911958357fdd377d4ac30c9c43727e53"
+  },
+  "field:Mountain Top Field": {
+    "sourceSha256": "800e58d012296f41be295c817da2ba3564fb205b75b10b20e1eb14b473b19689",
+    "sha256": "4f9a45cd50fb80a8843742932f5f5e9303083074ab57fcec6988d533598ca4a6"
+  },
+  "field:Mushroom Field": {
+    "sourceSha256": "d79af8e1ea1300da99b34814a5d470fbf978d1939a31b1d00a9cbe4ea482b9d8",
+    "sha256": "af2bffae13216821cc07ac66e66208e3a857ae0a027f60e42c80354d42c5efa9"
+  },
+  "field:Pepper Patch": {
+    "sourceSha256": "99c8831e5233371e173960f4e5df00889824eb69006a3ab133b4241862d45351",
+    "sha256": "c1e709e21edd283124d0d3d62738d458235a4f35ad37bfdaa646b2e92a542608"
+  },
+  "field:Pine Tree Forest": {
+    "sourceSha256": "bcbcf4e18de8bc47d20217fe54f3cbded00971a36a980975a8b5f10627958b7c",
+    "sha256": "07d7faaaae5be87b65a9db98449d9e9ca3db7add8f72a08acdd6f14f1447c808"
+  },
+  "field:Pineapple Patch": {
+    "sourceSha256": "0e4c2f90035f78a40108a394bc569224b88627e6fc2aad132cc75a1685b50930",
+    "sha256": "272c9f2fdb9b3caca94ee90a619d883545247f42c71585247c88d77ff1268f7a"
+  },
+  "field:Pumpkin Patch": {
+    "sourceSha256": "0e87ce1b8915c159db66d78008cbeeb62aa2aea70a38c9813459679ec57bccf7",
+    "sha256": "500027edf0958fb8ceb01801e002eedcf00ec958e9c815f861197fb8ecd24c1a"
+  },
+  "field:Rose Field": {
+    "sourceSha256": "6242b0a12cf681cfbb414b57f27f75cc2392adeaf5d809a48beae5fedb912841",
+    "sha256": "89cc66417bacebcbc55f60206ff9b0eed893adfad081e59e82ccea41fe8bb514"
+  },
+  "field:Spider Field": {
+    "sourceSha256": "32fbcccfe8c37eea2245e0cc9a5a8f2d1398acee71270e017b621ce59b244c68",
+    "sha256": "94e31cb5db78d856fd389489ae00b69c6dfa992d1aa13da9c6682c87ea2afcf8"
+  },
+  "field:Strawberry Field": {
+    "sourceSha256": "0f52d05063778032b4fb3d5b53556cca8fc00db90ed91fba383a98add13cc4a9",
+    "sha256": "f743d6ec16518d2a731ef3b0346089b031503a1f692929094697c0eb9b995e3b"
+  },
+  "field:Stump Field": {
+    "sourceSha256": "984d964cd3da52ef7eba412e17831833773fe0c1b1c32f56110c19af5643d4cf",
+    "sha256": "f0ab4472fd186b75a55219672aa1d52c1110a1fa7aa75054a223571033b96016"
+  },
+  "field:Sunflower Field": {
+    "sourceSha256": "d52f9341c7ff4b1cb7bcffc9a4bb86cc681fd7cb1409eb5ab3bf406e334387c2",
+    "sha256": "db2c2d9892872be0953bdef859f51ddb7736e793158e78be9b96400ff5e18c8c"
+  },
+  "item:Honey": {
+    "sourceSha256": "ab9b3a2f35126c0eb4d4315fe063ed3393fbd30f99ec84d9f3ba4826f4330ed2",
+    "sha256": "a7ff87981438ad85fd3ab5600950f3c320734071adccd519206d026b7c0472a0"
+  },
+  "item:Ticket": {
+    "sourceSha256": "48adf12c1a624b03c5e3a51d04ce737a71cde1b5e91d0faf886027341350a43a",
+    "sha256": "fa30d33fee35514bfa5c7ea8003203c138853b5e0b5eb9da57ecf32419444678"
+  },
+  "item:Royal Jelly": {
+    "sourceSha256": "43ce5255c949b26e2b446c4f0834099d0eab2426e4c690f4a57d3a9e4d49dc9e",
+    "sha256": "fa13550c7657c0ac33feb626271f117fb7e61aa1241fa3369b9fe7ab5f18de36"
+  },
+  "item:Star Jelly": {
+    "sourceSha256": "80a8e0fef0387047d77bd76ae9fe2bc414252200dbef357bae4c2210427ccedb",
+    "sha256": "e555e5c318e04bb82bdb1279d401aef15ca158e7bbcd4b265613dccc3f847083"
+  },
+  "item:Star Treat": {
+    "sourceSha256": "55ed49a8ce0d7d66396a817020d05ddc81df8de86d5ffdb28851d6fbec81012b",
+    "sha256": "957900e4aa03177b06a3bb3990c6ad8ef45fff0091b1bbd10d95003244597a9f"
+  },
+  "item:Red Extract": {
+    "sourceSha256": "d9432f6a36ac540ec7b91865e14d6132e302ae9b716f55a5d405ac11adb8a5f8",
+    "sha256": "3e3b30f8524f2687471f66284a7d05088a4a1a013c1f15bfffe2b2f1d8a2a9a4"
+  },
+  "item:Blue Extract": {
+    "sourceSha256": "86bd4e2a645588c24817e55edc059af1153d1efd0af71fbffa4d96b6dcb45d0f",
+    "sha256": "bff8976de876872e1dc8a586de17431cd284c770a2664e048ce034172b3fea97"
+  },
+  "item:Super Smoothie": {
+    "sourceSha256": "baf74201cac2ebb724e88b7231624bf3d160a06572a87a69c470fa04ceee4ebc",
+    "sha256": "b1ab6892cb44af247804435e17a3df4cdd97399d91cdaa4b7fa8415bf7fa17ac"
+  },
+  "item:Tropical Drink": {
+    "sourceSha256": "e47a6e5d8fe1e7ef298e4648892fdbbc60e5fe8579e5e2804e00140051c35ac2",
+    "sha256": "7535ea95c537ac49c215a4f7f9bcbb26e89b1ad5a3d4e4b8f7d389ddb6d8accb"
+  },
+  "item:Stinger": {
+    "sourceSha256": "b1e80474f333abbe25df913d5224860301065fae31a015b9eb14cbaa3f133936",
+    "sha256": "9ae948b8ad4d844ffea5c442b8e228c6c30d26b5753adf1f86f839a0ef490e77"
+  },
+  "item:Gumdrops": {
+    "sourceSha256": "ff95ac3184494b4ca39b6ca703562ac6858c2ca21243698662f1356a0d361dfd",
+    "sha256": "b8f52fd3ecc14706c5ff8e6fa73080cf201c959198ddcfdb35ba09166046e4d0"
+  },
+  "item:Loaded Dice": {
+    "sourceSha256": "e376fc7373daab2e2ad7aa7b48ebe15e0a8bda299372dcfc4c9f523420aac0ca",
+    "sha256": "b5677ac47c8adabdf9b2a90703aa3bca940d65083711292d5c0fddc25c5c2004"
+  },
+  "item:Micro-Converter": {
+    "sourceSha256": "f57ab6cff90a16034ea144069f1928a8255d2a861ae1848ba456aa92fe76bdd4",
+    "sha256": "0bb627fd6a3247815c29ce1a85ee986f5f9bbf7c1897990242636710b1460a16"
+  },
+  "item:Hard Wax": {
+    "sourceSha256": "743aaea8c058a817a4aa8875f182f9792b7f7f7118c65d394f804112e6d7949d",
+    "sha256": "a55fd9de285de4648b913030931691055cfa66160b7b0f4905e622f79f8293de"
+  },
+  "item:Caustic Wax": {
+    "sourceSha256": "1230ded1e53e0cbab36f1c9fcedeef6c4535e23b5f9a5391bca09493444ec51e",
+    "sha256": "eafc6f3f5e64c7fe62577873481b9d48430aec41b8f31486494cbff8351338fa"
+  },
+  "item:Swirled Wax": {
+    "sourceSha256": "1f13cf9aef21b6b73aa2cd053c2e09f6962679f55cb33649bdd824743a445f8e",
+    "sha256": "ac8027630a421114577dd132f741b5f40a4cfc5214839ff89e455d8f535b5c61"
+  },
+  "item:Soft Wax": {
+    "sourceSha256": "9b5fc4c53b25f90e2fc97f7df0f0a90ad699d39e02cee6a2026667b189bfbd0c",
+    "sha256": "0a23dbfba745c846aa4ac58edc7f484e520e8343b2f3147c72c94f40c92824d2"
+  },
+  "item:Turpentine": {
+    "sourceSha256": "c643ef84bf26778981ca844f44354d62bd286acf3b1e2a92d52486ddb1b29b8b",
+    "sha256": "dfa90d14a1409be70699b8168bec6ce423c5e4705acc7760b5585bc2db937a50"
+  },
+  "item:Enzymes": {
+    "sourceSha256": "0494fd0e3fd30bfaa686b16106c5118282cdf679c7853f763ee23fa20c9a96c9",
+    "sha256": "996cbba2729449b3230a400f21fbd5e37cee7e66930b3dc4d63a18a4286d02bd"
+  },
+  "item:Oil": {
+    "sourceSha256": "175e66f9a7f98739e0a34a8d434e002eb7d5373d04126abf460b933abe9fe9a2",
+    "sha256": "5f38959776b446a22eb4e73961f4ea5b2420a085719be3d554a08f9e41103f2b"
+  },
+  "item:Glue": {
+    "sourceSha256": "b308ef97e1ac7f84709b794312d0ce60ae3e876279c8fff720033045d6fe99eb",
+    "sha256": "cb22e970096e2c3d61989eb19bc01a979564635c13a81bea6f1578f64885868a"
+  },
+  "item:Treat": {
+    "sourceSha256": "37551dcd53ffc0437151914fa1d64c0e9e75f5d030d113300735144f01d88bff",
+    "sha256": "82cf45cf9fc4f47091f3db86d83bc8f719d96815c46e2c07ddac6bc8fb6a66f4"
+  },
+  "item:Strawberry": {
+    "sourceSha256": "0dfcc905b81496e2d798877685f4aef31b62b90130fff995154a4709d05e2581",
+    "sha256": "81334845d83b8688ba63a30a33aabae7de92eb2cb3f876a2d52c2a58939368a9"
+  },
+  "item:Blueberry": {
+    "sourceSha256": "452421cebad9ce9636cd299a26a4bdb247d016ac52c38ea6de006fa951c8bceb",
+    "sha256": "8d8a263e0ee467f487ce96c2181a91f4c0a8880499d53abb53c702f6c4077020"
+  },
+  "item:Pineapple": {
+    "sourceSha256": "367e6d688da253ea4a6f0a0a7228811b8a93696a0f2b6718912835a71a7966cd",
+    "sha256": "025c87a269cc77de50182cdceafc210819fe8125cd643797d1406677aeb8f84d"
+  },
+  "item:Sunflower Seed": {
+    "sourceSha256": "f876bd9e1b1bbbba56c916144140d3338b082d3d8f23bd2aa695102f9ba6214f",
+    "sha256": "deeb7c651b60c549fb99e96a8062833bed053b90eb6522a81e0132d17d2d0c4d"
+  },
+  "item:Coconut": {
+    "sourceSha256": "39bd29296863c150a9c8b930bafdf305408ca37739ff466aa2b305063da4841e",
+    "sha256": "858e086a2316400c242a81577662d152107b15808b29d6beda91cf271c6dd4ff"
+  },
+  "item:Moon Charm": {
+    "sourceSha256": "9847d07f1ece28f694d93372e2c8c08237278d4a801f0c5c80023d09e298f6f3",
+    "sha256": "8bcaf89c852a22763fb17de2f9d91b1d6559d76771a94024bf4b8f6c31daf4a9"
+  },
+  "item:Magic Bean": {
+    "sourceSha256": "5a6b218151b62dd8ebebe80150da5cc4d380a3ed8185719bd41004d04a04ca07",
+    "sha256": "87bf1565a2eca3f988497af9161bbc6ed8b1e3726906d9ae062e6e0efd692a02"
+  },
+  "item:Glitter": {
+    "sourceSha256": "2919eb6eb4631dd1b39f68a0e3eae1ee090346189f6fa05ed75dc1f570bc7e6f",
+    "sha256": "2a114f2e5a608acfab93620e4f843713a9fbf3c9d956cf7981ed6877397607e4"
+  },
+  "item:Bitterberry": {
+    "sourceSha256": "f05b687dbf3bdcfc5c28206e16c0955d14a6431ccfc99a90cfb86e045aecb564",
+    "sha256": "fba229effea6166f8ea3329ee3ae6f9354f5244e39b48379de835fec8652ec7d"
+  },
+  "item:Neonberry": {
+    "sourceSha256": "5e7b361005be41ef5b6007f56d318d6ec0eb81e4ff2c00db6a2b1f5f580a8034",
+    "sha256": "6f0fc8229fcdff1b6e3a181c91c0c57561972a566e07b9dc1ce39f04ef385aa6"
+  },
+  "item:Honeysuckle": {
+    "sourceSha256": "8d092c354a9aa1c5684a60e17633ec6a02985f6761ce68ed2c90efc751a18f9a",
+    "sha256": "7a46d6fc331c012c68325fcff2063a3ee849f74dc0670cbd767604d80f426ae6"
+  },
+  "item:Purple Potion": {
+    "sourceSha256": "2c7cf9de6a7d882f83a01b6e2ff2af1282f254d2da5ce7ef8d38bc8d848d2c86",
+    "sha256": "c300c5c5c064e686925b7fddf833d426ea3e4ccd1e5deaa7669fb392620c2d13"
+  },
+  "item:Whirligig": {
+    "sourceSha256": "b3216d9ac08064c3d37cd0b8ef0c86d2418560d97eaf7dee1c367c4ec9280b4f",
+    "sha256": "7cc69452ccc1b4db315b36abfd6e42e024f1e62967925dd2be83af25dd6bb256"
+  },
+  "item:Field Dice": {
+    "sourceSha256": "9b473c9af2883e057f77239f226fbc3790b7c0dd2d14e7660e59441c2e61a52b",
+    "sha256": "933e404741c06df5c7a000778d0d048c48d4d6a04fd862bc7f37d6637d1e473c"
+  },
+  "item:Spirit Petal": {
+    "sourceSha256": "0eb264c5e0526ca2b59dac6bf4524273a67da74d5766631276b7f7fc1a0694cd",
+    "sha256": "6ce39079814f5e133fe661374a90abdae8bf2ae6e1e30ab8b3d15351401693e5"
+  },
+  "item:Diamond Egg": {
+    "sourceSha256": "09ebfbf92ee9918de560a49c04e8c6db213261f501aedfdf28e17baea1c17f40",
+    "sha256": "58b130b7209631846830b1b28199d74b7254eb98303a845e8df7db31d2b02e77"
+  },
+  "item:Gold Egg": {
+    "sourceSha256": "fe86133766a3cf58fe9b47ebd3ba719e0cd028e58ea744bc815a765a41ed88db",
+    "sha256": "a219b8a5f862acc164d8d5900091d2e2d949754a1fdaa3df7462a2f0180ddb0d"
+  },
+  "item:Silver Egg": {
+    "sourceSha256": "a95a148298c68cd8e69f454d03c27ad1845655091a4b03e5abeb8f84bdd525bd",
+    "sha256": "15dac8f462c171577efbd030845a2f0cb446eed228b65839c1f884f3017e05c7"
+  },
+  "item:Invigorating Vial": {
+    "sourceSha256": "977f629078482e814891978afae0a6848a001769d5dd782d77994e61cb5eed6a",
+    "sha256": "69798fd57daa1ad46f533c0d23f05d747fc44efb8bb133474f68b04330f619e2"
+  },
+  "item:Comforting Vial": {
+    "sourceSha256": "9b3e592302f1d1c48245252551e6c013c57735b3f275c147c91f13177e1c67b2",
+    "sha256": "04cd38b286ca64b72cd640b353d4d7adf688a1af1c7eec377518ce55c83defb8"
+  },
+  "item:Satisfying Vial": {
+    "sourceSha256": "9c23fb88168bed251c744a8496924e4600b003f11d07100bccfd5c7ae0e1db5f",
+    "sha256": "a21f8009cb5c102e999f35c8ab2068959b8fcca2f94b69568e743bc13f460ec0"
+  },
+  "item:Refreshing Vial": {
+    "sourceSha256": "9df9a6cf41064926bc44cbf07afc3e06e7922b55a1af29e8eedaf3c20647188e",
+    "sha256": "4744784494972483997f50ca5db42a7f0133b16c6dd8fff9cea6f855afc65702"
+  },
+  "item:Motivating Vial": {
+    "sourceSha256": "f1d062f8266364dad2cfc9ba167df04c927b4362dc8346672cce0e7dd8f9b575",
+    "sha256": "d98c557611759b8ea8e8c12750e01330a2083b78f877cbbb608e81e17f8c37a2"
+  },
+  "item:Beekeeper's Mask": {
+    "sourceSha256": "89f137aeed867c3fbae61af806d8c68081b9110ccd083d4045ad04e06a5e9eda",
+    "sha256": "2317e450ff466b103a281b5d03ad92f1284805c52297a424c72fa1d368ff0a65"
+  },
+  "item:Honey Mask": {
+    "sourceSha256": "c1a69cce56907a32ea1cff95f60fc39c952133fe9fbb88ddde02f001e1fdf465",
+    "sha256": "a94de7620c80ca54300e95cbd9ef21d5beb7b7a3ded3c57e767d58a6c5951d16"
+  },
+  "item:Bubble Mask": {
+    "sourceSha256": "7245e67e1812084fd9c835a99cb652a7fe10cfa806a7337c30238f18bdabd0ce",
+    "sha256": "3241d39480014c7db512613323fa3eb09f2fd7a33c9d6086333f48ee6056a00f"
+  },
+  "item:Fire Mask": {
+    "sourceSha256": "1c1d3b6d4517d3b63bad44744bf937044417933ee3c564ef8930b7f9eb837954",
+    "sha256": "617dabc418c53bb6cfba564adf0b439a94482757d8f1d18e83f8b785959c5de7"
+  },
+  "item:Demon Mask": {
+    "sourceSha256": "5f278ec246471ee4d042da2b7c5a0e021dacbbfdfae3e5b26cc929b03b392671",
+    "sha256": "d72cb4b4dd3e1e29ed78d37339398cebe1bf1418ee72f4f7f7c1727148aae266"
+  },
+  "item:Diamond Mask": {
+    "sourceSha256": "dc87b854a52dae251391dfc716a2edb4630bb90610ebb8082be27eb54403399b",
+    "sha256": "5e390cfa6f34bb10e28bfa82df4b9406df688b968fb6b2f05ba662395bb3939a"
+  },
+  "item:Gummy Mask": {
+    "sourceSha256": "6b3c876404e57d67095965d4d687cfd8d1ffa8eb99bc7b93cf1d7dba897caccc",
+    "sha256": "0874dee6d13a85bc4820a13ac1a90ba506680bb21ac27d16f29da531b753dab2"
+  },
+  "item:Honeycomb Belt": {
+    "sourceSha256": "34fe7995b7b14caef5d2f6cf8533e613c3671485b85de8e637ba243f898cf62e",
+    "sha256": "913b53bb7026a69e63f96eafec54cc52da440de4aab08436035d77b2e9085e78"
+  },
+  "item:Petal Belt": {
+    "sourceSha256": "3ba9ffb63c70a35e9f2a78bf4e10d4d8261322c1588286d9ac0e91209b951f2f",
+    "sha256": "345935db037a302173fcbec5e88883723f571ccd6afb2697e498f02fa49a8402"
+  },
+  "item:Coconut Belt": {
+    "sourceSha256": "50d89f2c451d68bcf35982b51d7eda7e4c96fa62ae99d477e2b31cea9ecca093",
+    "sha256": "56a32ba780476a75f54df4dec37fed9f8801db3860f30d395f335ee27dc5f77d"
+  },
+  "item:Beekeeper's Boots": {
+    "sourceSha256": "2d08cc33580036fce67314507e7ac53b0919148bcebf7ab0b07303a0332754f4",
+    "sha256": "511f09102837618c18b86d09f0e4677ec71023c9338851fb2be545daf5c211ea"
+  },
+  "item:Coconut Clogs": {
+    "sourceSha256": "679512255d241477cf5b2e9d4509a36c9c116347c46db32bf792d5dbfb6f33cf",
+    "sha256": "c2803f4b557a19b4aa7c3df9c48e8785a6e8cf7bedda8a4e74b4c1b4d08ccfe8"
+  },
+  "item:Gummy Boots": {
+    "sourceSha256": "1bb55d13d01264936fbfaa81d90457c02576a853f6ef2ac09597a8a5eb8cb011",
+    "sha256": "4f5f16e837e84c13d2bd13c16e31b56b40aa108edefd93a641266ca7cad15467"
+  },
+  "item:Riley Guard": {
+    "sourceSha256": "cd5341b9619f01bb121c3be308715509c8f116e3360c506021e19020f5c8eac8",
+    "sha256": "864388067e44ef717b58ad75819590c9a332eb2b83b7be3609614b352e181b35"
+  },
+  "item:Bucko Guard": {
+    "sourceSha256": "e889ef7b8d07a82189a3d8888b1f145ddfb106476fbce6287728feb016e7c4e8",
+    "sha256": "ce16d8b53d5d894edc47b725d4a5fd422c94a48e0d68da132c934d771717d92a"
+  },
+  "item:Crimson Guard": {
+    "sourceSha256": "fd8e1aae44da50ed98a3924cd36b2a81ee5ca6d091361098a84163de6a5ca120",
+    "sha256": "ce45da56c986eb8d68d91e3bd0572dc07ff1e7921985fbc09350ca0cb70c7fd9"
+  },
+  "item:Cobalt Guard": {
+    "sourceSha256": "5da6e57221b5229b7fd6bcb6b883784007dfe278cd8bd644cc350868f65e635c",
+    "sha256": "49093939b8e3c6cd6304e2dc71eb70ebf711123bc8bb0072bbaa4b42997706b3"
+  },
+  "npc:Black Bear": {
+    "sourceSha256": "9e110dfb15f24ce1184bf61848b47197a28fe1221d5724b9f3be993f80b38b59",
+    "sha256": "8a25fcb7bc1de56928198e0a17ccb795f1a69a868ee4ff736fed261669128233"
+  },
+  "npc:Polar Bear": {
+    "sourceSha256": "9dda729a562d4e32c2f55c42c457bd19da1d7e05dab4dd81dd287419718dfd9a",
+    "sha256": "6e969f9eb7555f26ad0a1f638229ed49c9bed300a4d935731717aded9b06e9fd"
+  },
+  "npc:Dapper Bear": {
+    "sourceSha256": "d389c4e47e5221c449285424f1cf617fca31694326da32a20777a53d5c7edc75",
+    "sha256": "d9991f1dadcafbbd44538445198197d2f6ea22bda7a95ee8b0a3b332e92133d1"
+  },
+  "npc:Science Bear": {
+    "sourceSha256": "1a77cfa1f0d969c59e43c5b99611217ff681958e8afb311bcbdb876c87f27761",
+    "sha256": "d0b074de4be6ba421f6ead19da5f842caabd728a0b987dc6a003b355e1563983"
+  },
+  "npc:Spirit Bear": {
+    "sourceSha256": "9a6d1186060a260bdc4726a9a166b0a22a79e1688b8783028f5fd91560bed927",
+    "sha256": "b1e56f2b5db6db98dd320238af1c9e9a4d080575a311209277799d07196c71c8"
+  },
+  "npc:Brown Bear": {
+    "sourceSha256": "b8152aa6eb041a3da1211edfe0826c727135512220f7832cbb79715f68b35563",
+    "sha256": "1bb846b4176cc070572bd49dbd871aa3ecaa463f96a4722673961c518cfadb11"
+  },
+  "npc:Mother Bear": {
+    "sourceSha256": "edb8784ca9bfea46142773d4803b0aaf8506d838aed37f982ddf5c25bc00776d",
+    "sha256": "b492355e56cfbf536228bcda2e270f2b3ee1fbc77a77c0605821ec5e03998335"
+  },
+  "npc:Panda Bear": {
+    "sourceSha256": "668ec94bc994cc0c8c6b9c94a47dc4b6e110dc3c2223b7eb6d7f280f4fe0b482",
+    "sha256": "4204596ece53776bbcd3837ce9744e977df41772c9a135b0cd50c2563f2465db"
+  },
+  "npc:Gummy Bear": {
+    "sourceSha256": "0ab1d0d999d737378baafc09b8be9a49951d94d2cf5276176be4948027b10115",
+    "sha256": "dd4133e78759bd234d843c0e9f3e63893cede1ea85bc6ecd90ffb74d683f38b5"
+  },
+  "npc:Bee Bear": {
+    "sourceSha256": "f638d89242975a92e2334df9135b7caaf39937b72bade1724df26436a731d56b",
+    "sha256": "44fbe2ea899afa5dbcfc89108812b66371424363d2121371ad9bc9ec855e323b"
+  },
+  "npc:Sun Bear": {
+    "sourceSha256": "635a8e20fd3bbdc2ebe87a995cbef0f54a21adf045e79381e6ae178dae20b8cd",
+    "sha256": "7bd6e6e0976b26811e47197500b8d92e2c52445ce2ab818658568317b67553cc"
+  },
+  "npc:Robo Bear": {
+    "sourceSha256": "8b07cb425246b3e22fbd2a0b3e3cddee3f7d742f691ea9b77bd9dfb1d308ebc5",
+    "sha256": "edad16e741d3540999bb434e95041729328033fbf99ff37f7947754268c8e2c5"
+  },
+  "npc:Stick Bug": {
+    "sourceSha256": "fc8db34b833005a5fcbc2e35da56c1763f1b3c032a267ba3903dd069ee42f596",
+    "sha256": "9349c28b9c3228ac881a25931432a0cdba86a2f215d9d1aa1805c3bd1a2fc24c"
+  },
+  "sticker:Tide Popper": {
+    "sourceSha256": "1008f66f249e91f5eadfc8b20fb8b9c002694aa53b4d4714b18991119d3ff21b",
+    "sha256": "34d9ea0b884d81611e1f2c4d7138c0c9efd90e80a9378ca231837a18850438f2"
+  },
+  "sticker:Gummyballer": {
+    "sourceSha256": "79154acb7f41dbd6ccd041a1f3a0b1cd62eb4cc00b9234600d9daff63ffe3140",
+    "sha256": "983636392e7cda9e6738805765d6e385d29061c22345279f8aa02ae3efb672af"
+  },
+  "sticker:Petal Wand": {
+    "sourceSha256": "bb50165c75114466b6c908095dcc6827eb2c6a2966ed3c2d90574ad2895c6cc6",
+    "sha256": "be532bf55f41494724f0548502e6f99ae78f6a0c3044f53268cd2b3abeff7ae8"
+  },
+  "sticker:Porcelain Dipper": {
+    "sourceSha256": "ed5c4bb32a1b5b21af6be5a49f1ea6a3141313d6e8a13f1ddd60ffc36928e378",
+    "sha256": "0e3e745c0ceaf7d9d93c79c5a8bdb877090cc6557d46151f79230b9e8441ece6"
+  },
+  "sticker:Honey Dipper": {
+    "sourceSha256": "870146082724b60d36b2474a76c4a5c86993f5c6d973c96bc13721c9edb09068",
+    "sha256": "06506804a2b1d6cd6b744c15cd5eb3d965bdb743dc78b8bc2b418c8e9b93ea6a"
+  },
+  "sticker:Bubble Wand": {
+    "sourceSha256": "c73ce93ddf38c5590534c75a50ddd3b097f98bb6de9914853c56b095f7911f1c",
+    "sha256": "38ae2cf3f55b0f3cb50d6082caf8581f8be1eba38b826d24e0128a86564d4c64"
+  },
+  "sticker:Scythe": {
+    "sourceSha256": "723daf0d5b830145a2f615509d4939caa31b4c63f5a9e4971ef57ca7088facae",
+    "sha256": "9669c40711ae7879e660272f991fef7ae9d54a7e153e344c9eb5c6330913c3ea"
+  },
+  "sticker:Golden Rake": {
+    "sourceSha256": "bc02108140a4f87ae64735ae07f1af5b13f189867e37c63a4a87ae33552dbc5b",
+    "sha256": "efce03c9f43a1fd33767bb1578d792e77c842e66b2f03fed48f0ea7cbbed8940"
+  },
+  "sticker:Spark Staff": {
+    "sourceSha256": "95fa8a88f15f63b6927bde4a768059ca99440417bb853d26671faea2e4a378da",
+    "sha256": "b15bd2be892a994300bf52b2f0247083548a62cf720d92d03a35525c0bd2957d"
+  },
+  "sticker:Pulsar": {
+    "sourceSha256": "57dd8345a1265bb7a9c52f1c517598660d9b69145a6cb675146a0f70b6ea7264",
+    "sha256": "d33c00e3dd5fda62510c2c69c617a01d328c55808f64f04154e77462b8bf5559"
+  },
+  "sticker:Electro-Magnet": {
+    "sourceSha256": "067437edb37f6a16d502c748edd2259750dc8f4463805ba1f04f2eeb9cea177f",
+    "sha256": "c146a3b235c18219934112b100aa01b695484568f2e27dd1f758f9e66f223494"
+  },
+  "sticker:Scooper": {
+    "sourceSha256": "79707d1d4ca38062b32c3b115a8fb87a91d453d283e8e9c711ed3ddc3f7525d5",
+    "sha256": "9fbb9ebdef14b8ba37812b4fe20c6225678c932009815e318a9ff3d7557820b1"
+  },
+  "sticker:Rake": {
+    "sourceSha256": "6a974e74c42031993ab57d4b153029d805e9e6043bb80937edaa5fe7115a167d",
+    "sha256": "3647f81e6db56ada6dc9cf86c3d9757a2d47a407d400e361e0a4ca4f8320fb63"
+  },
+  "sticker:Clippers": {
+    "sourceSha256": "f94d628072893a06d4c9f8b08bdcb568c96f307c1bbfe1118e443d69baedfa48",
+    "sha256": "e3067627c11b2bee8dfb4383697d8e69077acb6d51236d64bcc3a4dde6ade2c3"
+  },
+  "sticker:Magnet": {
+    "sourceSha256": "2e758821f7860777f4abd17c2cb1ff18378ebe6ed16aa2c2acdfaaa4dd3cafdb",
+    "sha256": "01fc74d1b451005feeb656e8fa7ea5f4a65af80d26d3411113957c1133720f07"
+  },
+  "sticker:Vacuum": {
+    "sourceSha256": "2047e7c502a0eee428bc044e8522daa96e23bbbb4b375fe0e3c0d91b7e55ff0a",
+    "sha256": "e190c471157d7053c8ba3657695e874a6cbfa10f30f151fda1f7e70bc490f137"
+  },
+  "sticker:Super-Scooper": {
+    "sourceSha256": "d2c5d4474bb55cae905c7ea73f8c050e4761d7cbd9b94c29a63fbf1adb4d3a9c",
+    "sha256": "cad2d0204c2a846700d6dafc4cfdd6453af8eec85b03cf788c16c277af6e47b4"
+  },
+  "sticker:Scissors": {
+    "sourceSha256": "4ed3cfdb4e79c28311be9f4a861391f76073a17e5c5375cc9d9b450f51a1ec0e",
+    "sha256": "950b154b4418631650a20d6078250ed55d7e36c5569070fb91fb308082af88ed"
+  },
+  "sticker:Cool Backpack": {
+    "sourceSha256": "7aadc2facf5cdfefad20080b8d45a12f123037b53d1d55ef495bcecf96f99968",
+    "sha256": "6ec0557532090272127958da9d8698981459a11b27a3765173b43e5e45650aed"
+  },
+  "amulet:Bronze Cog Amulet": {
+    "sourceSha256": "4480187459b30538c6565607fc1054552cbe016c1682c6f7ad24286dd1f43a9f",
+    "sha256": "52a7aa15f9c56125c81871c0d5385cf12dc6be12b6768cd1e0e49234e132e68e"
+  },
+  "amulet:Silver Cog Amulet": {
+    "sourceSha256": "649cabd0ad731e72c502407e1ba90818eb27022aea215fc07ef1624f9e0a8aa9",
+    "sha256": "9a5677821cbae08b129e650d6da2bfef4920f2d15013d373cb6ea4c129a711e2"
+  },
+  "amulet:Gold Cog Amulet": {
+    "sourceSha256": "56fdad14e630f2d54d468d31e7469ac5b0d226336ea510c789314c63eaa17946",
+    "sha256": "35b7a6e2111b9a53c0732e9381c919eb6e773328f5252b0bc65da0d3d5ba2bd7"
+  },
+  "amulet:Diamond Cog Amulet": {
+    "sourceSha256": "357dfd7994aae22922c942c73b0ced4ac9159c7b32235832b58e9401d9a41b6b",
+    "sha256": "1d5cace90434a18db6f8aae720c2177ed88dbcd11bbba3938148e46e12882fad"
+  },
+  "item:Jelly Beans": {
+    "sourceSha256": "3bc2f7d6ab8040b9be6a5fb84f3c895550508387248f9b4e1e235f49d1b3df55",
+    "sha256": "28692ae7afc5d80d20cca54b99524d3fbb0de345fe29c923853cf1aaf742f320"
+  },
+  "item:Smooth Dice": {
+    "sourceSha256": "3080238ef5ac7bddecaf56309c9ec3bb687f27ab93d4109f4284020f8ddea10e",
+    "sha256": "d25c7774a20b84f991becf27b10cdab7651bbb4b02b27fc393518d3a68c73268"
+  },
+  "item:Cloud Vial": {
+    "sourceSha256": "5eaa0ad47a25e0c1bd6f094b37d6fad8606141807a2dc6925277a600a599543d",
+    "sha256": "d22c687539726b51f586cb0a2e37b0ad7010609719eeb7dccfd7068f5053932b"
+  },
+  "item:Snowflake": {
+    "sourceSha256": "e045bf317c43e8817f224632134f32f8372cc9e020a699a44cf6a37fb0008b70",
+    "sha256": "14dc6ee94c567313d7b034d1f4882062c3045cb237d408f161df2ffcbc1da114"
+  },
+  "item:Gingerbread Bear": {
+    "sourceSha256": "320663ccbb72208e1604e531a3c5eb4fa319f48074b5068f33f918e56d6cd447",
+    "sha256": "28979dab022f25e82559e7105fc30383542b28b561c1e591a01cfbc7c145eb07"
+  },
+  "remake:Basic Egg": {
+    "sourceSha256": "4c73a1c3980f9c7f1daa9313abb3d939182544b38da01e0b3b4fcb2b464a8eaf",
+    "sha256": "b029af0860507edaf7c65efe6d053232511c1266f8edd0ac8eb4f336b6cc2dd9"
+  },
+  "remake:Mythic Egg": {
+    "sourceSha256": "f2064ce755b6030065437936dbab8826d2f221223072d86cba76848491df93f9",
+    "sha256": "05a6ac41596b1e1c20aa537fc69ed4c29768dbf073baf7c24802f655e473f8f6"
+  },
+  "remake:Present": {
+    "sourceSha256": "79bcb87534ee78a121e301dbdd079bc0be267261b43e76f274ffb69a7df49de2",
+    "sha256": "e451eee740f85958e43c9c290c356ab30a71b4984492bf60b069eaa3bb27b7b8"
+  },
+  "cub:Bee Cub": {
+    "sourceSha256": "52a842af25336d2b0cce55bbc47c9203815fd7f42406c2e8d3f4bb6dd017573b",
+    "sha256": "dedb0c853c1c4594f95c5f14bfc3531cf3255ece82aa63fab587f6c2ba2bfd26"
+  },
+  "cub:Snow Cub": {
+    "sourceSha256": "4c512a4ec84be6c1776d3aef89f819d668b4fe1b504f9343394edfb1f1d9af0d",
+    "sha256": "4e5f15f5d2dbf982ee02b866a3114c3b5fc3c686ee6d745f53f54b37d0feb505"
+  },
+  "cub:Peppermint Cub": {
+    "sourceSha256": "84abacfc6393e092559b070a5e68d830ea05a5914445f690e40b51b9861f91fc",
+    "sha256": "e563750f46a308d748741f121b8d2092e90c543d0178e0e39ccd8c383337d946"
+  },
+  "cub:Gloomy Cub": {
+    "sourceSha256": "cbfe485e71a8b9c62994f4af9f7bcb63293587a7c481f3cc8774e08a7f0759ab",
+    "sha256": "2881b49fb98e80184955c992a7a0474662690e06752a2f97b637c5fc40ef49b9"
+  },
+  "cub:Noob Cub": {
+    "sourceSha256": "36d95658b6134ef5e04eddc35d8196d6e5860f496540ea9c1bfb88c4b9466081",
+    "sha256": "f69bdce219a239ff0ed77af9d2ea5d1b5b016e0dfc54ce504834a9722942e7ad"
+  },
+  "skin:Icy Crowned Hive Skin": {
+    "sourceSha256": "2cf7f98eb9f442a1cad6910c660dcc59f9bd4be08b2efbe887dd01cd91a6921c",
+    "sha256": "93633a8f1a8429cf120f8c1f227a9f06ead4addad8d3473c2c2be5796b881d78"
+  },
+  "cub:Gingerbread Cub": {
+    "sourceSha256": "a5f59707ed5bb2bbb238013d4a60400ef2c8714acfc42d27e91b215e0936fa0a",
+    "sha256": "7c38c1ff4fac1bf074e942c57196b4217b90ab0d35b7e1e0c3b21ec3d6e139c4"
+  },
+  "cub:Petal Cub": {
+    "sourceSha256": "0626400bc34e2650683307fe8aed18af52039689465aae4b4214f386c0d6182f",
+    "sha256": "a2a4bcff853fbfc281786fb5cdc2d6f90232954afe438fcd0893adb0a4e834ff"
+  },
+  "skin:Wavy Purple Hive Skin": {
+    "sourceSha256": "11a81afc65f4ff70638c9d9cd900919957cbdf2796569ba02795579a8793acc6",
+    "sha256": "d1a5253a6cdafd422bd3609a977b0d89321fdf157a11e11f4efa8cb147df4b74"
+  },
+  "cub:Doodle Cub": {
+    "sourceSha256": "635afdbff795efbc7baa790a9e5c615d6bae950075d16a42d3ad7b1270b32464",
+    "sha256": "23c32b9cff048fe5bf3651e0fe292ab5276270cfc5391845077f2b18314e8cb6"
+  },
+  "cub:Brown Cub": {
+    "sourceSha256": "b6b048ed45b92ce45e8471e0f3b5aa967c3b6ee4b65b6a4b5cb3f6bd3066a678",
+    "sha256": "da80e29d3a255d559b3909e77f4009ee2ed5a7b00bcf7c3c2104cf0abd0bb3ee"
+  },
+  "cub:Stick Cub": {
+    "sourceSha256": "7593607b5bafb26fc9d531629c3bafa5b3055bbd1a7a56d47f164c6bac664ddf",
+    "sha256": "36db46dd3768acac61c674278a728dc17f434136ba7b5d63e8751dac527d0604"
+  },
+  "cub:Star Cub": {
+    "sourceSha256": "c8e12cc6149c084cd93560314b30ab68a3fad6b2ba7d9bc5d9dba4236865a35b",
+    "sha256": "a3d6db42a539b8d856b1f13fc8a57358907632efa3ead96e8a04c03df150d6c4"
+  },
+  "skin:Doodle Hive Skin": {
+    "sourceSha256": "f9d839f2d900ea326943ba36d99e53508d5d12b0e6fbbcc65d6aa177829bb603",
+    "sha256": "e41362962ee6a166367862cc8589b9ab458e9f58270307c8e30bd6d6a4fa23fd"
+  },
+  "cub:Robo Cub": {
+    "sourceSha256": "ec792c863c09b4d52692c0bf8b5dd8e86b51e4b5c6ff9f4f2d193deae42a7886",
+    "sha256": "c1f8db07af74fc7938f8e7f3d66f53d0607da42ac4a1e0a2a41e1ca6cea428d9"
+  },
+  "skin:Wavy Cyan Hive Skin": {
+    "sourceSha256": "3f53514c9e70169484afdfaa245ab73f52e4656515767d2f0b19d61bf7495270",
+    "sha256": "a280c1b3867f7f4938e297204d93bd5212eea76783bf8e33d55601f12abcdadc"
+  },
+  "skin:Wavy Gold Hive Skin": {
+    "sourceSha256": "d2c4d79c8fbd5f235018ecdf026f93d1aa209c91c3c38985bda32fffd90ae857",
+    "sha256": "697e286cdddace410924d2ef298637e1d9e0ad4e8ddf1f0cafd29b8ac39ca0ef"
+  },
+  "skin:Wavy Festive Hive Skin": {
+    "sourceSha256": "510318ce0f4466ef9cb6e554c2ae8d6d9225c4bac95e491ea7f620189a4aec08",
+    "sha256": "4f0389d16f5c7c717fd82485bb1af14008d93efa3e9a7601ad1d83913cf8bf01"
+  },
+  "skin:Black Hive Skin": {
+    "sourceSha256": "3f6757d571e9d0ae46f168e726ac4483160ca39b243400ae5903d95c2c08ee4b",
+    "sha256": "6da42c6984e0508b2f7453cc39a05a4ff42a92749efafd57247c9148f58e204c"
+  },
+  "skin:White Hive Skin": {
+    "sourceSha256": "0be17c07e758efc187212bfda6e0a1294f330a8e59c9b750a8b22d90061704b4",
+    "sha256": "ecb30f27e527e0f5e6856b40d004974e1c9bb6196236558f56bb0dd0cdfc62ba"
+  },
+  "skin:Blue Hive Skin": {
+    "sourceSha256": "d97f6bb9690eeb2c422b4044bfa06aa93d65aa68761f4ef37bb108198a900db2",
+    "sha256": "cd8c55e48010110af698c26805b5c26a0c19050af09c1ce250fcb9037e2a7ada"
+  },
+  "skin:Green Hive Skin": {
+    "sourceSha256": "ce83c767a0e34c16a660ab2150fe58cd7752f9695e796a8836bbc60ae06684a3",
+    "sha256": "23b5d41ed025f4054660d4f4a6d1a9ec0422771a713b9fc36b088b27a7756e84"
+  },
+  "skin:Pink Hive Skin": {
+    "sourceSha256": "5e7a95a1c0fee9fa4b0b6b811b6e47ab126caa897c0c04b7a50bbe6a9f5b7732",
+    "sha256": "497a97fa0fc34f0c8f00ebb93ed7ca6c4320707aff86760d82e0e1051a8401b3"
+  },
+  "skin:Red Hive Skin": {
+    "sourceSha256": "c3479d9db49cfbba615a852ea7f7085c7960f12a2acf1907e7fa13d837704c7b",
+    "sha256": "e1843f01b78b03f12ee0a6487cf5d850b1c639833a1fa4ab90ec244493af951c"
+  },
+  "amulet:Bronze Ant Amulet": {
+    "sourceSha256": "d57ed4855adc479bd3260915d8d053dc7fafdd891dc1eb83ff0952b2a20463b6",
+    "sha256": "c2408e55857fc33e7e32de070124334c79f0a26f06e029a6c4a6da573bc428d4"
+  },
+  "amulet:Silver Ant Amulet": {
+    "sourceSha256": "eda22f12b2927e26341210e96a91d6e6f0f1e357dd2135f0472011ff0e017357",
+    "sha256": "8c9711c1a166dbbb4f9226c7ab28b79787e2477c5f60d5378343b0b89d85c667"
+  },
+  "amulet:Gold Ant Amulet": {
+    "sourceSha256": "b376e4e0793d7e131413e7111d2b6d6a1fcd3ccbe672c97b02d99b73ac73efb9",
+    "sha256": "eae572db2a22719ab457770fefa91851bc50a5d2c06c0ec18f3264cf7788afdf"
+  },
+  "amulet:Diamond Ant Amulet": {
+    "sourceSha256": "aa9a693a9ae39747c9a82fcbeaac2538786716ecd3fceb21627acd29ae17d0dd",
+    "sha256": "bbfee12987c3a835d7dc8610fbdaa07d4ae482ba8bcfb29bd5efe63c34e85a5b"
+  },
+  "amulet:Bronze Shell Amulet": {
+    "sourceSha256": "93fe1187194764696da7fdca74c0d61590e6008c585406b3e17525eb31579ddf",
+    "sha256": "b7bc3b0955f4c607c66e5d5e4ea2d7dc3745e8f609d3f0c0397a594f0c1bac1e"
+  },
+  "amulet:Silver Shell Amulet": {
+    "sourceSha256": "298220caf9f482ee9210c43a8771d92fab65af545294ed8b4b1fa9515ed5b1aa",
+    "sha256": "4d585874a7874dc531d52d036f84d7d0170f2344180e5cfb5929ac58676c4da7"
+  },
+  "amulet:Gold Shell Amulet": {
+    "sourceSha256": "96760e6ccdc86b28560265f1c4ba247efb7a0978778d5cba04d2a4946495a57d",
+    "sha256": "570e9447b530b11bad3e7158bd4fad9995e7d99d33ea54fe45d092846ad9b3e9"
+  },
+  "amulet:Diamond Shell Amulet": {
+    "sourceSha256": "b1be2d91d7b1a855f743c4b16521ec863774865333fcc745e2a55e74234420e5",
+    "sha256": "efde513c609311b63d42adf8287d670cd0ada7ee4bb7119b51e07d3c512cdc8a"
+  },
+  "amulet:Bronze Star Amulet": {
+    "sourceSha256": "61d00bce730f2a1aa081e6f91ff6790a0260fb487b8f4e9757e6f471c204ead9",
+    "sha256": "f84baf0ef24a0366a3775dbde1135600b5d009068d5bf2e13e20539f4fd99c78"
+  },
+  "amulet:Silver Star Amulet": {
+    "sourceSha256": "3b281601e2d6b635cc56e97e116dc65549a33db417d5781c88cea3ec714b1368",
+    "sha256": "c686b1b389ce006b20c912c3369583f36d99dea369a54d6241849223de974989"
+  },
+  "amulet:Gold Star Amulet": {
+    "sourceSha256": "c8958b6a18c9d417bb021abbce90a2fbb3fcd7616fee6102fc8ec60a469a7c9e",
+    "sha256": "674f480e2ae532b84d7ed609f54f408ed5ba9c5ec744eedec59a4be541229765"
+  },
+  "amulet:Diamond Star Amulet": {
+    "sourceSha256": "dc7a74bdafd1509574687384d5431fa60469d1d4bd4b75fe85c90b7545496254",
+    "sha256": "f95e7b4c08ac6a7654da7562a704592899d00f13d1833d7e7db75d71ad075b2e"
+  },
+  "amulet:Bronze Stick Bug Amulet": {
+    "sourceSha256": "11e0e2c4024855369bccfd6b6d4b5daa16bd8dfdac7626ca4515ebc7d483d7aa",
+    "sha256": "144fd6565027865c74cc05fc3e210174e3a9150483a9385f0e903d423cd48a50"
+  },
+  "amulet:Silver Stick Bug Amulet": {
+    "sourceSha256": "c024411584ed2a5e720e854128b63910a823a5d6e2dc5bc4e5161a47d4ef545b",
+    "sha256": "614e13b3214892df9a65b1b9b6b3d8558915f0db5c2e4c4274e9f3fa2cebe427"
+  },
+  "amulet:Gold Stick Bug Amulet": {
+    "sourceSha256": "f153ba7d6010e6b7ffe41d640fe53e6aed975e2102c5691d5a0ef4b8d2f8f656",
+    "sha256": "23d3c5a32ab86a661edfc09f7a6891ccb295f19ee142b08d0e3ccb3d5f28960f"
+  },
+  "collector:Sticker-Seeker": {
+    "sourceSha256": "06e8a1f353b4937b92e28d56130c81ebebcef581afe9267c4ffa307d7ebaa0b1",
+    "sha256": "99acbb793516e871e8262892261577b6ac1eebec0638c1ae135f6e58364e55d4"
+  },
+  "item:Basic Sprinkler": {
+    "sourceSha256": "29993e1fccbdcf0137fc0d143998c66d679d715b4620a2008f64693335fbfef7",
+    "sha256": "b2314ffdd31716e042e1fd13193b48739d9affa146b954e4d478ec35e9d55257"
+  },
+  "item:Silver Soakers": {
+    "sourceSha256": "b0922fc6a0e39769613c89a810b41d54f5a47ff9471795ec54b050dceb4a3512",
+    "sha256": "230e0f50057ab3abcf39e3e300a389103984ccf1f6bc010386c6ae59c28023a6"
+  },
+  "item:Golden Gushers": {
+    "sourceSha256": "64c9c04aa117bd52ca257679e6380ff8c655db4ec8fb9ce189895fe33f0e93d5",
+    "sha256": "4494d95dc027ea9d39d6aa4bfc4257ccd82abc81277349cf07901d7a65fb9b4c"
+  },
+  "item:Diamond Drenchers": {
+    "sourceSha256": "ddb546206b68f96fe4cd65b2ead1d2e2cc3b44a67f5a927a9ef2240d4e015cd6",
+    "sha256": "cb2d03c82ea13562982063dce88d819290b965690ac94c282c644812eeba5256"
+  },
+  "item:The Supreme Saturator": {
+    "sourceSha256": "b96307bdc640a8b4c0cdf1c9cda0520938fa689dd8b22d6daf96b5909cbb2f01",
+    "sha256": "c7dae79c7931f9422efbf8c063b0b3ac04589013f4569b4a5453ba87f7ffab97"
+  },
+  "item:Parachute": {
+    "sourceSha256": "628bcb4fa9d3183321bb0b5a73b2550f6db2dcd6fba16561d84089e590f76160",
+    "sha256": "c88bcc38d2b1706d9e9450c17cdaa2651810ba98004f3f85fd79487ce0add4d9"
+  },
+  "item:Glider": {
+    "sourceSha256": "b80c2f48b21c99e8f9032d0ff7ce6d9bccfbefa25f01c2de93433c636b54c242",
+    "sha256": "6daadab03924ae07c9dc86776ba8b9dfeccdcac9ac93da823650df21017d2d54"
+  },
+  "pack:Pouch": {
+    "sourceSha256": "e6c39d9ccb572dbab3086688e1cab6bd9b1e127db107b0d4306dee3220bf30b1",
+    "sha256": "b38fdfc8db9c720e8c5778ef39d97d99d5aff6371c9421d89f6ca68c8808a2c1"
+  },
+  "pack:Jar": {
+    "sourceSha256": "32f43996acd9fb8da3f91264a7c88f726cee935c5b7825c119d6429f1a0a686c",
+    "sha256": "fe61b414b5db84436e441938c96abf3c4da58fb69672f6c2d9ce86fe4fd6cc1f"
+  },
+  "pack:Backpack": {
+    "sourceSha256": "b21fa640a74ea2372e26cb91aa8c9a3f2bcf2a20c232383328bf30a457fbebe4",
+    "sha256": "5d94f67b0410cf60035bfd6ac7eaa6ee9080de66910f2adfa956b8858e8750cd"
+  },
+  "pack:Canister": {
+    "sourceSha256": "261064aef81976e38b660a4dd9d699f60ef9a09d4b18b767819c84c08db671c3",
+    "sha256": "e49ca0cc405d2c1ff84a96d72369557fcacc5d989edf04619d8d7f6310938364"
+  },
+  "pack:Mega-Jug": {
+    "sourceSha256": "d8ff467bcac8cdfe50af67e44795e6850e06adc8bf7207f88e2399694d44a3f7",
+    "sha256": "310119bccad6eb260cdf82220e0237dbf10bf7a127b904bc9f21d064049a4db7"
+  },
+  "pack:Compressor": {
+    "sourceSha256": "92e264f80dffe83c46bf46e4cb748301e46c32e6ad99ed3900d6b3cafd027ef5",
+    "sha256": "28b4cba0e606a1dca8f32c862d64ce8a6509db2fe8b6ca99aa7dd37913e5b5d8"
+  },
+  "pack:Elite Barrel": {
+    "sourceSha256": "7551f8f9ba18cd8d6c90981e497cba8b1a3cb1ad73ef4a745914f207dbe122b4",
+    "sha256": "4d301da3eb241039c56d0a1882ee42e8a720a14c731384b7c2f61b99b71dc3e3"
+  },
+  "pack:Port-O-Hive": {
+    "sourceSha256": "25204de836b9801c18f94ee974f5cdf75e4ea77cf153e0181004b4061fa79b9b",
+    "sha256": "eaba96e02819dd2595b1feb0cb01631bbd066eecb3c716b17c6e010f06470ad8"
+  },
+  "pack:Red Port-O-Hive": {
+    "sourceSha256": "f82a2dc09695c40586be1a51bd24a6446ba2dc12f376e463f4d5545761f53b5f",
+    "sha256": "99e7f1fa8af6e92729074b280e479512327e3671f97a1eba23b32a23e81d87df"
+  },
+  "pack:Blue Port-O-Hive": {
+    "sourceSha256": "ceb159e60a6d2effc0d72bb830f464c359238dfc999522f2814bd1cf4b7b4ece",
+    "sha256": "fcfee62dc8244a8470e7863e837009dd2242fdd20f92341bacd3dce23a6ea1a8"
+  },
+  "pack:Porcelain Port-O-Hive": {
+    "sourceSha256": "6a1c88040726979064deb5d13777d5bdea5ea7f1584619b7867f9a5378eeaaa0",
+    "sha256": "09a620853ca3a1d55ed2bf9f319e1524d05855342e5ddb6c6ff3d81db9fb7d6b"
+  },
+  "pack:Coconut Canister": {
+    "sourceSha256": "bda161c408bb169197cef5d693b973029a172a09327ed2540ec0fd2d5e1ddd74",
+    "sha256": "77084218b8c67a55f03c7740d05af6ad5a379df268ae11074f81ae2f442d3ef8"
+  },
+  "collector:Gummyballer": {
+    "sourceSha256": "4a164ee746e58b2a44bdae32019df4169f669c4b2cc2fbc3b51e063edce4cbd3",
+    "sha256": "e97a1e3485a0ad383d0b63315b1a300cc6add8735708711be3f78eb23f14db93"
+  },
+  "collector:Clippers": {
+    "sourceSha256": "365e6ce93946b4cb6d24095f6363532be9cbd91b4d005664179aaca97266573e",
+    "sha256": "bfa39fb651cc71224b15e4d6ef3b73f2f3f3a08add9420b76e6e384f417abfe0"
+  },
+  "collector:Electro-Magnet": {
+    "sourceSha256": "5a14c29ae94d8ffc8eb75708a262842021f32fcfeeb83c0c39b2daca4b0e3c8c",
+    "sha256": "51d5327c7c2018dbd9558cb49b65212b57075cdf816543f156b8398b7c7ace1a"
+  },
+  "collector:Magnet": {
+    "sourceSha256": "892dcc24a2dc75e389c2196a76d3427f55906fb3371fb921098b6422a8663337",
+    "sha256": "0c0752c2897ac28f81ed409ac72effb82b05ff921b691c2c6c1b98b5e1efe93c"
+  },
+  "collector:Pulsar": {
+    "sourceSha256": "5b2a4addac272520f2d75cdd44516e17228595bcafadef191cddd437e6bf457c",
+    "sha256": "6030230a6e4f6081bf2f650142ba74fb3a20def27e0ca47cc699f2f7a27a93bd"
+  },
+  "collector:Rake": {
+    "sourceSha256": "c7de53633039141e7576a4be8bebfcc06de29b3a9c71d762ccacf231cd98b8ac",
+    "sha256": "73acfd21068f89427536648da782c7b1659ba506f2bcbf3174637442f60a8a4b"
+  },
+  "collector:Scissors": {
+    "sourceSha256": "b0751d40c95499c12ba2c23776f0e3133b1fcb1b5a20262d72e37e04c2b472e8",
+    "sha256": "59d2afeafb54a316bc38ea10f064a55ccddd971813ce866b9883e5218ae9094d"
+  },
+  "collector:Scooper": {
+    "sourceSha256": "fca99ee18d841aba59f9e2ea01e0236295ca3b04e04c12a437b969e765d20b23",
+    "sha256": "5f9e5654f0f0ceac48b3ba3e3a95d5ce16dee72c5cae264cf8108736781a0864"
+  },
+  "collector:Scythe": {
+    "sourceSha256": "ba2885af6a25c2226acaf297267bfc5c2305e6f03566d3f8399ed8d780987ff5",
+    "sha256": "174b219d1b84f02668369a8fc6ed80c980066df868354790bb3a38819cf84ff3"
+  },
+  "collector:Spark Staff": {
+    "sourceSha256": "377d27a6ac77c8c966547014276e771eb510cdac5d63de552a846e1188685962",
+    "sha256": "9c874afb040a983a3d0bd5437cd000d8732d1ea1db95071102f6f334d8774939"
+  },
+  "collector:Super-Scooper": {
+    "sourceSha256": "9b5494aae8532969b705cb37b9fa923d943841577cc3a0708d7ceeeb17896069",
+    "sha256": "da3cab182859b9a4d007fe0f82cb8d4e67713c780ad61ccea8f564dd6ceacc7b"
+  },
+  "collector:Vacuum": {
+    "sourceSha256": "b1c43d1c8ffffde8fd421ad44525b4c41003ae08c675ebc2d91e61a2998c3d8f",
+    "sha256": "c975af5bcbdcdf19778791513de6f11a54217df18ab691fa9bf4629f1e1da109"
+  },
+  "collector:Honey Dipper": {
+    "sourceSha256": "739cb8880c6fa2bfb02da33b75b6e0003f4e90f686830f7a5347abba31db2a19",
+    "sha256": "8ef12563670513df9a2508a035b2df674082bae06b8a71d96619968c6fd431c4"
+  },
+  "collector:Golden Rake": {
+    "sourceSha256": "5666010579855e3bdef224dd23f5c4e275b9662bb090bd73558f9097fde83877",
+    "sha256": "bf3545bb7ed7e24585d6a0fbad646265a76640b12cdab2aa9292f2f2641dbe1d"
+  },
+  "collector:Bubble Wand": {
+    "sourceSha256": "23e894c1a9f0e7cd4e4fbd1536aab40464417111dab7de6e70c84dcb90b2dc32",
+    "sha256": "0d81873d4a35e281562605da483ad62110ca983af24a4c845afc85c511ccff23"
+  },
+  "collector:Dark Scythe": {
+    "sourceSha256": "32af13c82c1a5cefd75c1f998a8c4a60c91381b4d3fa1fd1a90191283253855f",
+    "sha256": "d934d7e970f4a5ea1e5b0558cbd7421f87d2753c4fc8f811334a592829e6898e"
+  },
+  "collector:Porcelain Dipper": {
+    "sourceSha256": "4308d503542ee56a177057f14680d0d1579dab37e1b912af617da5c4ce15f245",
+    "sha256": "bd310542e50ec4899c89ea40801952474b777c0eb0d163d59d25ed95176c10bc"
+  },
+  "collector:Tide Popper": {
+    "sourceSha256": "5c4731cef3c9b90d2958b98647e1b761ad2a8c68e28a2ed495cacafa25757cfa",
+    "sha256": "c13922d57e8e12fe82f118de7354a2780443aadc01d0049da109ec599df713bf"
+  },
+  "collector:Petal Wand": {
+    "sourceSha256": "f65991d35d91d769cb84eeb8937f5dd5c029d2c0a88af117554a3623c24df002",
+    "sha256": "61a16778fbecbba4dde54a055460c5fa0a82c58cd23ac7d6c3c5d8926ef340f2"
+  }
+}

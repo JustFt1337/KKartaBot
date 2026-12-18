@@ -222,6 +222,127 @@ class Rights(unittest.TestCase):
             )
         self.assertEqual(self.call("a", "me")["profiles"], [])
 
+    def test_replace_only_selected_profile_session_at_exchange(self):
+        self.grant(slots=2)
+
+        def start(rid, replace=None):
+            pair = self.call(None, "pair", username="Bee"+rid, roblox=rid, kind="Desktop")
+            code = dict(user_code=pair["user_code"])
+            view = self.call("a", "pair/inspect", **code)
+            self.call("a", "pair/decision", **code, approve=True, target=view["target"]["name"], replace=replace)
+            return pair["device_code"], view["replacements"]
+
+        def redeem(secret):
+            return self.call(None, "pair/poll", device_code=secret)
+
+        old = redeem(start("10")[0])
+        self.call(None, "device", **old)
+        did = self.call("a", "me")["devices"][0]["did"]
+        sibling = redeem(start("10")[0])
+        self.call(None, "device", **sibling)
+        self.assertRaises(Error, start, "11", did)
+        secret, options = start("10", did)
+        self.assertIn(did, options)
+        stale, _ = start("10", did)
+        self.assertEqual(self.call(None, "device", **old)["used"], 1)
+        fresh = redeem(secret)
+        self.assertRaises(Error, redeem, stale)
+        self.assertRaises(Error, self.call, None, "device", **old)
+        for grant in (fresh, sibling):
+            self.assertEqual(self.call(None, "device", **grant)["used"], 1)
+        self.assertEqual(len(self.call("a", "me")["devices"]), 2)
+
+    def test_session_groups_and_identity(self):
+        self.grant(slots=4)
+
+        def connect(rid, name, group=None):
+            pair = self.call(None, "pair", username=name, roblox=rid, kind="Desktop")
+            code = dict(user_code=pair["user_code"])
+            target = self.call("a", "pair/inspect", **code)["target"]
+            self.call("a", "pair/decision", **code, approve=True, target=target["name"], group=group)
+            return self.call(None, "pair/poll", device_code=pair["device_code"])
+
+        with ThreadPoolExecutor(2) as pool:
+            first, second = list(pool.map(lambda _: connect("10", "Bee"), range(2)))
+        self.assertEqual(self.call(None, "device", **first)["used"], 1)
+        self.assertEqual(self.call(None, "device", **second)["used"], 1)
+        record = self.call("a","me")["devices"][0]
+        self.call("a", "profiles", name="Bee · 11")
+        third = connect("11", "bee", record["group"])
+        self.assertEqual(self.call(None, "device", **third)["profile"], "bee · 11 #2")
+        self.call("a", "devices/edit", did=record["did"], name="Laptop")
+        self.assertEqual(self.call(None, "device", **third)["device"], "Laptop")
+        changed = connect("10", "NewName")
+        self.assertEqual(self.call(None, "device", **changed)["profile"], "Bee")
+        self.assertRaises(Error, connect, "10", "Bee", "g" + "0"*20 + "-")
+
+    def test_native_existing_unbound_profile(self):
+        self.grant()
+        pid = self.call("a", "profiles", name="BeeTest")["pid"]
+        pair = self.call(None, "pair", username="beetest", roblox="123", kind="Touch")
+        code = dict(user_code=pair["user_code"])
+        view = self.call("a", "pair/inspect", **code)
+        self.assertTrue(view["target"]["bind"])
+        decision = dict(**code, approve=True, target="BeeTest")
+        self.assertRaises(Error, self.call, "a", "pair/decision", **decision)
+        self.call("a", "pair/decision", bind=pid, **decision)
+        profiles = self.call("a", "me")["profiles"]
+        self.assertEqual([(p["pid"], p["roblox"]) for p in profiles], [(pid, "123")])
+
+    def test_native_returning_browser(self):
+        from kk.accounts import Accounts, secret
+        from kk.cabinet import MemoryMail
+
+        self.grant(slots=100)
+        account = Accounts(self.db, MemoryMail())
+        password = secret()
+        with self.db.tx() as c:
+            c.execute("UPDATE users SET username='JustFt' WHERE uid='a'")
+            c.execute("INSERT INTO credentials VALUES(?,?)", ("a", account.ph.hash(password)))
+        cookie = account.request(secret(), "login", dict(login="JustFt", password=password))["_cookie"]
+
+        def connect():
+            pair = self.call(None, "pair", username="BeeTest", roblox="123",
+                             display="Bee", kind="Touch", name="KARTA · Touch")
+            code = dict(user_code=pair["user_code"])
+            view = account.request(cookie, "pair/inspect", dict(**code, continue_session=True))
+            decision = dict(**code, pair_ticket=view["pair_ticket"], approve=True,
+                            target=view["target"]["name"])
+            with self.assertRaises(Error):
+                account.request(secret(), "pair/decision", decision)
+            account.request(cookie, "pair/decision", decision)
+            with self.assertRaises(Error):
+                account.request(cookie, "pair/decision", decision)
+            grant = self.call(None, "pair/poll", device_code=pair["device_code"])
+            data = self.call(None, "device", **grant)
+            self.assertEqual((data["roblox"], data["used"], data["free"]), ("123", 1, 99))
+            return grant
+
+        old = connect()
+        did = self.call("a", "me")["devices"][0]["did"]
+        with self.assertRaises(Error):
+            self.call("b", "devices/edit", did=did, name="Other")
+        self.call("a", "devices/edit", did=did, name="Home")
+        new = connect()
+        self.assertEqual(self.call(None, "device", **old)["device"], "Home")
+        self.assertEqual(self.call(None, "device", **new)["device"], "KARTA · Touch")
+        self.assertEqual(len(self.call("a", "me")["devices"]), 2)
+        self.call("a", "revoke", did=did)
+        self.assertRaises(Error, self.call, None, "device", **old)
+        self.assertEqual(self.call(None, "device", **new)["used"], 1)
+        self.call(None, "device/logout", **new)
+        self.assertRaises(Error, self.call, None, "device", **new)
+
+        active = connect()
+        with self.db.tx() as c:
+            c.execute("UPDATE users SET state='blocked' WHERE uid='a'")
+        self.assertRaises(Error, self.call, None, "device", **active)
+        with self.db.tx() as c:
+            c.execute("UPDATE users SET state='active' WHERE uid='a'")
+        account.request(cookie, "password", dict(password=password, new_password=secret()))
+        self.assertRaises(Error, self.call, None, "device", **active)
+        self.assertRaises(Error, account.request, cookie, "me", {})
+
     def test_scoped_login_confirmation(self):
         from kk.accounts import Accounts, secret
         from kk.cabinet import MemoryMail

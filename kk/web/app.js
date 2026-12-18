@@ -548,7 +548,11 @@ function auth() {
         (data) =>
           api(reset ? "recover/finish" : "register/finish", { ...data, token }),
         confirmText,
-        [pass("password", true)],
+        reset ? [pass("password", true)] : [
+          select("avatar", t("Аватар", "Avatar"),
+            [["", "—"], ...Object.entries(/*KK_AVATARS*/{}).map(([id, [name]]) => [id, name])]),
+          pass("password", true),
+        ],
         () => go(reset ? "/login" : "/account"),
       ),
     );
@@ -765,14 +769,17 @@ function connectDevice(pane) {
   };
   async function inspect(code) {
     code = code.trim().toUpperCase().replaceAll("-", "");
-    const r = await api("pair/inspect", { user_code: code });
+    const r = await api("pair/inspect", {
+      user_code: code, continue_session: !pairTicket || code !== pendingCode,
+    });
     if (!pane.isConnected) return;
     if (code !== pendingCode) pairTicket = null;
+    pairTicket = r.pair_ticket || pairTicket;
     pendingCode = code;
     const comparison = el(
       "div",
       { class: "match" },
-      tag(t("Сверьте код в KARTA", "Match the code in KARTA")),
+      tag(t("Сверьте код с KARTA", "Match the code in KARTA")),
       el("strong", {}, code.slice(0, 5) + "  " + code.slice(5)),
       p(
         t(
@@ -781,7 +788,7 @@ function connectDevice(pane) {
         ),
       ),
     );
-    if (!r.profiles.length && !r.free) {
+    if (!(r.native ? r.target.pid : r.profiles.length) && !r.free) {
       pane.replaceChildren(
         card(
           title,
@@ -843,7 +850,9 @@ function connectDevice(pane) {
         await api("pair/decision", {
           user_code: code,
           approve,
-          ...(approve ? { ...choice, name: d.name } : {}),
+          ...(approve ? (r.native ? {target: r.target.name, ...(d.group?.startsWith("replace:")
+            ? { replace: d.group.slice(8) }
+            : { group: d.group === "new" ? undefined : d.group }), bind: r.target.bind ? r.target.pid : undefined} : { ...choice, name: d.name }) : {}),
           ...(pairTicket
             ? { pair_ticket: pairTicket }
             : { password: d.password }),
@@ -851,8 +860,8 @@ function connectDevice(pane) {
       } catch (e) {
         if (e.message === "confirm_password") {
           pairTicket = null;
-          password.hidden = false;
-          password.replaceChildren(pass());
+          await inspect(code);
+          return;
         }
         if (e.message === "limit") await inspect(code);
         throw e;
@@ -878,8 +887,25 @@ function connectDevice(pane) {
     }
     const confirm = form(
       (d) => decide(d, true),
-      t("Подключить", "Connect"),
-      [
+      t("Продолжить как @", "Continue as @") + user.username,
+      r.native ? [
+        el("strong", {}, r.native.display + " · @" + r.native.username),
+        smallNote("Roblox ID · " + r.native.roblox + "　/　" + r.name),
+        p((r.target.bind ? t("Привязать Roblox к профилю", "Link Roblox to profile") : profileLabel)
+          + " · " + r.target.name),
+        ...(Object.keys(r.groups || {}).length ? [
+          select("group", t("Устройство", "Device"), [
+            ["new", t("Новое устройство", "New device"), true],
+            ...Object.entries(r.replacements || {}).map(([id, session]) => [
+              "replace:" + id,
+              t("Заменить сеанс", "Replace session") + " · " + session.name + " · " +
+                new Date(session.seen * 1000).toLocaleString() + " · " + id.slice(-6),
+            ]),
+            ...Object.entries(r.groups).map(([id, name]) => [id, name + " · " + id.slice(1,7)]),
+          ]),
+        ] : []),
+        password,
+      ] : [
         profile,
         extra,
         field("name", t("Название устройства", "Device name"), "text", r.name, {
@@ -918,7 +944,9 @@ function connectDevice(pane) {
         link("/license", sections.license[0]),
       ),
       p(
-        r.free
+        r.target?.pid
+          ? t("Используем ваш профиль без дополнительного места.", "Your existing profile needs no extra slot.")
+          : r.free
           ? t(
               "Новый профиль займёт одно место в лицензии.",
               "Creating a profile uses one license slot.",
@@ -935,13 +963,13 @@ function connectDevice(pane) {
               "The device can read settings and send statistics and alerts.",
             )
           : t(
-              "Только подключение аккаунта. Statistics недоступна.",
+              "Только доступ к аккаунту без статистики.",
               "Account connection only. Statistics unavailable.",
             ),
       ),
     );
     pane.replaceChildren(
-      el("div", { class: "pair-grid" }, context, card(title, confirm, decline)),
+      el("div", { class: r.native ? "pair-grid native-pair" : "pair-grid" }, context, card(title, confirm, decline)),
     );
   }
   if (user.license.status !== "active") {
@@ -1241,11 +1269,15 @@ function cabinet() {
     for (const x of u.devices)
       pane.append(
         card(
-          x.name,
+          x.name + (x.group && x.group !== x.did ? " · " + x.group.slice(1,7) : ""),
+          info(t("Сеанс", "Session"), x.did.slice(-8)),
           info(profileLabel, u.profiles.find((y) => y.pid === x.pid)?.name),
           info(created, date(x.created)),
           info(last, date(x.seen)),
           info(t("До", "Until"), date(x.expires)),
+          form((d) => api("devices/edit", { did: x.did, name: d.name }),
+            t("Переименовать", "Rename"),
+            [field("name", t("Название устройства", "Device name"), "text", x.name, {maxlength: 48})]),
           form(() => api("revoke", { did: x.did }), remove, [], null, "danger"),
         ),
       );

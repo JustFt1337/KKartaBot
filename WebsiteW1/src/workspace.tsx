@@ -65,7 +65,7 @@ export function Workspace({
       : links[current] ||
         (
           {
-            pair: "Device Code",
+            pair: t("Вход в KARTA", "Sign in to KARTA"),
             activate: t("Активация", "Activation"),
           } as Record<string, string>
         )[route] ||
@@ -109,7 +109,7 @@ export function Workspace({
               </button>
               {open && (
                 <Modal title="KK Account" close={() => set(false)}>
-                  <h2>{u.display}</h2>
+                  <div className="line"><Avatar id={u.avatar} /><h2>{u.display}</h2></div>
                   <a href="/settings">KK Account</a>
                   <AccountLinks u={u} />
 

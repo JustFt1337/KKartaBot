@@ -7,14 +7,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFESTS = {
-    'WebsiteW0/asset-registry.json': 'b45803d90a070f01547369285df2198878f390d946a3b94ef3fc25d5587e1db7',
+    'WebsiteW0/asset-registry.json': '3fcbfee0ae3ba432c7ac6184b82b8bacd0bf235493171510c6bd728e20917683',
     'WebsiteW1/review-pins.json': 'e4e0da9136ebd35ccd354b8568f7c1f60f0f84ea646611c91c963b671c94fd47',
 }
 
 
 def source_family(source):
     # Summarize known origin labels without printing media URLs, paths or opaque source text.
-    for prefix, family in [('HivePulse /', 'HivePulse ID catalog'), ('HivePulse inline PNG ', 'HivePulse embedded PNG'),
+    for prefix, family in [('jeremy-cdc/', 'Fansite NPC'), ('HivePulse /', 'HivePulse ID catalog'), ('HivePulse inline PNG ', 'HivePulse embedded PNG'),
                            ('BSS Index 2.5.0', 'BSS Index 2.5.0'), ('KKartaBot Classic resource catalog', 'KK Classic'),
                            ('KK release ', 'KK release'), ('https://beeswarmsimulatorwiki.com/wiki/', 'BSS Wiki'),
                            ('IamDanteDev/Bee-Swarm-Simulator-Remake', 'BSS Remake')]:

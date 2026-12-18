@@ -33,9 +33,14 @@ class Core(unittest.TestCase):
             "register/start", username="KonturnayaKarta", email="Test@example.org", consent=True
         )
         token = self.mail.messages[-1][1].split("#")[1]
-        self.call("register/finish", token=token, password=self.pw)
+        for invalid in ({}, {"avatar": "unknown"}):
+            with self.assertRaises(Error) as error:
+                self.call("register/finish", token=token, password=self.pw, **invalid)
+            self.assertEqual(error.exception.reason, "avatar")
+        self.call("register/finish", avatar="bee3d:Baby Bee", token=token, password=self.pw)
+        self.assertEqual(self.call("me")["avatar"], "bee3d:Baby Bee")
         with self.assertRaises(Error):
-            self.call("register/finish", token=token, password=self.pw)
+            self.call("register/finish", avatar="bee3d:Baby Bee", token=token, password=self.pw)
         return self.call("me")
 
     def tg(self, kind):
@@ -85,7 +90,7 @@ class Core(unittest.TestCase):
         owner = self.cookie
         self.cookie = secret()
         self.call("register/start", username="Observer", email="observer@example.org", consent=True)
-        self.call("register/finish", token=self.mail.messages[-1][1].split("#")[1], password=self.pw)
+        self.call("register/finish", avatar="bee3d:Baby Bee", token=self.mail.messages[-1][1].split("#")[1], password=self.pw)
         with self.assertRaises(Error):
             self.call("profile/card", kkid=target)
         a = dict(theme="light", skin="Native", numbers="auto", motion=False,
@@ -111,9 +116,9 @@ class Core(unittest.TestCase):
         token = self.mail.messages[-1][1].split("#")[1]
         for password in ("Ab3!xyz", "12345678", "password", "qwerty123"):
             with self.assertRaises(Error) as err:
-                self.call("register/finish", token=token, password=password)
+                self.call("register/finish", avatar="bee3d:Baby Bee", token=token, password=password)
             self.assertEqual(err.exception.reason, "weak_password")
-        self.call("register/finish", token=token, password="Ab3!xyZ9")
+        self.call("register/finish", avatar="bee3d:Baby Bee", token=token, password="Ab3!xyZ9")
         self.call("logout")
         self.call("login", login="konturnayakarta", password="Ab3!xyZ9")
         with self.assertRaises(Error):
@@ -367,7 +372,7 @@ class Http(unittest.IsolatedAsyncioTestCase):
                 res = await client.post(
                     "/kk/v1/register/finish",
                     headers=headers,
-                    json=dict(token=key, password=secret()),
+                    json=dict(avatar="bee3d:Baby Bee", token=key, password=secret()),
                 )
                 self.assertEqual(res.status, 200)
                 headers.update(
@@ -405,7 +410,7 @@ class Integration(unittest.TestCase):
                 )
                 token = a.mail.messages[-1][1].split("#")[1]
                 cookie = a.request(
-                    browser, "register/finish", dict(token=token, password=password)
+                    browser, "register/finish", dict(avatar="bee3d:Baby Bee", token=token, password=password)
                 )["_cookie"]
                 return cookie, password
 

@@ -21,6 +21,10 @@ from .storage import digest
 AVATARS = json.loads(Path(__file__).with_name("avatars.json").read_text())
 
 
+# The native allowlist is a release artifact, never populated from a user field.
+NATIVE_AVATARS = json.loads(Path(__file__).with_name("avatar_assets.json").read_text())
+
+
 def migrate(db, *, w25_lab=False):
     """Default schema is 002–007. Only an explicit isolated W2.5 opt-in adds 008."""
     require(type(w25_lab) is bool, 503, "schema_mode")
@@ -359,7 +363,20 @@ class Accounts:
                     403,
                     "confirm_password",
                 )
-            return self.member(c, uid, op, d, now, s, proof)
+            result = self.member(c, uid, op, d, now, s, proof)
+            # A CSRF-protected browser session may confirm its own pending
+            # request. Inspection alone never authorizes a device.
+            if op == "pair/inspect" and d.get("continue_session") is True:
+                from .rights import pairing_code
+
+                ticket = secret()
+                c.execute(
+                    "INSERT INTO challenges(id,purpose,secret,uid,browser,code,expires) VALUES(?,?,?,?,?,?,?)",
+                    (secret(), "pair", hashed(ticket), uid, browser, pairing_code(d),
+                     min(now + 300, result["expires"])),
+                )
+                result["pair_ticket"] = ticket
+            return result
 
     def email(self, c, uid, browser, op, d, now, proof):
         purpose, stage = op.split("/")
@@ -441,11 +458,13 @@ class Accounts:
                 403,
                 "original_browser",
             )
+            avatar = d.get("avatar")
+            require(isinstance(avatar, str) and avatar in AVATARS, 422, "avatar")
             owner = owner or new_user(c, now, "bootstrap")
             require(
                 c.execute(
-                    "UPDATE users SET username=?,display=?,state='active' WHERE uid=? AND state='bootstrap'",
-                    (r["username"], r["username"], owner),
+                    "UPDATE users SET username=?,display=?,avatar=?,state='active' WHERE uid=? AND state='bootstrap'",
+                    (r["username"], r["username"], avatar, owner),
                 ).rowcount,
                 409,
                 "conflict",
@@ -818,6 +837,7 @@ class Accounts:
                 "revoke",
                 "activate",
                 "trial",
+                "devices/edit",
                 "pair/inspect",
                 "pair/decision",
             ),

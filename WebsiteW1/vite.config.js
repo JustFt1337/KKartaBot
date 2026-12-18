@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
 export default defineConfig(({mode}) => ({
   // Pilot bundles cannot resolve either experimental entry or their transitive imports.
@@ -22,7 +23,15 @@ export default defineConfig(({mode}) => ({
     outDir: "../kk/w1",
     emptyOutDir: true,
     rollupOptions: {
-      output: { entryFileNames: "app.js", assetFileNames: "app.[ext]" },
+      output: {
+          entryFileNames: "app.js", assetFileNames: "app.[ext]",
+          chunkFileNames: "[name]-[hash:16].js",
+          manualChunks(id) {
+            // One immutable, same-origin module for all licensed images.
+            if (id.endsWith("/generated/images.json") && readFileSync(id, "utf8").trim() !== "{}")
+              return "art";
+          },
+        },
     },
   },
 }));

@@ -15,8 +15,10 @@ const manifest = JSON.parse(raw.slice("const privateReview=".length, -1));
 const registry = JSON.parse(
   readFileSync("../WebsiteW0/asset-registry.json", "utf8"),
 );
+const inspected = JSON.parse(readFileSync("visual-review.json", "utf8"));
 const images = JSON.parse(readFileSync("generated/images.json", "utf8"));
 for (const [key, a] of Object.entries(manifest)) {
+  if (key === "npc:Stick Bug") continue; // historical overlay contains an amulet
   const e = registry.entries.find((x) => x.key === key);
   if (
     !e ||
@@ -33,11 +35,14 @@ for (const [key, a] of Object.entries(manifest)) {
   const bytes = readFileSync(path);
   if (createHash("sha256").update(bytes).digest("hex") !== a.sha256)
     throw Error(key);
+  if (key.startsWith("beequip:") && inspected[key]?.reviewWebp !== a.sha256) continue;
   images[key] ??= "data:image/webp;base64," + bytes.toString("base64");
 }
 if (!Object.keys(manifest).length) throw Error("Empty review");
 // Pinned disposable W0.2 portraits, faces, equipment and W0.3 HD replacements.
 const pins = JSON.parse(readFileSync("review-pins.json", "utf8"));
+const stick = registry.entries.find(e => e.key === "npc:Stick Bug");
+pins[stick.key] = ["private/stick-bug.webp", stick.sha256];
 for (const [key, [file, digest]] of Object.entries(pins)) {
   if (!/^private\/[a-zA-Z0-9-]+\.(webp|png)$/.test(file)) throw Error(file);
   const path = realpathSync(resolve(root, file));
@@ -45,6 +50,9 @@ for (const [key, [file, digest]] of Object.entries(pins)) {
   const bytes = readFileSync(path);
   if (createHash("sha256").update(bytes).digest("hex") !== digest)
     throw Error(key);
+  // The original tiny sprites can carry adjacent atlas pixels. Keep their
+  // integrity check but prefer the separately pinned, inspected W0 render.
+  if (key.startsWith("beequip:") && images[key]) continue;
   images[key] =
     "data:image/" +
     file.split(".").pop() +
@@ -57,7 +65,7 @@ const live = process.argv[3] === "--live";
 for (const key of Object.keys(images))
   if (
     !((overview || live) && /^field:(Bamboo Field|Mushroom Field|Pineapple Patch|Spider Field)$/.test(key)) &&
-    !/^(bee:|bee3d:|beequip:|model:npc:|cub:|item:|nectar:|amulet:|planter:|field:Clover Field)/.test(
+    !/^(bee:|bee3d:|beequip:|npc:Stick Bug$|model:npc:|cub:|item:|nectar:|amulet:|planter:|field:Clover Field)/.test(
       key,
     )
   )

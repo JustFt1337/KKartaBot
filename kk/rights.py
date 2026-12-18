@@ -167,6 +167,11 @@ def revoke(c, uid, did):
     )
 
 
+def logical_device(did):
+    # A logical group is chosen by its owner. Legacy sessions are singletons.
+    return did[:22] if re.fullmatch(r"g[0-9a-f]{20}-[0-9a-f]{24}", did) else did
+
+
 def snapshot(c, uid, now):
     return dict(
         license=license_info(c, uid, now),
@@ -178,7 +183,7 @@ def snapshot(c, uid, now):
             )
         ],
         devices=[
-            dict(x)
+            dict(x, group=logical_device(x["did"]))
             for x in c.execute(
                 """SELECT d.did,d.pid,d.name,d.created,d.seen,d.expires
                 FROM devices d JOIN licenses l USING(uid) JOIN profiles p USING(uid,pid)
@@ -336,6 +341,34 @@ def pairing_code(d):
     return digest(code)
 
 
+def native_hint(c, pair):
+    row = one(c, "SELECT code FROM challenges WHERE purpose='native' AND secret=?",
+              "native:" + pair["secret"])
+    return json.loads(row[0]) if row else None
+
+
+def native_profile(c, uid, hint):
+    # Only a selection hint within the authenticated account.
+    row = one(c, "SELECT pid,name,active FROM profiles WHERE uid=? AND roblox=?",
+              uid, hint["roblox"])
+    if row:
+        require(row["active"], 409, "profile")
+        return dict(row)
+    name = hint["username"]
+    legacy = one(c, "SELECT pid,name,roblox,active FROM profiles WHERE uid=? AND name=?", uid, name)
+    if legacy:
+        if not legacy["roblox"] and legacy["active"]:
+            return dict(pid=legacy["pid"], name=legacy["name"], bind=True)
+        base = name + " · " + hint["roblox"]
+        name = base
+        index = 1
+        while one(c, "SELECT 1 FROM profiles WHERE uid=? AND name=?", uid, name):
+            index += 1
+            suffix = " #" + str(index)
+            name = base[:48-len(suffix)] + suffix
+    return dict(name=name)
+
+
 def pairing(c, uid, op, d, now):
     from .telemetry import permitted
 
@@ -357,6 +390,18 @@ def pairing(c, uid, op, d, now):
                 now,
             ),
         )
+        if "roblox" in d:
+            rid = string(d, "roblox", 20)
+            username = string(d, "username", 20)
+            kind = string(d, "kind", 12)
+            require(re.fullmatch("[1-9][0-9]{0,19}", rid)
+                    and re.fullmatch("[A-Za-z0-9_]+", username)
+                    and kind in ("Touch", "Desktop", "Gamepad", "Roblox"), 422, "profile")
+            hint = dict(roblox=rid, username=username, kind=kind,
+                        display=string(d, "display", 48, username))
+            # Same TTL as the pair. No permanent hardware identifier.
+            c.execute("INSERT INTO challenges(id,purpose,secret,code,expires) VALUES(?,?,?,?,?)",
+                      (ident(), "native", "native:" + digest(secret), json.dumps(hint), now + 600))
         return dict(user_code=code, device_code=secret, interval=5, expires_in=600)
     if op == "pair/poll":
         secret = digest(string(d, "device_code", 64))
@@ -364,6 +409,7 @@ def pairing(c, uid, op, d, now):
         require(pair, 410, "expired")
         if d.get("cancel") is True:
             c.execute("DELETE FROM pairs WHERE secret=?", (secret,))
+            c.execute("DELETE FROM challenges WHERE secret=?", ("native:" + secret,))
             return {"cancelled": True}
         if not pair["uid"]:
             require(pair["poll"] <= now, 429, "wait")
@@ -372,15 +418,36 @@ def pairing(c, uid, op, d, now):
         uid, pid = pair["uid"], pair["pid"]
         lic = authorize(c, uid, pid, now, None)
         rev = one(c, "SELECT rev FROM profiles WHERE pid=?", pid)[0]
+        hint = native_hint(c, pair)
+        did, name = ident(), pair["name"]
+        if hint:
+            require(native_profile(c, uid, hint).get("pid") == pid, 409, "profile")
+            group = hint.get("group")
+            if group:
+                label = one(c, "SELECT name FROM devices WHERE uid=? AND substr(did,1,22)=?",
+                            uid, group)
+                require(label, 409, "device")
+                name = label["name"]
+                # Rotate only the session explicitly selected in the browser.
+                # Roll back revocation if any part of issuance fails.
+                if hint.get("replace"):
+                    require(c.execute(
+                        "DELETE FROM devices WHERE uid=? AND pid=? AND did=? AND expires>? AND seen IS NOT NULL",
+                        (uid, pid, hint["replace"], now),
+                    ).rowcount == 1, 409, "device")
+            else:
+                group = "g" + secrets.token_hex(10) + "-"
+            did = group + secrets.token_hex(12)
+            c.execute("DELETE FROM challenges WHERE secret=?", ("native:" + secret,))
         token = "kkd_" + secrets.token_urlsafe(32)
         c.execute(
             "INSERT INTO devices(did,uid,pid,digest,name,created,expires,generation,profile_rev) VALUES(?,?,?,?,?,?,?,?,?)",
             (
-                ident(),
+                did,
                 uid,
                 pid,
                 digest(token),
-                pair["name"],
+                name,
                 now,
                 now + 30 * DAY,
                 lic["generation"],
@@ -399,6 +466,7 @@ def pairing(c, uid, op, d, now):
     code = pairing_code(d)
     pair = one(c, "SELECT * FROM pairs WHERE code=? AND uid IS NULL", code)
     require(pair, 410, "expired")
+    hint = native_hint(c, pair)
     if op == "pair/inspect":
         lic = authorize(c, uid, None, now, None)
         choices = [
@@ -408,7 +476,20 @@ def pairing(c, uid, op, d, now):
                 (uid,),
             )
         ]
+        target = native_profile(c, uid, hint) if hint else None
+        groups, replacements = {}, {}
+        if hint:
+            for row in c.execute("SELECT did,name,pid,seen FROM devices WHERE uid=? AND expires>? ORDER BY seen DESC", (uid, now)):
+                key = logical_device(row["did"])
+                if key != row["did"]:
+                    groups[key] = row["name"]
+                    if row["pid"] == target.get("pid") and row["seen"] is not None:
+                        replacements[row["did"]] = dict(name=row["name"], seen=row["seen"])
         return dict(
+            native=hint,
+            groups=groups,
+            replacements=replacements,
+            target=target,
             name=pair["name"],
             scopes=(SCOPES if "stats" in lic["features"] else [])
             + (["diagnostics:write"] if permitted(c, uid) and "diagnostics" in lic["features"] else []),
@@ -419,6 +500,31 @@ def pairing(c, uid, op, d, now):
         )
     require(op == "pair/decision" and type(d.get("approve")) is bool)
     if d["approve"]:
+        if hint:
+            target = native_profile(c, uid, hint)
+            require(d.get("target") == target["name"], 409, "profile")
+            if d.get("replace"):
+                did = string(d, "replace", 46)
+                require(not d.get("group") and logical_device(did) != did and one(c,
+                        "SELECT 1 FROM devices WHERE uid=? AND pid=? AND did=? AND expires>? AND seen IS NOT NULL",
+                        uid, target.get("pid"), did, now), 409, "device")
+                hint["replace"] = did
+                hint["group"] = logical_device(did)
+            elif d.get("group"):
+                key = string(d, "group", 22)
+                require(re.fullmatch(r"g[0-9a-f]{20}-", key) and one(c,
+                        "SELECT 1 FROM devices WHERE uid=? AND substr(did,1,22)=? AND expires>?",
+                        uid, key, now), 409, "device")
+                hint["group"] = key
+            if "group" in hint:
+                c.execute("UPDATE challenges SET code=? WHERE secret=?",
+                          (json.dumps(hint), "native:" + pair["secret"]))
+            if target.get("bind"):
+                require(d.get("bind") == target["pid"], 409, "profile")
+                c.execute("UPDATE profiles SET roblox=? WHERE uid=? AND pid=? AND roblox IS NULL",
+                          (hint["roblox"], uid, target["pid"]))
+            d = ({"pid": target["pid"]} if "pid" in target else
+                 {"new_profile": target["name"], "roblox": hint["roblox"]})
         require(("new_profile" in d) != ("pid" in d), 422, "select_profile")
         if "new_profile" in d:
             # profiles() recounts assigned seats inside this same write transaction.
@@ -443,6 +549,7 @@ def pairing(c, uid, op, d, now):
         )
     else:
         c.execute("DELETE FROM pairs WHERE code=?", (code,))
+        c.execute("DELETE FROM challenges WHERE secret=?", ("native:" + pair["secret"],))
     return {}
 
 
@@ -993,7 +1100,7 @@ def dispatch(c, uid, op, d, now):
             # Ignore all supplied account/profile/device IDs.
             c.execute("DELETE FROM devices WHERE digest=?", (digest(token),))
             return {}
-        from .accounts import AVATARS
+        from .accounts import AVATARS, NATIVE_AVATARS
 
         row = device(c, token, now)
         uid = row["uid"]
@@ -1003,18 +1110,20 @@ def dispatch(c, uid, op, d, now):
         # profiles and sessions (including their private metadata).
         used = one(c, "SELECT count(*) FROM profiles WHERE uid=? AND active=1", uid)[0]
         profile = one(
-            c, "SELECT name FROM profiles WHERE uid=? AND pid=?", uid, row["pid"]
-        )[0]
+            c, "SELECT name,roblox FROM profiles WHERE uid=? AND pid=?", uid, row["pid"]
+        )
         avatar = AVATARS.get(user["avatar"])
         return dict(
             **{k: user[k] for k in ("username", "display", "kkid", "avatar", "state", "role")},
             license=lic,
             term="lifetime" if lic["ends"] is None else "timed",
+            avatar_asset=NATIVE_AVATARS.get(user["avatar"]) if avatar else None,
             avatar_label=avatar[0] if avatar else None,
             badges=[x[0] for x in c.execute("SELECT badge FROM badges WHERE uid=?", (uid,))],
             used=used,
             free=max(0, lic["slots"] - used),
-            profile=profile,
+            profile=profile["name"],
+            roblox=profile["roblox"],
             profile_id=row["pid"],
             device=row["name"],
             seen=now,
@@ -1027,7 +1136,13 @@ def dispatch(c, uid, op, d, now):
         return admin(c, user, d, now)
     if op in ("profiles", "assign", "profiles/edit", "profiles/delete"):
         return profiles(c, uid, op, d, now)
-    if op == "revoke":
+    if op == "devices/edit":
+        did = string(d, "did")
+        require(one(c, "SELECT 1 FROM devices WHERE uid=? AND did=?", uid, did), 404, "device")
+        group = logical_device(did)
+        c.execute("UPDATE devices SET name=? WHERE uid=? AND (did=? OR (? AND substr(did,1,22)=?))",
+                  (string(d, "name"), uid, did, group != did, group))
+    elif op == "revoke":
         revoke(c, uid, string(d, "did"))
     elif op == "trial":
         claim(c, uid, now)

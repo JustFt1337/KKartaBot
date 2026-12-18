@@ -7,23 +7,23 @@ import { t, prefs, apply, Modal, Tabs, Picker, Icon } from "./ui";
 import avatars from "../../kk/avatars.json";
 import type { Flow } from "./auth";
 const items = Object.entries(avatars);
-// W0 groups show renderable portraits. Keep every server ID available in search
-// and when the distribution pack contains no artwork for the group.
-const groups = ["bee3d:", "npc:", "cub:"].map((prefix) => {
-  const members = items.filter(([key]) => key.startsWith(prefix));
-  const rendered = members.filter(([key]) => imageFor(key));
-  return rendered.length ? rendered : members;
-});
+const groups = ["bee3d:", "npc:", "cub:"].map((prefix) =>
+  items.filter(([key]) => key.startsWith(prefix)),
+);
 function nameOf(id: string) {
   return items.find(([key]) => key === id)?.[1][0] || "KARTA";
 }
-export function Avatar({ id, size = 44 }: { id: string; size?: number }) {
+export function Avatar({ id, size = 44, fallback }: { id: string; size?: number; fallback?: string }) {
+  const [failed, fail] = useState("");
   const src = imageFor(id);
-  if (src)
+  if (src && src !== failed)
     return (
       <span className="avatar">
         <img
           src={src}
+          decoding="async"
+          loading="lazy"
+          onError={() => fail(src)}
           width={size}
           height={size}
           title={nameOf(id)}
@@ -37,7 +37,7 @@ export function Avatar({ id, size = 44 }: { id: string; size?: number }) {
       style={{ width: size, height: size }}
       title={nameOf(id)}
     >
-      {nameOf(id)
+      {(fallback || nameOf(id))
         .split(" ")
         .map((x) => x[0])
         .join("")
@@ -45,11 +45,13 @@ export function Avatar({ id, size = 44 }: { id: string; size?: number }) {
     </span>
   );
 }
-function Catalog({
+export function Catalog({
+  required = false,
   pick,
   close,
   id,
 }: {
+  required?: boolean;
   pick: (id: string) => void;
   close: () => void;
   id: string;
@@ -79,7 +81,7 @@ function Catalog({
       </div>
       <div id="avatar-tabs">
         <Tabs
-          labels={[t("Пчёлы", "Bees"), t("Медведи", "Bears"), "Cub Buddies"]}
+          labels={[t("Пчёлы", "Bees"), t("NPC и медведи", "NPC & Bears"), "Cub Buddies"]}
           index={group}
           change={(i) => {
             set(i);
@@ -116,7 +118,7 @@ function Catalog({
         <button type="button" onClick={() => select("")}>
           {t("Сбросить", "Reset")}
         </button>
-        <button type="button" className="primary" onClick={() => pick(chosen)}>
+        <button type="button" className="primary" disabled={required && !chosen} onClick={() => pick(chosen)}>
           {t("Сохранить", "Save")}
         </button>
       </div>

@@ -121,7 +121,20 @@ async def run(folder):
             await goto(p, mail.messages[-1][1])
             await p.fill("[name=password]", password)
             await p.wait_for_timeout(600 if out != folder else 50)
-            await submit(p, "form button", "register/finish")
+            assert await p.locator("form button[type=submit]").first.is_disabled()
+            await p.click(".pickerbtn")
+            await p.wait_for_selector("#candidates button")
+            for group, expected in ((0, 46), (1, 13), (2, 12), (0, 46)):
+                await p.locator("#avatar-tabs button").nth(group).click()
+                await p.wait_for_function("(n) => document.querySelectorAll('#candidates img').length === n", arg=expected)
+                await p.locator("#candidates img").evaluate_all(
+                    "nodes => Promise.all(nodes.map(img => {img.loading='eager';return img.decode()}))"
+                )
+            if os.getenv("W211_REVIEW"):
+                await shot(p, "Catalog-" + str(p.viewport_size["width"]))
+            await p.click("#candidates button:first-child")
+            await p.click("dialog button.primary")
+            await submit(p, "form button[type=submit]", "register/finish")
             await p.wait_for_url(origin + "/account")
             await p.wait_for_selector("article main")
 
@@ -134,6 +147,49 @@ async def run(folder):
             await p.wait_for_selector("article main")
 
         try:
+            if os.getenv("W211_REVIEW"):
+                for width in (390, 1440):
+                    username = "Demo" + str(width)
+                    password = secret()
+                    p = await open_page(width)
+                    await register(p, username, password)
+                    with db.tx() as c:
+                        uid = c.execute("SELECT uid FROM users WHERE username=?", (username,)).fetchone()[0]
+                        c.execute("INSERT INTO licenses(uid,license_id,status,issued,activated,slots,features,source,comment) VALUES(?,?,'active',?,?,100,'[]','fixture','')",
+                                  (uid, secret(), now, now))
+                    await finish(p, "Register-" + str(width))
+                    p = await open_page(width)
+                    for step in ("First", "Again"):
+                        pair = await (await p.request.post("/kk/v1/pair", data=dict(
+                            name="KARTA · Desktop", kind="Desktop", username="BeeTest",
+                            display="Bee", roblox="123"))).json()
+                        url = "/pair#" + pair["user_code"]
+                        if step == "First":
+                            await goto(p, url)
+                            await p.fill("[name=login]", username)
+                            await p.fill("[name=password]", password)
+                            await shot(p, "Login-" + str(width))
+                            await submit(p, "form button[type=submit]", "login")
+                        else:
+                            await goto(p, url)
+                        await p.wait_for_selector(".pair-grid button[type=submit]")
+                        assert not await p.locator("[type=password],[name=pid],[name=name]").count()
+                        await shot(p, step + "-" + str(width))
+                        await submit(p, ".pair-grid button[type=submit]", "pair/decision")
+                        await p.wait_for_selector("text=Устройство подтверждено")
+                        grant = await (await p.request.post("/kk/v1/pair/poll",
+                            data={"device_code":pair["device_code"]})).json()
+                        data = await (await p.request.post("/kk/v1/device", data={},
+                            headers={"Authorization":"Bearer " + grant["token"]})).json()
+                        assert (data["used"], data["free"], data["avatar_label"]) == (1,99,"Baby Bee")
+                        await shot(p, "Approved-" + str(width))
+                        await goto(p, "/devices")
+                        await p.wait_for_selector("[name=name]")
+                        assert await p.locator("[name=name]").count() == (1 if step == "First" else 2)
+                        await shot(p, "Devices-" + str(width))
+                    await finish(p, "Connect-" + str(width))
+                assert not errors, errors[:3]
+                return
             a = await open_page(1440, False)
             owner = secret()
             await register(a, "owner", owner)
@@ -259,7 +315,7 @@ async def run(folder):
             await shot(p, "Mobile")
             await p.wait_for_timeout(800 if out != folder else 50)
             await goto(p, "/devices")
-            await submit(p, "form button[type=submit]", "revoke")
+            await submit(p, "form button.danger[type=submit]", "revoke")
             if client:
                 host.stdin.write(b"continue\n")
                 assert await receive() == "revoked"
@@ -285,7 +341,7 @@ async def run(folder):
             assert await p.input_value("textarea") == "Pine Tree Forest"
             assert await p.get_attribute("body", "data-skin") == "Native"
             assert (
-                await p.locator(".monogram").first.get_attribute("title") == "Baby Bee"
+                await p.locator('.avatar img[alt="Baby Bee"]').first.evaluate("(img) => img.decode().then(() => img.naturalWidth > 0)")
             )
             await shot(p, "Account")
             await goto(p, "/account")
