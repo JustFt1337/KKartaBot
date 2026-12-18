@@ -88,6 +88,13 @@ async def main(client, manual_retry=False):
                 pid = dict(pid="p0")
                 latest = await post("latest", pid)
                 assert latest["rows"][0]["honey"] == "777"
+                if os.getenv("KK_TEST_NATIVE")=="1":
+                    row=(await post("latest",dict(**pid,view="overview")))["rows"][0]
+                    assert row["stock"]["items"]=={"Ticket":0}
+                    assert row["overview"]["items"]["nectar"]=={"Comforting":0}
+                    assert row["gear"]["items"]["quests"]["Dapper Bear"]==12
+                    card=(await post("latest",dict(**pid,view="card")))["rows"][0]
+                    assert "gear" not in card and "stock" not in card and card["overview"]["items"]["field"]=="Clover Field"
                 await post("latest", dict(pid="p1"), 403)
                 await post("latest", pid, 403, {})
                 device = {"Authorization": "Bearer " + token(0)}

@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from aiohttp.web import AppKey
 
 from kk_classic.metrics import delta, ratio, segments
-from . import rights
+from . import rights, overview
 from .protocol import require
 
 
@@ -115,6 +115,11 @@ def owner(c, uid, op, d, now):
             fields.update(("section", "password"))
         if section == "range":
             fields.update(("sid", "step", "from", "to"))
+    if op == "latest" and "view" in d:
+        require(d["view"] in ("card","overview"))
+        fields.add("view")
+        if d["view"] == "overview":
+            fields.add("previous")
     require(set(d) <= fields)
     old = preferences(c, pid)
     if op == "preferences":
@@ -174,6 +179,8 @@ def owner(c, uid, op, d, now):
             "reports": "w_incident",
         }[op]
         sql = f"SELECT * FROM {table} WHERE pid=? AND expires>? ORDER BY at DESC,rowid"
+    if op == "snapshots" and not export:
+        sql = "SELECT * FROM w_snapshot WHERE pid=? AND expires>? AND kind IN ('inventory','collections') ORDER BY at DESC,rowid"
     rows = [
         dict(r)
         for r in c.execute(sql + " LIMIT ? OFFSET ?", (*params, limit + 1, cursor))
@@ -212,6 +219,8 @@ def owner(c, uid, op, d, now):
             latest["fresh"] = (
                 s["ended"] is None and min(s["last_rx"], latest["at"]) > now - 90
             )
+        if not export and "view" in d and not overview.project(c,uid,latest,old,d,now):
+            rows = []
     return dict(
         rows=rows[:limit],
         next_cursor=cursor + limit if len(rows) > limit else None,
@@ -371,7 +380,7 @@ def ingest(c, token, op, d, now, *, accepted=None):
         )
         return {"ok": True}
     require(
-        op == "batches" and set(d) - {"snapshot"} == common | {"sid", "seq", "points"}
+        op == "batches" and set(d) - {"snapshot","native"} == common | {"sid", "seq", "points"}
     )
     seq = integer(d["seq"], 1)
     digest = hashlib.sha256(
@@ -442,6 +451,9 @@ def ingest(c, token, op, d, now, *, accepted=None):
             "stale",
         )
         c.execute("DELETE FROM w_batch WHERE sid=?", (sid,))
+    if "native" in d:
+        require(history and prefs["inventory"] and "snapshot" not in d, 403, "inventory")
+        overview.store(c,pid,sid,last,d["native"],P.snapshots)
     if "snapshot" in d:
         require(prefs["inventory"] and history, 403, "inventory")
         snap = d["snapshot"]

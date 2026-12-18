@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "KK Telemetry Lab",
-    "version": "2.0.0",
+    "version": "2.4.0",
     "description": "Local opt-in only. 16384 bytes, JSON without compression. No query. Owner operations require matching Origin. Times are UTC seconds except monotonic offset t. See Lab.md for coverage and retention."
   },
   "paths": {
@@ -277,6 +277,24 @@
                   },
                   "snapshot": {
                     "$ref": "#/components/schemas/Snapshot"
+                  },
+                  "native": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "stock": {
+                        "$ref": "#/components/schemas/Stock"
+                      },
+                      "overview": {
+                        "$ref": "#/components/schemas/NativeOverview"
+                      },
+                      "gear": {
+                        "$ref": "#/components/schemas/Gear"
+                      }
+                    },
+                    "required": [],
+                    "minProperties": 1,
+                    "description": "At most 10000 UTF-8 bytes. Requires history, inventory and explicit client opt-in."
                   }
                 },
                 "required": [
@@ -285,7 +303,13 @@
                   "sid",
                   "seq",
                   "points"
-                ]
+                ],
+                "not": {
+                  "required": [
+                    "snapshot",
+                    "native"
+                  ]
+                }
               }
             }
           }
@@ -411,11 +435,68 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 10000000
+                  },
+                  "view": {
+                    "enum": [
+                      "card",
+                      "overview"
+                    ]
+                  },
+                  "previous": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "pid": {
+                        "type": "string"
+                      },
+                      "sid": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{32}$"
+                      },
+                      "rev": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2147483647
+                      },
+                      "at": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1099511627776
+                      },
+                      "expires": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1099511627776
+                      },
+                      "items": {
+                        "$ref": "#/components/schemas/Stock"
+                      }
+                    },
+                    "required": [
+                      "pid",
+                      "sid",
+                      "rev",
+                      "at",
+                      "expires",
+                      "items"
+                    ]
                   }
                 },
                 "required": [
                   "pid"
-                ]
+                ],
+                "dependentSchemas": {
+                  "previous": {
+                    "required": [
+                      "view"
+                    ],
+                    "properties": {
+                      "view": {
+                        "const": "overview"
+                      }
+                    }
+                  }
+                }
               }
             }
           }
@@ -1149,6 +1230,226 @@
           "next_cursor",
           "rev"
         ]
+      },
+      "Stock": {
+        "type": "object",
+        "minProperties": 1,
+        "maxProperties": 256,
+        "propertyNames": {
+          "pattern": "^[A-Za-z0-9_-]{1,48}$"
+        },
+        "additionalProperties": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        }
+      },
+      "NativeOverview": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9 .'()&-]{0,63}$"
+          },
+          "nectar": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "Comforting": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 86400
+              },
+              "Motivating": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 86400
+              },
+              "Satisfying": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 86400
+              },
+              "Refreshing": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 86400
+              },
+              "Invigorating": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 86400
+              }
+            },
+            "required": []
+          },
+          "planters": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9 .'()&-]{0,63}$"
+                },
+                "field": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9 .'()&-]{0,63}$"
+                },
+                "growth": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "nectar": {
+                  "enum": [
+                    "Comforting",
+                    "Motivating",
+                    "Satisfying",
+                    "Refreshing",
+                    "Invigorating"
+                  ]
+                }
+              },
+              "required": [
+                "name",
+                "field"
+              ]
+            }
+          },
+          "blender": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9 .'()&-]{0,63}$"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "start": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2147483647
+              },
+              "remaining": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2147483647
+              },
+              "estimate": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2147483647
+              }
+            },
+            "required": [
+              "name",
+              "count"
+            ]
+          }
+        },
+        "required": [],
+        "minProperties": 1
+      },
+      "Gear": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "quests": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9 .'()&-]{0,63}$"
+            },
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647
+            },
+            "maxProperties": 48
+          },
+          "amulets": {
+            "type": "object",
+            "propertyNames": {
+              "enum": [
+                "King Beetle",
+                "Moon",
+                "Ant",
+                "Shell",
+                "Stick Bug",
+                "Cog",
+                "Star"
+              ]
+            },
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9 .'()&-]{0,63}$"
+                },
+                "mods": {
+                  "type": "array",
+                  "maxItems": 16,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                }
+              },
+              "required": [
+                "name"
+              ]
+            }
+          },
+          "shop": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9 .'()&-]{0,63}$"
+                },
+                "quality": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000
+                },
+                "nextUpdate": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2147483647
+                },
+                "requirements": {
+                  "type": "array",
+                  "maxItems": 8,
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  }
+                }
+              },
+              "required": [
+                "name"
+              ]
+            }
+          }
+        },
+        "required": [],
+        "minProperties": 1
       }
     },
     "securitySchemes": {
