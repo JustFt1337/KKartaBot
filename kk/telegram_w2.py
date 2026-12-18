@@ -19,7 +19,7 @@ from .telemetry_classic import window
 
 
 def enabled():
-    return telemetry.enabled() and os.getenv("KK_W25_REPORTS") == "1"
+    return os.getenv("KK_MODE") == "local" and telemetry.enabled() and os.getenv("KK_W25_REPORTS") == "1"
 
 
 # The Local server has one AccountStats instance for its exclusively locked DB.

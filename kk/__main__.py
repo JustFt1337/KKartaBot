@@ -92,6 +92,11 @@ def main():
         "wrong_bot",
     )
     path = Path(env.get("KK_DB", "data/kk.sqlite"))
+    if env.get("KK_W2_PILOT") == "1":
+        from .telemetry import pilot
+        require(phase and pilot() and path.is_file() and path.stat().st_size > 0
+                and env.get("KK_WEBSITE_W1") == "1" and env.get("KK_W2_LAB") != "1",
+                503, "pilot_configuration")
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     # Lock for the full lifetime of the only process permitted to recover jobs.
     try:
@@ -116,6 +121,10 @@ def main():
         public_origin, edge, smtp = account_runtime(config, mode)
         mail = SMTP(env) if smtp else MemoryMail()
         db = AccountStats(path, w25_lab=w25_schema(env, mode))
+        if env.get("KK_W2_PILOT") == "1":
+            from .pilot_check import owner_check
+            with db.tx() as c:
+                owner_check(c, env, db.now())
         from . import telegram_w26
         telegram_w26.install(db, local_diagnostics=(mode == "local" and not token and telegram_w26.enabled()))
         accounts = Accounts(

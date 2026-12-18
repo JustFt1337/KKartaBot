@@ -32,6 +32,8 @@ type Native = {
   }[];
 };
 type Row = {
+  versions?: Record<string,string>;
+  buckets?: Buckets;
   pid: string;
   sid: string;
   at: number;
@@ -62,6 +64,70 @@ type Pref = {
   inventory: boolean;
   history: boolean;
 };
+type Buckets = Record<string, Record<string,string>>;
+function hydrate(row: Row, old?: Row) {
+  if (!row.versions) return; // Original review fixtures.
+  const same = old?.sid === row.sid && old.pid === row.pid ? old : undefined;
+  for (const kind of ["stock","overview","gear"] as const) {
+    const snap = row[kind];
+    if (!snap) continue;
+    const previous = kind === "stock" ? same?.buckets : same?.[kind]?.items;
+    const merged: Record<string,unknown> = Object.create(null);
+    for (const [key,version] of Object.entries(row.versions)) {
+      if (!key.startsWith(kind+"/")) continue;
+      const name = key.slice(kind.length+1);
+      const source = version === same?.versions?.[key] ? previous : snap.items;
+      if (!source || !Object.hasOwn(source,name)) throw Error();
+      merged[name] = (source as Record<string,unknown>)[name];
+    }
+    if (kind !== "stock") {
+      snap.items = merged as Native;
+      continue;
+    }
+    row.buckets = merged as Buckets;
+    const items: Record<string,string> = Object.assign(Object.create(null),...Object.values(row.buckets));
+    snap.items = items;
+    const before = same?.stock?.items;
+    if (before && same.stock?.at !== snap.at) {
+      row.changes = Object.create(null);
+      for (const [name,n] of Object.entries(items)) {
+        if (Object.hasOwn(before,name) && validCounter(n))
+          row.changes![name] = String(BigInt(n)-BigInt(before[name]));
+      }
+    }
+  }
+}
+
+type Page = { rows: Row[]; rev: number; next_cursor: null; prefs: Pref };
+type Pending = { pid: string; signal: AbortSignal; resolve: (p: Page)=>void; reject: (e: unknown)=>void };
+let cards: Pending[] = [];
+function readCard(pid: string, signal: AbortSignal) {
+  return new Promise<Page>((resolve,reject) => {
+    cards.push({pid,signal,resolve,reject});
+    if (cards.length === 1) queueMicrotask(() => {
+      const waiting = cards;
+      cards = [];
+      while (waiting.length) {
+        const batch = waiting.splice(0,20).filter(x=>!x.signal.aborted);
+        if (!batch.length) continue;
+        const controller = new AbortController();
+        const cancel = () => {
+          if (batch.every(x=>x.signal.aborted)) controller.abort();
+        };
+        for (const x of batch) x.signal.addEventListener("abort",cancel);
+        api<{cards: (Page|null)[]}>("w2/latest",{pids: batch.map(x=>x.pid)},controller.signal)
+          .then(reply => batch.forEach((x,i) => {
+            const page = reply.cards[i];
+            if (page) x.resolve(page);
+            else x.reject({status:403});
+          }))
+          .catch(e=>batch.forEach(x=>x.reject(e)))
+          .finally(()=>batch.forEach(x=>x.signal.removeEventListener("abort",cancel)));
+      }
+    });
+  });
+}
+
 export function useNative(
   pid: string,
   enabled: boolean,
@@ -87,8 +153,11 @@ export function useNative(
       lock(true);
       try {
         const prev = cache.current;
-        const pref = () => api<Pref>("w2/preferences", { pid }, r.signal);
-        const p = await pref();
+        const known = prev.row?.pid === pid ? prev.row.versions ?? {} : {};
+        const page = view === "card" ? await readCard(pid,r.signal) : await api<Page>(
+          "w2/latest", { pid, view, limit: 1, known }, r.signal,
+        );
+        const p = page.prefs;
         if (!valid()) return;
         if (
           !Number.isSafeInteger(p.rev) ||
@@ -102,16 +171,7 @@ export function useNative(
           set({ message: t("Статистика выключена", "Statistics off") });
           return;
         }
-        const old = p.rev === prev.rev ? prev.row : undefined;
-        const previous =
-          p.inventory && p.history && old?.stock
-            ? { ...old.stock, pid, sid: old.sid, rev: p.rev }
-            : undefined;
-        const page = await api<{ rows: Row[]; rev: number; next_cursor: null }>(
-          "w2/latest",
-          { pid, view, limit: 1, previous },
-          r.signal,
-        );
+        const old = p.rev === prev.rev && prev.row?.pid === pid ? prev.row : undefined;
         if (!valid()) return;
         if (
           page.rev !== p.rev ||
@@ -148,6 +208,7 @@ export function useNative(
               ))
           )
             throw Error();
+          hydrate(row, old);
           for (const snap of [row.overview, row.gear, row.stock]) {
             if (
               snap &&
@@ -184,16 +245,6 @@ export function useNative(
           )
             row.changes = old.changes;
         }
-        const after = view === "card" ? p : await pref();
-        if (!valid()) return;
-        if (
-          after.rev !== p.rev ||
-          after.stats !== true ||
-          after.inventory !== p.inventory ||
-          after.bag !== p.bag ||
-          after.history !== p.history
-        )
-          throw Error();
         const message = !row
           ? t("Нет наблюдений", "No observations")
           : !old

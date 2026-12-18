@@ -1,5 +1,22 @@
 import { defineConfig } from "vite";
-export default defineConfig({
+export default defineConfig(({mode}) => ({
+  // Pilot bundles cannot resolve either experimental entry or their transitive imports.
+  plugins: mode === "pilot" ? [{
+    name: "account-only",
+    enforce: "pre",
+    resolveId(id, importer) {
+      if (importer?.endsWith("/src/main.tsx") && ["./games","./progressionPanel"].includes(id))
+        return "\0disabled-tools";
+    },
+    load(id) {
+      if (id === "\0disabled-tools") return "export const Games = () => null, ProgressionPreviewPanel = Games";
+    },
+    generateBundle(_, bundle) {
+      for (const item of Object.values(bundle))
+        if (item.type === "chunk" && Object.keys(item.modules).some(m=>/\/(games|hive[^/]*|progression[^/]*)\.tsx?$|@xyflow/.test(m)))
+          throw Error("Experimental dependency in pilot");
+    }
+  }] : [],
   base: "/w1/",
   build: {
     outDir: "../kk/w1",
@@ -8,4 +25,4 @@ export default defineConfig({
       output: { entryFileNames: "app.js", assetFileNames: "app.[ext]" },
     },
   },
-});
+}));

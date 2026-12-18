@@ -18,7 +18,7 @@ from tests.test_telemetry import AccountStats, seed, NOW, w, token, batch, openi
 from tests.test_overview import specimen, full
 
 
-async def run(root, n, heavy, rounds=3):
+async def run(root, n, heavy, rounds=3, optimized=False):
     now = NOW
     db = AccountStats(root/"load.db",clock=lambda:now)
     seed(db,n)
@@ -67,6 +67,26 @@ async def run(root, n, heavy, rounds=3):
                     if heavy:
                         extra["stock"]=dict(extra["stock"])
                         extra["stock"]["0"*48]=str(10**29+seq)
+                    if optimized:
+                        from kk.overview import stock_checksum
+                        frame = {k:dict(put=v) for k,v in extra.items() if seq==1}
+                        if "stock" in extra:
+                            items={k:str(v) for k,v in extra["stock"].items()}
+                            change = dict(put=items) if seq==1 else dict(base=(seq-1)*60-5,put={"0"*48:items["0"*48]})
+                            frame["stock"]=dict(change,checksum=stock_checksum(items))
+                        await post(i,"batches",dict(d,sync=frame) if frame else d)
+                        p=dict(pid=f"p{i}")
+                        # Keep identical preferences/card request counts for the control comparison.
+                        await post(i,"preferences",p)
+                        if seq%2:
+                            await post(i,"latest",dict(**p,view="card"))
+                        row=(await post(i,"latest",dict(**p,view="overview",known=previous[i] or {})))["rows"][0]
+                        if heavy:
+                            assert any(bucket.get("0"*48)==items["0"*48] for bucket in row["stock"]["items"].values())
+                            if seq>1:
+                                assert len(row["stock"]["items"])==1 and not row["gear"]["items"]
+                        previous[i]=row["versions"]
+                        return
                     await post(i,"batches",dict(d,native=extra))
                     p=dict(pid=f"p{i}")
                     await post(i,"preferences",p)
@@ -104,7 +124,7 @@ async def run(root, n, heavy, rounds=3):
 if __name__=="__main__":
     if len(sys.argv)>1:
         with tempfile.TemporaryDirectory() as root, patch.dict(os.environ,KK_MODE="local",KK_W2_LAB="1"):
-            asyncio.run(run(Path(root),int(sys.argv[1]),bool(int(sys.argv[2]))))
+            asyncio.run(run(Path(root),int(sys.argv[1]),bool(int(sys.argv[2])),optimized="--sync" in sys.argv))
     else:
         for n in (10,100,500,1000):
             for m in (0,1):

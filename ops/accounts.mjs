@@ -30,7 +30,7 @@ export default {
     const native = /^\/kk\/v2\/(diagnostic-permissions|permissions|sessions|batches|end|incidents)$/.test(path);
     const owner = /^\/kk\/v2\/(preferences|consent|latest|sessions-list|range|snapshots|reports|erase|export)$/.test(path);
     const allow =
-      (request.method === "POST" && env.KK_W2_LAB === "1" && (native || owner)) ||
+      (request.method === "POST" && (env.KK_W2_LAB === "1" || env.KK_W2_PILOT === "1") && (native || owner)) ||
       (request.method === "GET" && pages.has(path)) ||
       (request.method === "POST" &&
         (path === "/kk/stats" ||

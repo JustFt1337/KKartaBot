@@ -68,7 +68,9 @@ def serve(route):
     if path=="kk/v2/preferences": return route.fulfill(json=dict(stats=True,inventory=True,bag=True,history=True,rev=1))
     if path=="kk/v2/latest":
         d=route.request.post_data_json
-        return route.fulfill(json=latest(d["pid"],d["view"]))
+        if "pids" in d:
+            return route.fulfill(json=dict(cards=[dict(latest(pid,"card"),prefs=dict(stats=True,inventory=True,bag=True,history=True,rev=1)) for pid in d["pids"]]))
+        return route.fulfill(json=dict(latest(d["pid"],d["view"]),prefs=dict(stats=True,inventory=True,bag=True,history=True,rev=1)))
     if path=="account": file=Path("../kk/w1/index.html")
     elif path in ("w1/app.css","w1/app.js"): file=Path("../kk")/path
     elif path=="review/": file=Path(".overview-preview/review/index.html")

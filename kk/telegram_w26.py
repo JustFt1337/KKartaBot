@@ -17,7 +17,7 @@ MEDIA = "application/json"
 
 
 def enabled():
-    return telemetry.enabled() and os.getenv("KK_W26_REPORTS") == "1"
+    return os.getenv("KK_MODE") == "local" and telemetry.enabled() and os.getenv("KK_W26_REPORTS") == "1"
 
 
 @dataclass(frozen=True)

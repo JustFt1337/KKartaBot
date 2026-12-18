@@ -17,7 +17,7 @@ def count(x):
 
 
 def validate(kind, data):
-    require(type(data) is dict and data)
+    require(type(data) is dict and (data or kind == "stock"))
     if kind == "stock":
         require(len(data) <= 512)
         for k, v in data.items():
@@ -132,3 +132,71 @@ def project(c, uid, latest, prefs, request, now):
             if row["kind"]=="stock" and "previous" in request:
                 latest["changes"] = changes(uid,pid,prefs["rev"],sid,request["previous"],obj,now)
     return True
+
+
+def stock_checksum(items):
+    import zlib
+    raw = "".join(f"{key}:{items[key]}\n" for key in sorted(items))
+    return zlib.adler32(raw.encode("ascii"))
+
+
+def reconstruct(c, pid, sid, started, at, now, frame):
+    """Apply patches only inside the batch transaction. Version = (sid, sample t)."""
+    require(type(frame) is dict and frame and set(frame) <= {"stock","gear","overview"})
+    payload = {}
+    for kind, change in frame.items():
+        require(type(change) is dict and change and set(change) <= {"base","put","drop","checksum"})
+        put, drop = change.get("put", {}), change.get("drop", [])
+        require(type(put) is dict and type(drop) is list and len(drop) <= 512)
+        require(all(type(k) is str for k in drop) and len(set(drop)) == len(drop))
+        require(not set(drop).intersection(put))
+        row = c.execute("SELECT sid,at,items,expires FROM w_snapshot WHERE pid=? AND kind=?",
+                        (pid,kind)).fetchone()
+        require(not row or row["at"] < at, 409, "stale")
+        items = {}
+        if "base" in change:
+            base = change["base"]
+            require(type(base) is int and 0 <= base < at-started)
+            require(row and row["sid"] == sid and row["at"] == started+base
+                    and row["expires"] > now, 412, "resync")
+            items = json.loads(row["items"])
+        for key in drop:
+            require(key in items, 412, "resync")
+            del items[key]
+        items.update(put)
+        validate(kind, items)
+        if kind == "stock":
+            require(all(type(v) is str for v in items.values()))
+            require(type(change.get("checksum")) is int and
+                    stock_checksum(items) == change["checksum"], 412, "resync")
+        else:
+            require("checksum" not in change)
+        payload[kind] = items
+    return payload
+
+
+def compact(latest, rev, known):
+    """Content versions, no server-side history. Replace entire changed buckets."""
+    import hashlib
+    require(type(known) is dict and len(known) <= 80)
+    require(all(type(v) is str and len(v) == 32 for v in known.values()))
+    versions = latest["versions"] = {}
+    scope = [latest["pid"], latest["sid"], rev]
+    for kind in ("stock","gear","overview"):
+        snap = latest.get(kind)
+        if not snap:
+            continue
+        groups = snap["items"]
+        if kind == "stock":
+            buckets = {}
+            for key, value in groups.items():
+                slot = str(hashlib.sha256(key.encode()).digest()[0] % 64)
+                buckets.setdefault(slot, {})[key] = value
+            groups = buckets
+        changed = snap["items"] = {}
+        for name, value in groups.items():
+            key = kind + "/" + name
+            data = json.dumps([scope,key,value], sort_keys=True, separators=(",",":"))
+            versions[key] = hashlib.sha256(data.encode()).hexdigest()[:32]
+            if known.get(key) != versions[key]:
+                changed[name] = value

@@ -16,7 +16,7 @@ from aiohttp.web import AppKey
 
 from kk_classic.metrics import delta, ratio, segments
 from . import rights, overview, snapshot_diff
-from .protocol import require
+from .protocol import Error, require
 
 
 @dataclass(frozen=True)
@@ -56,7 +56,25 @@ WEB = (
 )
 
 
+def pilot():
+    return (os.getenv("KK_MODE") == "telegram" and os.getenv("KK_W2_PILOT") == "1"
+            and bool(os.getenv("KK_W2_OWNER_UID")) and bool(os.getenv("KK_W2_PROFILES")))
+
+
+def permitted(c, uid, pid=None):
+    if os.getenv("KK_MODE") != "telegram":
+        return enabled()
+    if not pilot() or uid != os.getenv("KK_W2_OWNER_UID"):
+        return False
+    if not rights.one(c, """SELECT 1 FROM users WHERE uid=? AND username='JustFt'
+                       AND role='owner' AND state='active'""", uid):
+        return False
+    return pid is None or pid in os.environ["KK_W2_PROFILES"].split(",")
+
+
 def enabled():
+    if pilot():
+        return True
     return os.getenv("KK_MODE") == "local" and os.getenv("KK_W2_LAB") == "1"
 
 
@@ -96,7 +114,23 @@ def summary(row):
 
 
 def owner(c, uid, op, d, now):
+    if op == "latest" and "pids" in d:
+        ids = d["pids"]
+        require(set(d) == {"pids"} and type(ids) is list and 1 <= len(ids) <= 20)
+        cards = []
+        for pid in ids:
+            try:
+                request = dict(pid=pid, view="card", limit=1)
+                page = owner(c, uid, op, request, now)
+                cards.append(dict(page, prefs=preferences(c,pid)))
+            except Error as error:
+                if error.status not in (403,404):
+                    raise
+                cards.append(None)
+        return dict(cards=cards)
     pid = d["pid"]
+    if os.getenv("KK_MODE") == "telegram":
+        require(permitted(c, uid, pid), 404, "private")
     require(
         type(pid) is str
         and rights.one(c, "SELECT 1 FROM profiles WHERE uid=? AND pid=?", uid, pid),
@@ -117,7 +151,7 @@ def owner(c, uid, op, d, now):
             fields.update(("sid", "step", "from", "to"))
     if op == "latest" and "view" in d:
         require(d["view"] in ("card","overview"))
-        fields.add("view")
+        fields.update(("view", "known"))
         if d["view"] == "overview":
             fields.add("previous")
     require(set(d) <= fields)
@@ -221,7 +255,11 @@ def owner(c, uid, op, d, now):
             )
         if not export and "view" in d and not overview.project(c,uid,latest,old,d,now):
             rows = []
+        if rows and "known" in d:
+            require("previous" not in d)
+            overview.compact(latest, old["rev"], d["known"])
     return dict(
+        **({"prefs":old} if op=="latest" and "known" in d else {}),
         rows=rows[:limit],
         next_cursor=cursor + limit if len(rows) > limit else None,
         rev=old["rev"],
@@ -273,6 +311,8 @@ def ingest(c, token, op, d, now, *, accepted=None):
     require(type(d) is dict and integer(d["schema"]) == 1)
     dev = rights.device(c, token, now)
     uid, pid, did = dev["uid"], dev["pid"], dev["did"]
+    if os.getenv("KK_MODE") == "telegram":
+        require(permitted(c, uid, pid), 404, "private")
     diag = op in ("incidents", "diagnostic-permissions")
     feature = "diagnostics" if diag else "stats"
     rights.authorize(c, uid, pid, now, feature)
@@ -380,7 +420,7 @@ def ingest(c, token, op, d, now, *, accepted=None):
         )
         return {"ok": True}
     require(
-        op == "batches" and set(d) - {"snapshot","native"} == common | {"sid", "seq", "points"}
+        op == "batches" and set(d) - {"snapshot","native","sync"} == common | {"sid", "seq", "points"}
     )
     seq = integer(d["seq"], 1)
     digest = hashlib.sha256(
@@ -451,6 +491,10 @@ def ingest(c, token, op, d, now, *, accepted=None):
             "stale",
         )
         c.execute("DELETE FROM w_batch WHERE sid=?", (sid,))
+    if "sync" in d:
+        require(history and prefs["inventory"] and not {"native","snapshot"}.intersection(d), 403, "inventory")
+        payload = overview.reconstruct(c,pid,sid,s["started"],last,now,d["sync"])
+        overview.store(c,pid,sid,last,payload,P.snapshots)
     if "native" in d:
         require(history and prefs["inventory"] and "snapshot" not in d, 403, "inventory")
         overview.store(c,pid,sid,last,d["native"],P.snapshots)

@@ -200,7 +200,7 @@ export function NativeCard({
   index,
 }: Props & { list: boolean; index: number }) {
   const { pid, name } = profile;
-  const { row: r, message } = useNative(pid, !!profile.active, "card");
+  const { row: r, message } = useNative(pid, !!profile.active && (!u.pilot_profiles || u.pilot_profiles.includes(pid)), "card");
   const s = r?.session,
     d = r?.overview?.items;
   return (
@@ -275,7 +275,7 @@ export function NativeOverview({
     message,
     busy,
     refresh,
-  } = useNative(profile.pid, !!profile.active && !!u.telemetry_lab, "overview");
+  } = useNative(profile.pid, !!profile.active && !!u.telemetry_lab && (!u.pilot_profiles || u.pilot_profiles.includes(profile.pid)), "overview");
   const [selected, choose] = useState(""),
     [editing, edit] = useState(false),
     [error, fail] = useState("");

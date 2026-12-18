@@ -62,6 +62,12 @@ async def run(root):
                     "-subj", "/CN=127.0.0.1", "-keyout", "key", "-out", "cert"],
                    cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     tls.load_cert_chain(root / "cert", root / "key")
+    if os.getenv("W242_TEST_PILOT"):
+        with db.tx() as c:
+            c.execute("UPDATE users SET username='JustFt',role='owner' WHERE uid='u0'")
+            c.execute("UPDATE licenses SET ends=NULL,slots=100 WHERE uid='u0'")
+        os.environ.update(KK_MODE="telegram",KK_W2_LAB="0",KK_W2_PILOT="1",
+                          KK_W2_OWNER_UID="u0",KK_W2_PROFILES="p0,p2,p3")
     app = application(db, Local(), False)
     install(app, accounts)
     runner = web.AppRunner(app, access_log=None)

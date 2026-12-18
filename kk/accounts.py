@@ -612,8 +612,8 @@ class Accounts:
             return {"_cookie": secret()}
         if op == "me":
             del u["uid"]
-            from .telemetry import enabled
-            if s and enabled():
+            from .telemetry import permitted, pilot
+            if s and permitted(c, uid):
                 u["telemetry_lab"] = True
             prefs = get(c, "SELECT skin,theme,numbers,motion,hives,statistics,collections FROM appearance WHERE uid=?", uid)
             u["appearance"] = dict(prefs) if prefs else None
@@ -631,6 +631,9 @@ class Accounts:
                 ]
             if u["state"] == "active":
                 u.update(rights.dispatch(c, uid, op, {}, now))
+                if pilot() and u.get("telemetry_lab"):
+                    u["pilot_profiles"] = [p["pid"] for p in u["profiles"]
+                                           if p["active"] and permitted(c,uid,p["pid"])]
             return u
         require(u["state"] == "active", 403, "verify_email")
         if op == "profile/card":
