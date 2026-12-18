@@ -108,8 +108,8 @@ export function ProfileCardReadout({id,result,u}:{id:string;result:Result;u:User
   return <div id={id} className="summary-readout" data-summary-state="ready">
     <dl>{[
       [t("Баланс мёда","Honey balance"),r.honey],
-      [t("Нетто мёда/ч","Net honey/h"),r.session?.honey_hour],
-      [t("Нетто сессии","Session net"),r.session?.net],
+      [t("Изменение мёда/ч","Balance change/h"),r.session?.honey_hour],
+      [t("Изменение баланса","Session balance change"),r.session?.net],
     ].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{amount(value,locale)}</dd></div>)}</dl>
     <p>{r.fresh===true?t("Свежее на момент чтения","Fresh when read"):r.fresh===false?t("Устарело на момент чтения","Stale when read"):t("Свежесть неизвестна","Freshness unknown")}
       <br/><time dateTime={new Date(r.at*1000).toISOString()}>{new Date(r.at*1000).toLocaleString(u.lang,{timeZone:u.tz,timeZoneName:"short"})}</time></p>

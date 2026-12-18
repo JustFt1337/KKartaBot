@@ -101,7 +101,7 @@ export function LabPrivacy({ scope, invalidate }: { scope: Scope; invalidate: ()
   const [mode, setMode] = useState<Mode>("closed"), [notice, setNotice] = useState("");
   const go = (m: Mode) => { setNotice(""); setMode(m); };
   return <section className="live-overview lab-privacy" data-live="privacy" aria-labelledby="privacy-title">
-    <h2 id="privacy-title">{t("Данные профиля W2", "W2 profile data")}</h2>
+    <h2 id="privacy-title">{t("Мои данные", "My data")}</h2>
     {mode === "closed" && <button className="bare" onClick={()=>go("menu")}>{t("Управление данными", "Manage data")}</button>}
     {mode === "menu" && <>
       <p>{t("Только данные телеметрии и диагностики выбранного профиля.", "Only telemetry and diagnostics for the selected profile.")}</p>

@@ -22,6 +22,7 @@ export function Dashboard({
 }) {
   const [list, mode] = useState(false),
     [filter, set] = useState(0),
+    [incidentOpen, setIncidentOpen] = useState(false),
     [tab, show] = useState(0),
     [interval, period] = useState(0),
     [dataEpoch, refreshData] = useState(0);
@@ -35,6 +36,7 @@ export function Dashboard({
   const profile = profiles.find((x) => x.pid === selected),
     missing = t("Нет данных сессии", "No session data");
   const change = (id: string) => {
+    setIncidentOpen(false);
     select(id);
     window.scrollTo(0, 0);
   };
@@ -68,7 +70,6 @@ export function Dashboard({
             t("Обзор", "Overview"),
             t("Инвентарь", "Inventory"),
             t("Прогресс", "Progress"),
-            t("Сессии", "Sessions"),
           ]}
           groupLabel={t("Раздел профиля", "Profile section")}
           index={tab}
@@ -82,7 +83,7 @@ export function Dashboard({
               {[
                 t("Мёд", "Honey"),
                 t("В час", "Per hour"),
-                t("За сессию", "Session net"),
+                t("Изменение баланса", "Balance change"),
                 t("Время игры", "Uptime"),
               ].map((x) => (
                 <div key={x}>
@@ -194,20 +195,12 @@ export function Dashboard({
             <a href="/#builder">Hive Builder →</a>
           </section>
         )}
-        {tab === 3 && u.telemetry_lab && profile.active ? (
-          <div className="lab-session-stack" key={[u.kkid, profile.pid, dataEpoch].join(":")}>
-            <SessionHistory u={u} pid={profile.pid} />
-            <IncidentHistory u={u} pid={profile.pid} />
-          </div>
-        ) : tab === 3 && (
-          <section>
-            <h2>{t("Журнал сессий", "Session log")}</h2>
-            <p>{missing}</p>
-            <p>Buff uptime · —</p>
-            <p>Disconnect Diagnostics · —</p>
-            <a href="/stats">{t("Отчёты", "Reports")}</a>
-          </section>
-        )}
+        {tab === 0 && u.telemetry_lab && profile.active && <div key={[u.kkid, profile.pid, dataEpoch].join(":")}>
+          <SessionHistory u={u} pid={profile.pid} />
+          <section className="dash-field"><h2>{t("В поле", "In the field")}</h2><p>{t("Клиент пока не передаёт эти наблюдения.", "These observations are not available from the client yet.")}</p>
+          <div className="line wrap">{[t("Нектары","Nectars"),t("Плантеры","Planters"),t("Баффы","Buffs"),t("Время игры","Playtime")].map(label=><span className="field-chip" key={label}>{label} · —</span>)}</div></section>
+          <details onToggle={e=>setIncidentOpen(e.currentTarget.open)}><summary>{t("Диагностика подключения", "Connection diagnostics")}</summary>{incidentOpen && <IncidentHistory u={u} pid={profile.pid} />}</details>
+        </div>}
         {u.telemetry_lab && <LabPrivacy key={u.kkid + ":" + profile.pid} scope={profile} invalidate={() => refreshData(n => n + 1)}/>}
         <section>
           <h2>{t("Устройства", "Devices")}</h2>

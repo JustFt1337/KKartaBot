@@ -58,3 +58,14 @@
 .account .summary-readout dl > div { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; }
 .account .summary-readout dd { margin:0; min-width:0; font-weight:700; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .account .summary-readout dt, .account .summary-readout p { color:var(--muted); font-size:.84rem; }
+.live-overview .live-values {grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.live-overview .live-values > div:first-child {grid-column:1/-1;background:linear-gradient(110deg,var(--wash),transparent);border-inline-start:3px solid var(--accent)}
+.live-overview .live-values > div:first-child dd {font-size:clamp(1.45rem,3vw,2.4rem);line-height:1.15;letter-spacing:-.03em}
+.live-overview summary {cursor:pointer;color:var(--accent);padding-block:8px}
+@media(max-width:650px){.live-overview .live-values{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.dash-field .field-chip{border-radius:8px;padding:8px 12px;background:var(--wash);color:var(--text)}
+
+.history-pane .honey-figure svg{background:#121216;cursor:crosshair}
+.history-pane .honey-grid{stroke:#45414a;stroke-dasharray:3 5}
+.dash-field .field-chip{background:none;padding:2px 6px;color:var(--muted)}

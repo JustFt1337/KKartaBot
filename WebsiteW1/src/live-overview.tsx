@@ -111,8 +111,8 @@ export function LiveOverview({ u, pid }: { u: User; pid: string }) {
     error: t("Не удалось обновить наблюдения. Данные не показаны.", "Observations could not be refreshed. No values are displayed."),
   };
   return <section className="live-overview" data-live="overview" aria-labelledby="latest-title">
-    <div className="line spread"><h2 id="latest-title">{t("Последнее наблюдение", "Latest observation")}</h2>
-      <span className="live-label">{t("Стенд W2", "W2 lab")}</span>
+    <div className="line spread"><h2 id="latest-title">{t("Сводка профиля", "Profile overview")}</h2>
+      
     </div>
     <div className="line wrap live-controls">
       <label><input type="checkbox" checked={auto} onChange={e => setAuto(e.target.checked)} />
@@ -132,7 +132,7 @@ function LiveValues({ row, bag, locale, u }: { row: Row; bag: boolean; locale: s
     : t("Свежесть неизвестна", "Freshness unknown");
   const session = row.session;
   const coverage = observedCoverage(session?.coverage,locale);
-  const rateLabel=t("Мёд в час · нетто","Net honey per hour");
+  const rateLabel=t("Изменение мёда в час","Balance change per hour");
   const coverageLabel=t("Покрытие наблюдений","Observation coverage");
   const coverageValue=coverage.state==="unknown"?t("Неизвестно","Unknown"):
     coverage.state==="invalid"?t("Неизвестно · некорректное значение","Unknown · invalid value"):
@@ -143,7 +143,7 @@ function LiveValues({ row, bag, locale, u }: { row: Row; bag: boolean; locale: s
     [t("Баланс мёда", "Honey balance"), amount(row.honey, locale)],
     [rateLabel, amount(session?.honey_hour, locale)],
     [coverageLabel,coverageValue],
-    [t("За сессию · нетто", "Session net"), amount(session?.net, locale)],
+    [t("Изменение за сессию", "Session balance change"), amount(session?.net, locale)],
     ...(bag ? [[t("Пыльца", "Pollen"), amount(row.pollen, locale)], [t("Вместимость", "Capacity"), amount(row.capacity, locale)],
       [t("Заполнение рюкзака", "Backpack fill"), row.bag_percent == null ? "—" : amount(row.bag_percent, locale) + "%"]] : []),
   ];
@@ -152,9 +152,9 @@ function LiveValues({ row, bag, locale, u }: { row: Row; bag: boolean; locale: s
       {new Date(row.at * 1000).toLocaleString(u.lang, { timeZone: u.tz, timeZoneName: "short" })}
     </time></p>
     <dl className="live-values">{metrics.map(([name, value]) => <div key={name} data-coverage={name===coverageLabel?coverage.state:undefined}><dt>{name}</dt><dd aria-describedby={name===rateLabel||name===coverageLabel?"coverage-note":undefined}>{value}</dd></div>)}</dl>
-    <p id="coverage-note" className="live-note">{t(
+    <details><summary>{t("Как читать покрытие?", "What does coverage mean?")}</summary><p id="coverage-note" className="live-note">{t(
       "Покрытие — доля окна с сохранёнными интервалами между измерениями мёда. Скорость берётся по крайним балансам: она может быть известна даже при пропусках. Это не время в игре.",
-      "Coverage is the share of the observed span covered by retained honey intervals. The rate uses endpoint balances and can be known despite gaps. Neither is playtime.")}</p>
+      "Coverage is the share of the observed span covered by retained honey intervals. The rate uses endpoint balances and can be known despite gaps. Neither is playtime.")}</p></details>
     <p className="live-note">{t("Прочерк означает, что измерения нет. Свежесть наблюдения не подтверждает, что игрок онлайн.",
       "A dash means no measurement. A fresh observation does not confirm the player is online.")}</p>
   </>;
