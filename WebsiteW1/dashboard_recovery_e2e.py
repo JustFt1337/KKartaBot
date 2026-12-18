@@ -78,8 +78,10 @@ async def run(root):
             with db.tx() as c:
                 w.owner(c,"u0","consent",prefs(rev=2,stats=True,history=True,bag=True,inventory=False,diagnostics=False),now)
             sid=w.write(db,token(0),"sessions",opening(history=True)|{"rev":3})["sid"]
-            now += 900
-            w.write(db,token(0),"batches",dict(schema=1,rev=3,sid=sid,seq=1,points=[dict(t=i*60,honey=str(840000+i*4400 + (i%4)*2300)) for i in range(15)]+[dict(t=900,honey="910250",pollen="1400",capacity="4000")]))
+            for i in range(16):
+                if i: now += 60
+                point=dict(t=i*60,honey=str(840000+i*4400 + (i%4)*2300)) if i<15 else dict(t=900,honey="910250",pollen="1400",capacity="4000")
+                w.write(db,token(0),"batches",dict(schema=1,rev=3,sid=sid,seq=i+1,points=[point]))
             await visit()
             await expect(section.get_by_text("910,250",exact=True)).to_be_visible()
             history=page.locator('[data-live="history"]')
