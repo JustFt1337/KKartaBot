@@ -36,13 +36,10 @@ export function language(lang: string) {
 }
 export function apply(p: Appearance) {
   const body = document.body;
-  body.dataset.skin = p.skin;
-  body.dataset.theme =
-    p.theme === "system"
-      ? matchMedia("(prefers-color-scheme:light)").matches
-        ? "light"
-        : "dark"
-      : p.theme;
+  // Legacy preferences remain readable and round-trip for old clients.
+  // W1 has one effective appearance; system light mode never changes it.
+  body.dataset.skin = "Native";
+  body.dataset.theme = "dark";
   body.classList.toggle("still", p.motion);
 }
 export function Icon({ id }: { id: string }) {

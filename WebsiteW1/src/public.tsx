@@ -3,8 +3,7 @@ import { Picture } from "./picture";
 import { cubKeys, itemKey } from "./assets";
 import { bees } from "../generated/rules";
 import { useState, useEffect } from "react";
-import { t, Brand, Icon, Modal, MapLines, prefs, apply, language } from "./ui";
-import { Style } from "./settings";
+import { t, Brand, Icon, Modal, MapLines, language } from "./ui";
 import media from "../generated/media.json";
 import type { User } from "./api";
 import { route } from "./api";
@@ -31,8 +30,6 @@ export function Controls({
   u: User | null;
   menu?: boolean;
 }) {
-  const [open, set] = useState(false),
-    [p, change] = useState(prefs(u));
   return (
     <div className="line">
       {!u && (
@@ -46,29 +43,12 @@ export function Controls({
           {t("EN", "RU")}
         </button>
       )}
-      {u ? (
-        <a className="bare" href="/settings#appearance" aria-label="Settings">
+      {u && (
+        <a className="bare" href="/settings#appearance" aria-label={t("Настройки", "Settings")}>
           <Icon id="tune" />
         </a>
-      ) : (
-        <button className="bare" aria-label="Design" onClick={() => set(true)}>
-          <Icon id="tune" />
-        </button>
       )}
       {menu && <Menu />}
-      {open && (
-        <Modal close={() => set(false)} title="Design">
-          <h2>{t("Внешний вид", "Appearance")}</h2>
-          <Style
-            p={p}
-            set={(v) => {
-              localStorage.setItem("kk-theme", JSON.stringify(v));
-              change(v);
-              apply(v);
-            }}
-          />
-        </Modal>
-      )}
     </div>
   );
 }
