@@ -850,7 +850,9 @@ function connectDevice(pane) {
         await api("pair/decision", {
           user_code: code,
           approve,
-          ...(approve ? (r.native ? {target: r.target.name, group: d.group==="new" ? undefined : d.group, bind: r.target.bind ? r.target.pid : undefined} : { ...choice, name: d.name }) : {}),
+          ...(approve ? (r.native ? {target: r.target.name, ...(d.group?.startsWith("replace:")
+            ? { replace: d.group.slice(8) }
+            : { group: d.group === "new" ? undefined : d.group }), bind: r.target.bind ? r.target.pid : undefined} : { ...choice, name: d.name }) : {}),
           ...(pairTicket
             ? { pair_ticket: pairTicket }
             : { password: d.password }),
@@ -894,6 +896,11 @@ function connectDevice(pane) {
         ...(Object.keys(r.groups || {}).length ? [
           select("group", t("Устройство", "Device"), [
             ["new", t("Новое устройство", "New device"), true],
+            ...Object.entries(r.replacements || {}).map(([id, session]) => [
+              "replace:" + id,
+              t("Заменить сеанс", "Replace session") + " · " + session.name + " · " +
+                new Date(session.seen * 1000).toLocaleString() + " · " + id.slice(-6),
+            ]),
             ...Object.entries(r.groups).map(([id, name]) => [id, name + " · " + id.slice(1,7)]),
           ]),
         ] : []),

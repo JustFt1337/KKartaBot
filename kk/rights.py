@@ -428,6 +428,13 @@ def pairing(c, uid, op, d, now):
                             uid, group)
                 require(label, 409, "device")
                 name = label["name"]
+                # Rotate only the session explicitly selected in the browser.
+                # Roll back revocation if any part of issuance fails.
+                if hint.get("replace"):
+                    require(c.execute(
+                        "DELETE FROM devices WHERE uid=? AND pid=? AND did=? AND expires>? AND seen IS NOT NULL",
+                        (uid, pid, hint["replace"], now),
+                    ).rowcount == 1, 409, "device")
             else:
                 group = "g" + secrets.token_hex(10) + "-"
             did = group + secrets.token_hex(12)
@@ -470,15 +477,18 @@ def pairing(c, uid, op, d, now):
             )
         ]
         target = native_profile(c, uid, hint) if hint else None
-        groups = {}
+        groups, replacements = {}, {}
         if hint:
-            for row in c.execute("SELECT did,name FROM devices WHERE uid=? AND expires>? ORDER BY seen DESC", (uid, now)):
+            for row in c.execute("SELECT did,name,pid,seen FROM devices WHERE uid=? AND expires>? ORDER BY seen DESC", (uid, now)):
                 key = logical_device(row["did"])
                 if key != row["did"]:
                     groups[key] = row["name"]
+                    if row["pid"] == target.get("pid") and row["seen"] is not None:
+                        replacements[row["did"]] = dict(name=row["name"], seen=row["seen"])
         return dict(
             native=hint,
             groups=groups,
+            replacements=replacements,
             target=target,
             name=pair["name"],
             scopes=(SCOPES if "stats" in lic["features"] else [])
@@ -493,12 +503,20 @@ def pairing(c, uid, op, d, now):
         if hint:
             target = native_profile(c, uid, hint)
             require(d.get("target") == target["name"], 409, "profile")
-            if d.get("group"):
+            if d.get("replace"):
+                did = string(d, "replace", 46)
+                require(not d.get("group") and logical_device(did) != did and one(c,
+                        "SELECT 1 FROM devices WHERE uid=? AND pid=? AND did=? AND expires>? AND seen IS NOT NULL",
+                        uid, target.get("pid"), did, now), 409, "device")
+                hint["replace"] = did
+                hint["group"] = logical_device(did)
+            elif d.get("group"):
                 key = string(d, "group", 22)
                 require(re.fullmatch(r"g[0-9a-f]{20}-", key) and one(c,
                         "SELECT 1 FROM devices WHERE uid=? AND substr(did,1,22)=? AND expires>?",
                         uid, key, now), 409, "device")
                 hint["group"] = key
+            if "group" in hint:
                 c.execute("UPDATE challenges SET code=? WHERE secret=?",
                           (json.dumps(hint), "native:" + pair["secret"]))
             if target.get("bind"):

@@ -222,6 +222,36 @@ class Rights(unittest.TestCase):
             )
         self.assertEqual(self.call("a", "me")["profiles"], [])
 
+    def test_replace_only_selected_profile_session_at_exchange(self):
+        self.grant(slots=2)
+
+        def start(rid, replace=None):
+            pair = self.call(None, "pair", username="Bee"+rid, roblox=rid, kind="Desktop")
+            code = dict(user_code=pair["user_code"])
+            view = self.call("a", "pair/inspect", **code)
+            self.call("a", "pair/decision", **code, approve=True, target=view["target"]["name"], replace=replace)
+            return pair["device_code"], view["replacements"]
+
+        def redeem(secret):
+            return self.call(None, "pair/poll", device_code=secret)
+
+        old = redeem(start("10")[0])
+        self.call(None, "device", **old)
+        did = self.call("a", "me")["devices"][0]["did"]
+        sibling = redeem(start("10")[0])
+        self.call(None, "device", **sibling)
+        self.assertRaises(Error, start, "11", did)
+        secret, options = start("10", did)
+        self.assertIn(did, options)
+        stale, _ = start("10", did)
+        self.assertEqual(self.call(None, "device", **old)["used"], 1)
+        fresh = redeem(secret)
+        self.assertRaises(Error, redeem, stale)
+        self.assertRaises(Error, self.call, None, "device", **old)
+        for grant in (fresh, sibling):
+            self.assertEqual(self.call(None, "device", **grant)["used"], 1)
+        self.assertEqual(len(self.call("a", "me")["devices"]), 2)
+
     def test_session_groups_and_identity(self):
         self.grant(slots=4)
 
