@@ -12,9 +12,9 @@ export function solve(plan:Plan,a:Account):Record<string,Result>{
  if('goal'in c){if(!goals.has(c.goal)||cycle.has(c.goal))return null;return reached(c.goal)}
  if('fact'in c){const v=own(a.facts,c.fact);return v==null?null:v===c.equals}
  const v=amount(own(a.stock,c.stock)),n=amount(c.atLeast);return v===null||n===null?null:v>=n}
- const memory=new Map<string,boolean>();
- function reached(id:string):boolean{if(completed.has(id))return true;if(memory.has(id))return memory.get(id)!;const g=goals.get(id);if(!g||cycle.has(id))return false;
- const yes=!!(g.achieved&&test(g.achieved)===true)||!!g.supersededBy?.some(reached);memory.set(id,yes);return yes}
+ const memory=new Map<string,Tri>();
+ function reached(id:string):Tri{if(completed.has(id))return true;if(memory.has(id))return memory.get(id)!;const g=goals.get(id);if(!g||cycle.has(id))return null;
+ const evidence:Tri[]=[g.achieved?test(g.achieved):false,...(g.supersededBy??[]).map(reached)];const result=evidence.includes(true)?true:evidence.includes(null)?null:false;memory.set(id,result);return result}
  const used=new Map<string,bigint>(),reserved=new Map<string,bigint>();
  for(const [id,rows] of Object.entries(plan.allocations??{}))if(goals.has(id)&&!reached(id))for(const [k,v]of Object.entries(rows)){const n=amount(v);if(n!==null)reserved.set(k,(reserved.get(k)??0n)+n)}
  for(const g of [...plan.goals].sort((x,y)=>y.priority-x.priority||Number(!!x.optional)-Number(!!y.optional)||(x.id<y.id?-1:x.id>y.id?1:0))){

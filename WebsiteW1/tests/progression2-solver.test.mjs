@@ -20,3 +20,8 @@ test('advanced stages supersede only by confirmed evidence; unknown SSA differs 
  const gs=[goal('early',{supersededBy:['later']}),goal('later',{achieved:{fact:'advanced',equals:true}}),goal('hive',{depends:{fact:'ssa',equals:true}})];
  assert.equal(sim(gs,{facts:{advanced:true}}).early.status,'skipped');assert.equal(sim(gs).hive.status,'unknown');assert.equal(sim(gs,{facts:{ssa:false}}).hive.status,'blocked');
 });
+test('cross-tree references preserve unknown achievement evidence',()=>{
+ const gs=[goal('ssa',{achieved:{fact:'ownedSSA',equals:true}}),goal('hive',{depends:{goal:'ssa'}})];
+ assert.equal(sim(gs).hive.status,'unknown');assert.equal(sim(gs,{facts:{ownedSSA:false}}).hive.status,'blocked');
+ assert.equal(sim(gs,{facts:{ownedSSA:true}}).hive.status,'ready');
+});
