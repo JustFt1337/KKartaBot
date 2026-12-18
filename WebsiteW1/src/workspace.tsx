@@ -20,10 +20,12 @@ export function Workspace({
   u,
   flow,
   children,
+  accountView,
 }: {
   u: User | null;
   flow: Flow;
   children?: ReactNode;
+  accountView?: 'dash' | 'overview';
 }) {
   const [open, set] = useState(false),
     [error, fail] = useState("");
@@ -41,14 +43,14 @@ export function Workspace({
     ? "account"
     : route;
   const [selected, select] = useState("");
-  const current =
+  const current = accountView ?? (
     activePage === "account"
       ? selected
         ? "overview"
         : "dash"
       : route === "home"
         ? location.hash.slice(1)
-        : route;
+        : route);
   const title =
     titleOf(current) !== current
       ? titleOf(current)
