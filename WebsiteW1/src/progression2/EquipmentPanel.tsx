@@ -8,6 +8,27 @@ type Stock=Record<string,string|null>;
 type Reserve=Record<string,string>;
 const recipes=blenderCatalog(fromKartaCatalog(stockNames,recipe));
 const resources=[...new Set(["Treat","Royal Jelly","Honey",...[...recipes.values()].flatMap(r=>r.ingredients.map(([name])=>name))])].sort();
+// A combined bill shares stock between every recipe before rounding subassemblies.
+// Unknown stock cannot produce presented shortages: show gross demand instead.
+export function EquipmentCraftBill({items,stock,reserve,queue={}}:{items:string[],stock:Stock,reserve:Reserve,queue?:Reserve}){
+ const targets=items.filter(x=>equipmentCatalog.some(e=>e.id===x)).map(item=>({item,quantity:1}));
+ const gross=planCraft(recipes,targets,new Map(),new Map());
+ if(!gross.ok)return null;
+ const inputs=new Map<string,number>(), pending=new Map<string,number>(), unknown=new Set<string>();
+ for(const line of gross.lines){
+   if(targets.some(g=>g.item===line.item))continue;
+   const val=available(stock[line.item],reserve[line.item]);
+   if(val===null)unknown.add(line.item);
+   else inputs.set(line.item,Number(val<line.required?val:line.required));
+   const queued=available(queue[line.item]??"0");
+   if(queued!==null&&queued>0n&&recipes.has(line.item))pending.set(line.item,Number(queued<line.required?queued:line.required));
+ }
+ const result=planCraft(recipes,targets,inputs,pending);if(!result.ok)return null;
+ const partial=result.lines.some(x=>x.required>x.fromQueue && unknown.has(x.item));
+ return <details><summary>{t("Общая потребность в сырье","Combined raw-material demand")}</summary><p>{partial?t("Приблизительная верхняя граница: не все остатки известны.","Upper bound only: some inventory is unknown."):t("После распределения общего запаса и указанной очереди.","After allocating shared stock and reported queue.")}</p>
+ {result.lines.filter(x=>x.external>0n).map(x=><p key={x.item}>{x.item} · {partial?"≤ ":""}{x.external.toLocaleString()}</p>)}
+ {!result.lines.some(x=>x.external>0n)&&<p>{t("Дополнительное сырьё не требуется.","No additional raw materials needed.")}</p>}</details>;
+}
 export function BudgetEditor({stock,reserve,onChange}:{stock:Stock,reserve:Reserve,onChange:(stock:Stock,reserve:Reserve)=>void}){
  const [item,select]=useState("Honey");
  return <section className="p2-budget"><h3>{t("Запасы и резерв","Stock and reserves")}</h3>
@@ -18,7 +39,7 @@ export function BudgetEditor({stock,reserve,onChange}:{stock:Stock,reserve:Reser
 }
 export function EquipmentPanel({item,stock,reserve}:{item:string,stock:Stock,reserve:Reserve}){
  const e=equipmentCatalog.find(v=>v.id===item);if(!e)return null;
- const projection=planCraft(recipes,[{item,quantity:1}],new Map(),new Map());
+
  return <section className="p2-equipment"><h3>{t("Цена предмета","Purchase cost")}</h3><dl>{Object.entries(e.cost).map(([m,n])=>{const a=available(stock[m],reserve[m]);return <div key={m}><dt>{m}</dt><dd>{a===null?"—":a.toLocaleString()} / {BigInt(n).toLocaleString()}</dd></div>})}</dl>
- {projection.ok&&<details><summary>{t("Сырьё для крафта с нуля","Materials to craft from scratch")}</summary><p>{t("Без учёта запасов и очереди. Не прибавляется к цене предмета.","No stock or queue applied. Not added to purchase cost.")}</p>{projection.lines.filter(r=>r.external>0n).map(r=><p key={r.item}>{r.item} · {r.external.toLocaleString()}</p>)}</details>}</section>
+ <EquipmentCraftBill items={[item]} stock={stock} reserve={reserve}/></section>
 }
