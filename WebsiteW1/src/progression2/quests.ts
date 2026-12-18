@@ -21,3 +21,11 @@ export function pauseUntil(g:Goal,target:string):Goal{
  if(target){details.pauseId=target;if(base)details.pauseBase=base}
  return {...g,depends,details};
 }
+/** Ordered within the named reward chain (not a global quest ID). */
+export function questSteps(id:string):string[]{
+ const spirit=["Spirit's Starter","The First Offering","Rules of The Road","QR Quest","Pleasant Pastimes","Nature's Lessons","The Gifts Of Life","Out-Questing Questions","Forcefully Friendly","Sway Away","Memories of Memories","Beans Becoming","Do You Bee-lieve in Magic?","The Ways Of The Winds","Beauty Duty","Witness Grandeur","Beeternity","A Breath Of Blue","Glory Of Goo","Tickle The Wind"];
+ if(id==='spirit-petal-1')return spirit.slice(0,10);
+ if(id==='spirit-petal-2')return spirit;
+ if(id==='black-diamond-egg')return ["Colorless Collection","Spirit Of Springtime","Weed Wacker 2","Pollen Fetcher 3","Lucky Landscaping","Azure Adventure","Pink Pineapples","Blue Mushrooms","Cobweb Sweeper 2","Rojo-A-Go-Go","Pumpkin Plower","Pollen Fetcher 4","Bouncing Around Biomes","Blue Pineapples","Rose Request","Search For The White Clover","Stomping Grounds","Collecting Cliffside","Mountain Meandering","Quest Of Legends"];
+ return [];
+}
