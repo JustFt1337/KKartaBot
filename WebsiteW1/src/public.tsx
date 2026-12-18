@@ -3,7 +3,7 @@ import { Picture } from "./picture";
 import { cubKeys, itemKey } from "./assets";
 import { bees } from "../generated/rules";
 import { useState, useEffect } from "react";
-import { t, Brand, Icon, Modal, MapLines, language } from "./ui";
+import { t, Brand, Icon, Modal, MapLines, language, prefs, apply } from "./ui";
 import media from "../generated/media.json";
 import type { User } from "./api";
 import { route } from "./api";
@@ -30,6 +30,8 @@ export function Controls({
   u: User | null;
   menu?: boolean;
 }) {
+  const [open, setOpen] = useState(false);
+  const [motion, setMotion] = useState(() => prefs(u).motion);
   return (
     <div className="line">
       {!u && (
@@ -43,12 +45,38 @@ export function Controls({
           {t("EN", "RU")}
         </button>
       )}
-      {u && (
+      {u ? (
         <a className="bare" href="/settings#appearance" aria-label={t("Настройки", "Settings")}>
           <Icon id="tune" />
         </a>
+      ) : (
+        <button className="bare" aria-label={t("Внешний вид", "Appearance")} onClick={() => setOpen(true)}>
+          <Icon id="tune" />
+        </button>
       )}
       {menu && <Menu />}
+      {!u && open && (
+        <Modal title={t("Внешний вид", "Appearance")} close={() => setOpen(false)}>
+          <h2>{t("Внешний вид", "Appearance")}</h2>
+          <label className="line">
+            <input
+              type="checkbox"
+              checked={motion}
+              onChange={(event) => {
+                const next = { ...prefs(), motion: event.target.checked };
+                apply(next);
+                setMotion(next.motion);
+                try {
+                  localStorage.setItem("kk-theme", JSON.stringify(next));
+                } catch {
+                  // Browsers with storage disabled still apply the choice for this page.
+                }
+              }}
+            />
+            {t("Уменьшить движение", "Reduced motion")}
+          </label>
+        </Modal>
+      )}
     </div>
   );
 }

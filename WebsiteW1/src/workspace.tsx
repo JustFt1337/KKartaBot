@@ -20,10 +20,12 @@ export function Workspace({
   u,
   flow,
   children,
+  accountView,
 }: {
   u: User | null;
   flow: Flow;
   children?: ReactNode;
+  accountView?: 'dash' | 'overview';
 }) {
   const [open, set] = useState(false),
     [error, fail] = useState("");
@@ -37,18 +39,26 @@ export function Workspace({
     settings: t("Настройки", "Settings"),
     ...(u && allowed(u) ? { admin: "Administration" } : {}),
   };
-  const activePage = ["register", "login", "recover"].includes(route)
+  const activePage = (route === "home" && import.meta.env.MODE === "pilot") || ["register", "login", "recover"].includes(route)
     ? "account"
     : route;
-  const [selected, select] = useState("");
-  const current =
+  const key = "kk.overview."+u?.kkid;
+  const [selected, setSelected] = useState(() => {
+    try { return u?.profiles.find(x=>x.pid===sessionStorage.getItem(key))?.pid || ""; }
+    catch { return ""; }
+  });
+  function select(pid:string){
+    setSelected(pid);
+    try { if(pid) sessionStorage.setItem(key,pid); else sessionStorage.removeItem(key); } catch {}
+  }
+  const current = accountView ?? (
     activePage === "account"
       ? selected
         ? "overview"
         : "dash"
       : route === "home"
         ? location.hash.slice(1)
-        : route;
+        : route);
   const title =
     titleOf(current) !== current
       ? titleOf(current)

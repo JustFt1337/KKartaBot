@@ -224,7 +224,7 @@ def install(app, accounts, edge=None):
                 415,
                 "media",
             )
-            max_body = 16384
+            max_body = {"/kk/v2/batches": 131072, "/kk/v2/latest": 65536}.get(req.path, 16384)
             if req.content_length is not None:
                 require(0 < req.content_length <= max_body, 413, "size")
             if not native and op not in ("pair", "pair/poll", "device", "device/logout"):

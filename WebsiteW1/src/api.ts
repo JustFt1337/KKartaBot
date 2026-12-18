@@ -9,6 +9,7 @@ export type Appearance = {
 };
 export type User = {
   telemetry_lab?: boolean;
+  pilot_profiles?: string[];
   username: string;
   kkid: number;
   role: "owner" | "moderator" | "admin" | "user";

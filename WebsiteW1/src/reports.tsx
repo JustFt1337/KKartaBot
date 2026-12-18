@@ -195,12 +195,12 @@ export function Reports({ u, flow }: { u: User; flow: Flow }) {
   const active = u.profiles.filter((x) => x.active);
   return (
     <>
-      <p>
+      {u.pilot_profiles ? <p>{t("Статистика W2 подключается отдельно для каждого профиля. Обычные отчёты принимают только тестовые данные.", "Enable W2 statistics per profile. Classic reports accept only test data.")}</p> : <p>
         {t(
           "Бета принимает только синтетические отчёты. Хранится последний отчёт каждого профиля.",
           "Beta accepts synthetic reports only. Only the latest report per profile is retained.",
         )}
-      </p>
+      </p>}
       {!active.length && (
         <a href="/profiles">{t("Настроить профили", "Manage profiles")}</a>
       )}
@@ -208,7 +208,7 @@ export function Reports({ u, flow }: { u: User; flow: Flow }) {
         <section key={x.pid}>
           <h2>{x.name}</h2>
           <ProfileReports flow={flow} pid={x.pid} u={u} />
-          {u.telemetry_lab && <LabConsent pid={x.pid} flow={flow} />}
+          {u.telemetry_lab && (!u.pilot_profiles || u.pilot_profiles.includes(x.pid)) && <LabConsent pilot={!!u.pilot_profiles} pid={x.pid} flow={flow} />}
         </section>
       ))}
     </>
@@ -224,7 +224,7 @@ type Consent = {
   diagnostics: boolean;
 };
 
-function LabConsent({ pid, flow }: { pid: string; flow: Flow }) {
+function LabConsent({ pid, flow, pilot }: { pid: string; flow: Flow; pilot: boolean }) {
   const [values, set] = useState<Consent>();
   const [message, notify] = useState("");
   const [busy, lock] = useState(false);
@@ -240,11 +240,12 @@ function LabConsent({ pid, flow }: { pid: string; flow: Flow }) {
     stats: t("Передача баланса мёда", "Upload honey balance"),
     bag: t("Пыльца и вместимость", "Pollen and capacity"),
     history: t("История за 48 ч, итоги и сессии за 30 дней", "48h detail, 30 days of totals and sessions"),
+    inventory: t("Снимки до 30 дней · поле, инвентарь, амулеты, нектар, плантеры, квесты, Blender и магазин (нужна история)", "Snapshots for up to 30 days · field, inventory, amulets, nectar, planters, quests, Blender and shop (requires history)"),
     diagnostics: t("Ручные отчёты об отключении за 7 дней", "Manual disconnect reports for 7 days"),
   };
   return (
     <details data-lab="telemetry">
-      <summary>{t("Телеметрия на стенде", "Telemetry lab")}</summary>
+      <summary>{pilot ? t("Статистика W2", "W2 statistics") : t("Телеметрия на стенде", "Telemetry lab")}</summary>
       <p>{t("Разрешения профиля для всех его устройств. Запустите сбор отдельно в клиенте. Отзыв остановит передачу, старые записи останутся до истечения срока хранения.",
         "Profile permissions apply to all its devices. Start collection separately in the client. Revoking stops uploads and keeps existing records until expiry.")}</p>
       <form onSubmit={async event => {
@@ -261,10 +262,10 @@ function LabConsent({ pid, flow }: { pid: string; flow: Flow }) {
         {(Object.keys(labels) as Array<keyof typeof labels>).map(key => (
           <label key={key}>
             <input type="checkbox" name={"lab-" + key} checked={values[key]}
-              disabled={busy || ((key === "bag" || key === "history") && !values.stats)}
+              disabled={busy || (key==="inventory" && !values.history) || ((key === "bag" || key === "history") && !values.stats)}
               onChange={e => set(key === "stats" && !e.target.checked
                 ? { ...values, stats: false, bag: false, history: false, inventory: false }
-                : { ...values, [key]: e.target.checked })} />
+                : key==="history" && !e.target.checked ? {...values,history:false,inventory:false} : { ...values, [key]: e.target.checked })} />
             {labels[key]}
           </label>
         ))}

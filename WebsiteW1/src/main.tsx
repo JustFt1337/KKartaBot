@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import { Member } from "./member";
 import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
@@ -82,6 +83,8 @@ function App() {
       </Workspace>
     );
   }
+  if (import.meta.env.MODE === "pilot" && route === "home")
+    return user ? <Workspace u={user} flow={flow} /> : <a href="/login">KK Account</a>;
   if (route === "home" && page === "progression")
     return (
       <Workspace u={user} flow={flow}>

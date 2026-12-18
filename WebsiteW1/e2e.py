@@ -294,19 +294,21 @@ async def run(folder):
             await p.get_by_role("button", name="Сетка", exact=True).click()
             await p.locator(".grid .account").click()
             if os.getenv("KK_W2_LAB") == "1" and os.getenv("KK_MODE") == "local":
-                await p.locator('[data-live="overview"]').get_by_text(
-                    "Передача статистики выключена для этого профиля."
+                await p.locator('[data-live="native"]').get_by_text(
+                    "Статистика выключена"
                 ).wait_for()
             else:
-                assert await p.locator(".metrics strong").all_text_contents() == ["—"] * 4
-            await p.locator("main > .tabs button").nth(1).click()
+                assert await p.locator(".metrics .exact").count() == 0
+                assert "—" in await p.locator(".metrics").inner_text()
+            await p.locator("main > details > summary").click()
+            await p.locator("main > details .tabs button").nth(1).click()
             if os.getenv("KK_W2_LAB") == "1" and os.getenv("KK_MODE") == "local":
                 notebook = p.locator('[data-live="snapshots"]')
                 await notebook.get_by_role("button", name="Показать снимки").click()
                 await notebook.get_by_text("Нет разрешения на чтение снимков.", exact=False).wait_for()
             else:
                 assert await p.locator("main section .row").count() == 13
-            await p.locator('main > a[href="/account"]').click()
+            await p.locator('.ov .back').click()
             await shot(p, "Desktop")
             await goto(p, "/admin")
             assert not await p.locator("[name=action]").count()

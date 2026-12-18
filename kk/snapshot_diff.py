@@ -16,6 +16,13 @@ def uint(value, maximum):
     return type(value) is int and 0 <= value <= maximum
 
 
+def quantity_ok(value):
+    # Old JSON numbers stay constrained. New counters travel as decimal strings.
+    return uint(value, 2**53-1) or (
+        type(value) is str and re.fullmatch(r"0|[1-9][0-9]{0,29}", value) is not None
+    )
+
+
 @dataclass(frozen=True)
 class Scope:
     # Opaque application-derived context. Not a substitute for checking ownership/permissions.
@@ -68,10 +75,10 @@ def from_page(page, *, scope, kind, now):
         need(type(items) is dict and len(items) <= 128, "items")
         for key, quantity in items.items():
             need(type(key) is str and re.fullmatch(r"[1-9][0-9]{0,5}",key), "invalid item id")
-            need(uint(quantity,2**31-1), "invalid item quantity")
+            need(quantity_ok(quantity), "invalid item quantity")
         if k == kind:
             matched = Snapshot(scope,page["rev"],k,at,row["sid"],expires,
-                               tuple(sorted(items.items(), key=lambda pair:int(pair[0]))))
+                               tuple((key,int(items[key])) for key in sorted(items,key=int)))
     if matched is None:
         raise Incomparable("no matching observation on this page")
     return matched

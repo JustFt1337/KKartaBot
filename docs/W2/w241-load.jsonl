@@ -1,0 +1,8 @@
+{"n": 10, "heavy": false, "rounds": 3, "http": 110, "sent": 51040, "received": 108750, "cpu": 0.3, "wall": 0.46, "p95_ms": 60.7, "sqlite": 524288, "rss_kib": 189136}
+{"n": 10, "heavy": true, "rounds": 3, "http": 110, "sent": 2386660, "received": 3257810, "cpu": 0.51, "wall": 0.67, "p95_ms": 107.5, "sqlite": 1155072, "rss_kib": 189128}
+{"n": 100, "heavy": false, "rounds": 3, "http": 1100, "sent": 511300, "received": 1087950, "cpu": 2.68, "wall": 4.06, "p95_ms": 75.2, "sqlite": 1404928, "rss_kib": 189108}
+{"n": 100, "heavy": true, "rounds": 3, "http": 1100, "sent": 23867500, "received": 32578550, "cpu": 5.3, "wall": 7.17, "p95_ms": 146.4, "sqlite": 7761920, "rss_kib": 191476}
+{"n": 500, "heavy": false, "rounds": 3, "http": 5500, "sent": 2560900, "received": 5441950, "cpu": 18.37, "wall": 25.23, "p95_ms": 93.6, "sqlite": 5484544, "rss_kib": 189100}
+{"n": 500, "heavy": true, "rounds": 3, "http": 5500, "sent": 119341900, "received": 162894950, "cpu": 25.79, "wall": 29.77, "p95_ms": 108.0, "sqlite": 37224448, "rss_kib": 240672}
+{"n": 1000, "heavy": false, "rounds": 3, "http": 11000, "sent": 5122900, "received": 10884450, "cpu": 33.5, "wall": 44.58, "p95_ms": 82.4, "sqlite": 10481664, "rss_kib": 189060}
+{"n": 1000, "heavy": true, "rounds": 3, "http": 11000, "sent": 238684900, "received": 325790450, "cpu": 53.64, "wall": 61.06, "p95_ms": 110.8, "sqlite": 73981952, "rss_kib": 294992}

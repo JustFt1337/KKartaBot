@@ -29,6 +29,7 @@ jobs:
           python -m playwright install --with-deps chromium
           python -m unittest discover
           PYTHONPATH=. python WebsiteW1/e2e.py
+          PYTHONPATH=. python WebsiteW1/native_e2e.py
   staging-image:
     runs-on: ubuntu-24.04
     timeout-minutes: 12

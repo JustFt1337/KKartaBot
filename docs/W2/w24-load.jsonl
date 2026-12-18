@@ -1,0 +1,8 @@
+{"n": 10, "native": false, "body_bytes": 16580, "cpu_seconds": 0.058, "sqlite_bytes": 503808, "peak_rss_kib": 41560, "after_cleanup_bytes": 503808}
+{"n": 10, "native": true, "body_bytes": 42480, "cpu_seconds": 0.048, "sqlite_bytes": 524288, "peak_rss_kib": 41708, "after_cleanup_bytes": 524288}
+{"n": 100, "native": false, "body_bytes": 165800, "cpu_seconds": 0.512, "sqlite_bytes": 1126400, "peak_rss_kib": 41624, "after_cleanup_bytes": 1126400}
+{"n": 100, "native": true, "body_bytes": 424800, "cpu_seconds": 0.65, "sqlite_bytes": 1343488, "peak_rss_kib": 41708, "after_cleanup_bytes": 1343488}
+{"n": 500, "native": false, "body_bytes": 829000, "cpu_seconds": 3.192, "sqlite_bytes": 4071424, "peak_rss_kib": 41584, "after_cleanup_bytes": 4071424}
+{"n": 500, "native": true, "body_bytes": 2124000, "cpu_seconds": 3.527, "sqlite_bytes": 5144576, "peak_rss_kib": 41720, "after_cleanup_bytes": 5144576}
+{"n": 1000, "native": false, "body_bytes": 1658000, "cpu_seconds": 6.492, "sqlite_bytes": 7663616, "peak_rss_kib": 41944, "after_cleanup_bytes": 7663616}
+{"n": 1000, "native": true, "body_bytes": 4248000, "cpu_seconds": 6.915, "sqlite_bytes": 9797632, "peak_rss_kib": 42076, "after_cleanup_bytes": 9797632}
