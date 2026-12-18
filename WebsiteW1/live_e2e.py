@@ -113,8 +113,8 @@ async def run(root):
                 await visit()
                 await expect(section.get_by_text("Observations could not be refreshed.",exact=False)).to_be_visible()
                 await expect(section.locator("dd")).to_have_count(0)
-                await expect(page.locator("body")).to_have_attribute("data-theme","light")
-                await capture("w24-desktop-light-error-controlled-503")
+                await expect(page.locator("body")).to_have_attribute("data-theme","dark")
+                await capture("w24-desktop-dark-error-controlled-503")
                 await page.unroute("**/kk/v2/latest",unavailable)
                 with db.tx() as c:
                     c.execute("UPDATE appearance SET theme='dark' WHERE uid='u0'")
@@ -130,10 +130,12 @@ async def run(root):
             await expect(section.get_by_text("Fresh observation", exact=True)).to_be_visible()
             assert await section.locator("dd").all_text_contents() == [f"{huge:,}", "-360", "Unknown", "-1", "0", "—", "—"]
             await capture("w24-desktop-dark-latest")
-            await audit_panel(page,section,(".live-label",".live-note",".live-values dt",".live-controls label"),"overview")
+            await audit_panel(page,section,(".live-timestamp",".live-note:visible",".live-values dt",".live-controls label"),"overview")
             group=page.get_by_role("group",name="Profile section",exact=True)
             await expect(group.get_by_role("button",pressed=True)).to_have_text("Overview")
-            await group.get_by_role("button",name="Sessions").focus()
+            await expect(group.get_by_role("button")).to_have_count(3)
+            await expect(group.get_by_role("button",name="Sessions")).to_have_count(0)
+            await group.get_by_role("button",name="Progress").focus()
             await page.keyboard.press("Tab")
             await assert_focus(section.get_by_role("checkbox",name="Auto-refresh",exact=False))
             await page.keyboard.press("Tab")
@@ -165,17 +167,16 @@ async def run(root):
             await page.set_viewport_size({"width": 390, "height":844})
             await visit()
             await expect(section.get_by_text("Устаревшее наблюдение", exact=True)).to_be_visible()
-            await expect(page.locator("body")).to_have_attribute("data-theme","light")
-            await capture("w24-mobile-light-stale")
-            await audit_panel(page,section,(".live-label",".live-note",".live-values dt",".live-controls label"),"overview")
+            await expect(page.locator("body")).to_have_attribute("data-theme","dark")
+            await capture("w24-mobile-dark-stale")
+            await audit_panel(page,section,(".live-timestamp",".live-note:visible",".live-values dt",".live-controls label"),"overview")
             with db.tx() as c:
                 assert not c.execute("SELECT 1 FROM w_point").fetchone()
                 w.owner(c,"u0","consent",prefs(rev=2,stats=False,bag=False,history=False,inventory=False,diagnostics=False),now)
             await section.get_by_role("button",name="Обновить",exact=True).click()
             await expect(section.get_by_text("Передача статистики выключена для этого профиля.",exact=True)).to_be_visible()
             assert not await section.locator("dd").count()
-            # A visit to Sessions must not even issue a range/list read without consent.
-            await page.locator("main > .tabs button").nth(3).click()
+            # Embedded historical chart cannot read history while consent is off.
             history = page.locator('[data-live="history"]')
             await expect(history.get_by_text("История для этого профиля выключена.", exact=False)).to_be_visible()
             assert set(live) == {"latest","preferences"}, live
@@ -198,11 +199,11 @@ async def run(root):
                 if n == len(batches):
                     packet["snapshot"] = dict(kind="inventory",items={"1":0,"35":12})
                 w.write(db,token(0),"batches",packet)
-            await page.locator("main > .tabs button").nth(0).click()
+            await visit()
             # 900s elapsed, 90s gap plus 60s excluded around a null = 750/900 as retained by the real API.
             await expect(ratio_box).to_have_attribute("data-coverage","partial")
             await expect(ratio_box).to_contain_text("83,3")
-            await capture("w24-mobile-light-partial-coverage")
+            await capture("w24-mobile-dark-partial-coverage")
             await page.locator("main > .tabs button").nth(1).click()
             notebook=page.locator('[data-live="snapshots"]')
             assert "snapshots" not in live
@@ -214,7 +215,7 @@ async def run(root):
             await expect(notebook.get_by_text("Количество неизвестно.",exact=False)).to_be_visible()
             assert not await notebook.locator("tbody tr").count()
             await field.fill("")
-            await capture("w27-mobile-light-inventory")
+            await capture("w27-mobile-dark-inventory")
             await audit_panel(page,notebook,(".live-label",".live-note","caption","tbody td"),"snapshot notebook")
             sections=page.get_by_role("group",name="Раздел профиля",exact=True)
             await expect(sections.get_by_role("button",pressed=True)).to_have_text("Инвентарь")
@@ -229,8 +230,7 @@ async def run(root):
             await expect(notebook.locator("tbody th")).to_have_text("612")
             await expect(notebook.locator("tbody td")).to_have_text("1")
             assert live.count("snapshots")==count, "switching kinds must not refetch another profile"
-            await page.locator("main > .tabs button").nth(3).click()
-            await history.get_by_role("button",name="Обновить список").click()
+            await page.locator("main > .tabs button").nth(0).click()
             series = history.locator('[data-live="series"]')
             await expect(series.locator("svg")).to_be_visible()
             # [from,to) centered on the last sample: the first endpoint at t=0 is outside 15 min.
@@ -246,7 +246,7 @@ async def run(root):
             expected = await page.evaluate("(x)=>BigInt(x).toLocaleString('ru')",shown[0][1])
             await expect(series.locator("[data-selected-point]")).to_contain_text(expected)
             await slider.press("ArrowRight")
-            await capture("w24-mobile-light-history")
+            await capture("w24-mobile-dark-history")
             await audit_panel(page,history,(".honey-axis",".live-note","[data-selected-point]"),"session history")
             await expect(slider).to_have_accessible_name("Выбранное наблюдение")
             assert (await slider.get_attribute("aria-valuetext")).strip()
@@ -254,32 +254,16 @@ async def run(root):
             await expect(series.get_by_text("Последнее известное измерение каждого часа UTC.",exact=False)).to_be_visible()
             assert await series.locator("circle.honey-point").count() >= 1
             assert not await series.locator("path.honey-curve").count()
-            # Compare two *explicitly chosen* retained sessions in this profile, with no second read.
+            # Seed retained sessions independently of UI; export exercises the actual owner read.
+            await expect(history.get_by_role("combobox")).to_have_count(0)
+            await expect(history.locator('[data-live="compare"]')).to_have_count(0)
             sid_b = w.write(db,token(0),"sessions",opening(i=3,history=True) | {"rev":4, "bag":False})["sid"]
             now += 10
             w.write(db,token(0),"batches",dict(schema=1,rev=4,sid=sid_b,seq=1,
                 points=[dict(t=0,honey=str(huge+40)),dict(t=10,honey=str(huge+36))]))
-            await history.get_by_role("button",name="Обновить список").click()
-            await expect(series.locator("svg")).to_be_visible()
-            compare = history.locator('[data-live="compare"]')
-            reads = len(live)
-            await compare.get_by_role("button",name="Сравнить две сессии").click()
-            await expect(compare.locator("dl")).to_have_count(0)
-            await compare.locator("[name=comparison]").select_option(sid)
-            values = await compare.locator(".compare-row dd strong").all_text_contents()
-            assert values[2] == "-28" and values[5] == "+12" and values[-1] == "+890", values
-            assert len(live) == reads, "comparison made unexpected API reads"
-            await capture("w24-mobile-light-compare")
-            await compare.get_by_role("button",name="Закрыть сравнение").click()
             now += 1
             sid_c = w.write(db,token(0),"sessions",opening(i=4,history=True) | {"rev":4, "bag":False})["sid"]
             w.write(db,token(0),"batches",dict(schema=1,rev=4,sid=sid_c,seq=1,points=[dict(t=0,honey=None)]))
-            await history.get_by_role("button",name="Обновить список").click()
-            await expect(series.get_by_text("В записях нет измеренного баланса мёда.")).to_be_visible()
-            await compare.get_by_role("button",name="Сравнить две сессии").click()
-            await compare.locator("[name=comparison]").select_option(sid)
-            values = await compare.locator(".compare-row dd strong").all_text_contents()
-            assert values[0] == values[2] == values[3] == values[5] == "—" and values[-3] == "0" and values[-1] == "+900", values
             with db.tx() as c:
                 d = prefs(rev=4,stats=True,history=False,bag=False,inventory=False,diagnostics=False)
                 w.owner(c,"u0","consent",d,now)
@@ -367,6 +351,7 @@ async def run(root):
                 assert c.execute("SELECT honey FROM w_latest WHERE pid='p1'").fetchone()[0] == "777"
                 assert c.execute("SELECT 1 FROM users WHERE uid='u0'").fetchone()
             # Diagnostic retention/consent is independent from stats/history and sends no reports.
+            await page.locator("summary").filter(has_text="Диагностика подключения").click()
             incidents = page.locator('[data-live="incidents"]')
             await expect(incidents.get_by_role("button",name="Показать сообщения")).to_be_visible()
             assert "reports" not in live
@@ -385,7 +370,7 @@ async def run(root):
             await incidents.get_by_role("button",name="Следующие сообщения").click()
             await expect(incidents.locator("li")).to_have_count(3)
             await expect(incidents.locator("li").first).to_contain_text("Причина не указана")
-            await capture("w26-mobile-light-receipts")
+            await capture("w26-mobile-dark-receipts")
             previous = live.count("reports")
             with db.tx() as c:
                 w.owner(c,"u0","consent",prefs(rev=8,stats=False,history=False,bag=False,inventory=False,diagnostics=False),now)
@@ -404,7 +389,7 @@ async def run(root):
             await browser.close()
     finally:
         await runner.cleanup()
-    print("W2.4 loopback HTTPS / Chromium: empty, exact metrics, stale, RU/EN, desktop/mobile, both themes, consent off, latest-only isolation, gated session history, raw/hour, exact chart, keyboard/gaps, same-profile comparison without extra reads, scoped JSON export, exact confirmation, stale erase revision, profile-only erasure, independent diagnostic consent, receipt pagination, typed snapshot IDs, zero vs absent, explicit serial multi-profile reads, revision race and atomic clearing OK")
+    print("W2.4 loopback HTTPS / Chromium: empty, exact metrics, stale, RU/EN, desktop/mobile, legacy preferences in dark mode, consent off, latest-only isolation, gated session history, raw/hour, exact chart, keyboard/gaps, no separate Sessions navigation or compare, scoped JSON export, exact confirmation, stale erase revision, profile-only erasure, independent diagnostic consent, receipt pagination, typed snapshot IDs, zero vs absent, explicit serial multi-profile reads, revision race and atomic clearing OK")
 
 
 if __name__ == "__main__":
