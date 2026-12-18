@@ -57,7 +57,7 @@ const live = process.argv[3] === "--live";
 for (const key of Object.keys(images))
   if (
     !((overview || live) && /^field:(Bamboo Field|Mushroom Field|Pineapple Patch|Spider Field)$/.test(key)) &&
-    !/^(bee:|bee3d:|beequip:|model:npc:|cub:|item:|nectar:|amulet:|planter:|field:Clover Field)/.test(
+    !/^(bee:|bee3d:|beequip:|npc:Stick Bug$|model:npc:|cub:|item:|nectar:|amulet:|planter:|field:Clover Field)/.test(
       key,
     )
   )

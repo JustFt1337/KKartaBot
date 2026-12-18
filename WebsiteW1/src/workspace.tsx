@@ -109,7 +109,7 @@ export function Workspace({
               </button>
               {open && (
                 <Modal title="KK Account" close={() => set(false)}>
-                  <h2>{u.display}</h2>
+                  <div className="line"><Avatar id={u.avatar} /><h2>{u.display}</h2></div>
                   <a href="/settings">KK Account</a>
                   <AccountLinks u={u} />
 

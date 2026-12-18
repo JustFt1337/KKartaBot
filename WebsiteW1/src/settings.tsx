@@ -7,13 +7,9 @@ import { t, prefs, apply, Modal, Tabs, Picker, Icon } from "./ui";
 import avatars from "../../kk/avatars.json";
 import type { Flow } from "./auth";
 const items = Object.entries(avatars);
-// W0 groups show renderable portraits. Keep every server ID available in search
-// and when the distribution pack contains no artwork for the group.
-const groups = ["bee3d:", "npc:", "cub:"].map((prefix) => {
-  const members = items.filter(([key]) => key.startsWith(prefix));
-  const rendered = members.filter(([key]) => imageFor(key));
-  return rendered.length ? rendered : members;
-});
+const groups = ["bee3d:", "npc:", "cub:"].map((prefix) =>
+  items.filter(([key]) => key.startsWith(prefix)),
+);
 function nameOf(id: string) {
   return items.find(([key]) => key === id)?.[1][0] || "KARTA";
 }
@@ -45,11 +41,13 @@ export function Avatar({ id, size = 44 }: { id: string; size?: number }) {
     </span>
   );
 }
-function Catalog({
+export function Catalog({
+  required = false,
   pick,
   close,
   id,
 }: {
+  required?: boolean;
   pick: (id: string) => void;
   close: () => void;
   id: string;
@@ -116,7 +114,7 @@ function Catalog({
         <button type="button" onClick={() => select("")}>
           {t("Сбросить", "Reset")}
         </button>
-        <button type="button" className="primary" onClick={() => pick(chosen)}>
+        <button type="button" className="primary" disabled={required && !chosen} onClick={() => pick(chosen)}>
           {t("Сохранить", "Save")}
         </button>
       </div>

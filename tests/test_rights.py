@@ -222,6 +222,47 @@ class Rights(unittest.TestCase):
             )
         self.assertEqual(self.call("a", "me")["profiles"], [])
 
+    def test_native_returning_browser(self):
+        from kk.accounts import Accounts, secret
+        from kk.cabinet import MemoryMail
+
+        self.grant(slots=100)
+        account = Accounts(self.db, MemoryMail())
+        password = secret()
+        with self.db.tx() as c:
+            c.execute("UPDATE users SET username='JustFt' WHERE uid='a'")
+            c.execute("INSERT INTO credentials VALUES(?,?)", ("a", account.ph.hash(password)))
+        cookie = account.request(secret(), "login", dict(login="JustFt", password=password))["_cookie"]
+
+        def connect():
+            pair = self.call(None, "pair", username="BeeTest", roblox="123",
+                             display="Bee", kind="Touch", name="KARTA · Touch")
+            code = dict(user_code=pair["user_code"])
+            view = account.request(cookie, "pair/inspect", dict(**code, continue_session=True))
+            decision = dict(**code, pair_ticket=view["pair_ticket"], approve=True,
+                            target=view["target"]["name"])
+            with self.assertRaises(Error):
+                account.request(secret(), "pair/decision", decision)
+            account.request(cookie, "pair/decision", decision)
+            with self.assertRaises(Error):
+                account.request(cookie, "pair/decision", decision)
+            grant = self.call(None, "pair/poll", device_code=pair["device_code"])
+            data = self.call(None, "device", **grant)
+            self.assertEqual((data["roblox"], data["used"], data["free"]), ("123", 1, 99))
+            return grant
+
+        old = connect()
+        did = self.call("a", "me")["devices"][0]["did"]
+        with self.assertRaises(Error):
+            self.call("b", "devices/edit", did=did, name="Other")
+        self.call("a", "devices/edit", did=did, name="Home")
+        new = connect()
+        self.assertRaises(Error, self.call, None, "device", **old)
+        self.assertEqual(self.call(None, "device", **new)["device"], "Home")
+        self.assertEqual(len(self.call("a", "me")["devices"]), 1)
+        self.call(None, "device/logout", **new)
+        self.assertRaises(Error, self.call, None, "device", **new)
+
     def test_scoped_login_confirmation(self):
         from kk.accounts import Accounts, secret
         from kk.cabinet import MemoryMail

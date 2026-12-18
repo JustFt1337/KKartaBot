@@ -121,7 +121,11 @@ async def run(folder):
             await goto(p, mail.messages[-1][1])
             await p.fill("[name=password]", password)
             await p.wait_for_timeout(600 if out != folder else 50)
-            await submit(p, "form button", "register/finish")
+            assert await p.locator("form button[type=submit]").first.is_disabled()
+            await p.click(".pickerbtn")
+            await p.click("#candidates button:first-child")
+            await p.click("dialog button.primary")
+            await submit(p, "form button[type=submit]", "register/finish")
             await p.wait_for_url(origin + "/account")
             await p.wait_for_selector("article main")
 

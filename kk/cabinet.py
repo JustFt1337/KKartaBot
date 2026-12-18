@@ -183,8 +183,12 @@ def install(app, accounts, edge=None):
         if w1 and req.path in PAGES:
             return web.Response(body=(dist / "index.html").read_bytes(), content_type="text/html", charset="utf-8")
         name = req.path[1:] if req.path in ("/style.css", "/app.js") else "index.html"
+        body = (WEB / name).read_bytes()
+        if name == "app.js":
+            from .accounts import AVATARS
+            body = body.replace(b"/*KK_AVATARS*/{}", json.dumps(AVATARS).encode())
         return web.Response(
-            body=(WEB / name).read_bytes(),
+            body=body,
             content_type={
                 "index.html": "text/html",
                 "style.css": "text/css",
@@ -288,7 +292,7 @@ def install(app, accounts, edge=None):
                 limits.check((op, hashed(cookie)), 5, 300)
             if op == "admin":
                 limits.check(("admin", hashed(cookie)), 30, 300)
-            if op in ("profiles", "profiles/edit", "profiles/delete", "assign"):
+            if op in ("profiles", "profiles/edit", "profiles/delete", "devices/edit", "assign"):
                 limits.check((op, hashed(cookie)), 30, 300)
             if op in ("pair", "telegram/login/start", "telegram/link/start"):
                 limits.check((op, ip), 10)

@@ -5,7 +5,7 @@ const images: Record<string, string> = approved;
 export const entries = new Map(catalog.map((e) => [e.key, e]));
 export function imageFor(id: string) {
   if (entries.get(id)?.visualStatus === "conflict") return;
-  return images[id.startsWith("npc:") ? "model:" + id : id];
+  return (id.startsWith("npc:") ? images["model:" + id] : undefined) ?? images[id];
 }
 export const itemKey = (i: number) =>
   i < 3 ? "planter:" + stockNames[i] + " Planter" : "item:" + stockNames[i];

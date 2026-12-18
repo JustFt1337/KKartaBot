@@ -1,3 +1,4 @@
+import { Avatar, Catalog } from "./settings";
 import { useState, FormEvent } from "react";
 import { api, route, fragment, code, setTicket, User } from "./api";
 import { Brand, t, Island, MapLines, Icon } from "./ui";
@@ -12,6 +13,7 @@ export function Authentication({
   flow: Flow;
   refresh: () => Promise<void>;
 }) {
+  const [avatar, pick] = useState(""), [choosing, show] = useState(false);
   const [busy, lock] = useState(false),
     [sent, done] = useState(false),
     [error, fail] = useState("");
@@ -31,6 +33,7 @@ export function Authentication({
         await api(recover ? "recover/finish" : "register/finish", {
           password: f.get("password"),
           token: fragment,
+          ...(!recover ? { avatar } : {}),
         });
         location.assign(recover ? "/login" : "/account");
       } else if (reg || recover) {
@@ -152,6 +155,12 @@ export function Authentication({
                   )}
                 </p>
               )}
+              {finish && !recover && (
+                <button type="button" className="secondary pickerbtn" onClick={() => show(true)}>
+                  {avatar && <Avatar id={avatar} size={40} />}
+                  {avatar ? t("Сменить аватар", "Change avatar") : t("Выбрать аватар", "Choose avatar")}
+                </button>
+              )}
               {(finish || login) && (
                 <label>
                   {finish
@@ -176,7 +185,7 @@ export function Authentication({
                   {t("Запомнить браузер", "Remember browser")}
                 </label>
               )}
-              <button disabled={busy} className="primary">
+              <button disabled={busy || (finish && !recover && !avatar)} className="primary" type="submit">
                 {busy
                   ? "…"
                   : finish
@@ -188,6 +197,8 @@ export function Authentication({
               </button>
             </form>
           )}
+          {choosing && <Catalog required id={avatar} close={() => show(false)}
+            pick={(id) => { pick(id); show(false); }} />}
           {error && <p role="alert">{error}</p>}
           {login ? (
             <>

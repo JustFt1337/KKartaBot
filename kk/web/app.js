@@ -548,7 +548,11 @@ function auth() {
         (data) =>
           api(reset ? "recover/finish" : "register/finish", { ...data, token }),
         confirmText,
-        [pass("password", true)],
+        reset ? [pass("password", true)] : [
+          select("avatar", t("Аватар", "Avatar"),
+            [["", "—"], ...Object.entries(/*KK_AVATARS*/{}).map(([id, [name]]) => [id, name])]),
+          pass("password", true),
+        ],
         () => go(reset ? "/login" : "/account"),
       ),
     );
@@ -765,9 +769,12 @@ function connectDevice(pane) {
   };
   async function inspect(code) {
     code = code.trim().toUpperCase().replaceAll("-", "");
-    const r = await api("pair/inspect", { user_code: code });
+    const r = await api("pair/inspect", {
+      user_code: code, continue_session: !pairTicket || code !== pendingCode,
+    });
     if (!pane.isConnected) return;
     if (code !== pendingCode) pairTicket = null;
+    pairTicket = r.pair_ticket || pairTicket;
     pendingCode = code;
     const comparison = el(
       "div",
@@ -781,7 +788,7 @@ function connectDevice(pane) {
         ),
       ),
     );
-    if (!r.profiles.length && !r.free) {
+    if (!(r.native ? r.target.pid : r.profiles.length) && !r.free) {
       pane.replaceChildren(
         card(
           title,
@@ -843,7 +850,7 @@ function connectDevice(pane) {
         await api("pair/decision", {
           user_code: code,
           approve,
-          ...(approve ? { ...choice, name: d.name } : {}),
+          ...(approve ? (r.native ? {target: r.target.name} : { ...choice, name: d.name }) : {}),
           ...(pairTicket
             ? { pair_ticket: pairTicket }
             : { password: d.password }),
@@ -851,8 +858,8 @@ function connectDevice(pane) {
       } catch (e) {
         if (e.message === "confirm_password") {
           pairTicket = null;
-          password.hidden = false;
-          password.replaceChildren(pass());
+          await inspect(code);
+          return;
         }
         if (e.message === "limit") await inspect(code);
         throw e;
@@ -878,8 +885,16 @@ function connectDevice(pane) {
     }
     const confirm = form(
       (d) => decide(d, true),
-      t("Подключить", "Connect"),
-      [
+      t("Продолжить как @", "Continue as @") + user.username,
+      r.native ? [
+        el("strong", {}, r.native.display + " · @" + r.native.username),
+        p("Roblox ID · " + r.native.roblox),
+        p(profileLabel + " · " + r.target.name),
+        p(r.name),
+        p(t("Предыдущее подключение этого типа для профиля будет заменено.",
+            "This replaces the previous connection of this type for the profile.")),
+        password,
+      ] : [
         profile,
         extra,
         field("name", t("Название устройства", "Device name"), "text", r.name, {
@@ -918,7 +933,9 @@ function connectDevice(pane) {
         link("/license", sections.license[0]),
       ),
       p(
-        r.free
+        r.target?.pid
+          ? t("Используем ваш профиль без дополнительного места.", "Your existing profile needs no extra slot.")
+          : r.free
           ? t(
               "Новый профиль займёт одно место в лицензии.",
               "Creating a profile uses one license slot.",
@@ -1246,6 +1263,9 @@ function cabinet() {
           info(created, date(x.created)),
           info(last, date(x.seen)),
           info(t("До", "Until"), date(x.expires)),
+          form((d) => api("devices/edit", { did: x.did, name: d.name }),
+            t("Переименовать", "Rename"),
+            [field("name", t("Название устройства", "Device name"), "text", x.name, {maxlength: 48})]),
           form(() => api("revoke", { did: x.did }), remove, [], null, "danger"),
         ),
       );

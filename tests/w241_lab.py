@@ -48,7 +48,7 @@ async def smoke(root,client):
             await post("v1/register/start",dict(username="LabOwner",email="lab@example.invalid",consent=True))
             link=(root/"mail.txt").read_text()
             assert link.startswith(url+"/verify#")
-            await post("v1/register/finish",dict(token=link.split("#")[1],password=secret))
+            await post("v1/register/finish",dict(avatar="bee3d:Baby Bee", token=link.split("#")[1],password=secret))
             await post("v1/activate",dict(key=(root/"activation.txt").read_text()))
             pid=(await post("v1/profiles",dict(name="LabBee")))["pid"]
             await post("v2/consent",dict(pid=pid,rev=0,stats=True,history=True,inventory=True,bag=True,diagnostics=False))

@@ -86,7 +86,7 @@ class BetaEndToEnd(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(link.startswith(self.accounts.origin + "/verify#"))
         status, _ = await self.post(
             "register/finish",
-            dict(token=link.split("#", 1)[1], password=password),
+            dict(avatar="bee3d:Baby Bee", token=link.split("#", 1)[1], password=password),
             browser,
         )
         self.assertEqual(status, 200)
