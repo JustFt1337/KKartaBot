@@ -18,7 +18,7 @@ def uint(value, maximum):
 
 def quantity_ok(value):
     # Old JSON numbers stay constrained. New counters travel as decimal strings.
-    return uint(value, 2**31-1) or (
+    return uint(value, 2**53-1) or (
         type(value) is str and re.fullmatch(r"0|[1-9][0-9]{0,29}", value) is not None
     )
 

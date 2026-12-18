@@ -10,5 +10,5 @@ assert.equal(compactDecimal("32270000000","en"),"32.27 B");
 assert.equal(compactDecimal("-999995","ru"),"-1 M");
 assert.equal(compactDecimal("3599999999999999999999999999996400","en"),"3.6 Dc");
 assert.equal(exactDecimal("9007199254740993.1234567890123456789","en"),"9,007,199,254,740,993.1234567890123456789");
-for (const x of ["0",0,"9".repeat(30)]) assert.ok(validCounter(x));
+for (const x of ["0",0,32270000000,"9".repeat(30)]) assert.ok(validCounter(x));
 for (const x of ["01", "1e10", -1, 2**53, "9".repeat(31)]) assert.ok(!validCounter(x));

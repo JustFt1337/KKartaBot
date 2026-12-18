@@ -18,7 +18,7 @@ from kk.cabinet import MemoryMail, install
 from kk.pipeline import Local
 from kk import telemetry as w
 from tests.test_telemetry import AccountStats, NOW, opening, prefs, seed, token
-from tests.test_overview import specimen, batch
+from tests.test_overview import specimen, batch, full
 async def run(root):
     assert Path("kk/w1/app.js").is_file(), "Build WebsiteW1 first"
     now = NOW
@@ -111,6 +111,17 @@ async def run(root):
             await page.locator(".ov .action button").click()
             await page.locator(".stock .gain").wait_for()
             assert await page.locator(".stock .lost").inner_text()=="-30"
+            now+=5
+            large=full()
+            large["stock"].pop("0"*48)
+            large["stock"]["Ticket"]="9"*30
+            w.write(db,token(0),"batches",dict(batch(sid,3,(70,"9"*30)),native=large))
+            await page.locator(".ov .action button").click()
+            await page.locator(".stock .exact").nth(511).wait_for(state="attached")
+            assert "".join(filter(str.isdigit,await page.locator(".stock .gain").get_attribute("title")))==str(10**30-3)
+            for width in (390,768,1280,1440,1920):
+                await page.set_viewport_size(dict(width=width,height=950))
+                assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),width
             await page.reload()
             await page.locator(".ov .stock").wait_for()
             for pid,name in (("p2","partial"),("p3","ended")):

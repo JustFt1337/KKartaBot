@@ -294,7 +294,7 @@
                     },
                     "required": [],
                     "minProperties": 1,
-                    "description": "At most 10000 UTF-8 bytes. Requires history, inventory and explicit client opt-in."
+                    "description": "At most 122880 UTF-8 bytes. Requires history, inventory and explicit client opt-in."
                   }
                 },
                 "required": [
@@ -1143,7 +1143,7 @@
                 {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 2147483647
+                  "maximum": 9007199254740991
                 },
                 {
                   "type": "string",
@@ -1251,7 +1251,7 @@
             {
               "type": "integer",
               "minimum": 0,
-              "maximum": 2147483647
+              "maximum": 9007199254740991
             },
             {
               "type": "string",

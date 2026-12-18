@@ -44,7 +44,9 @@ class Overview(unittest.TestCase):
         self.assertEqual(before["items"],data["stock"])
         key = "0"*48
         data["stock"][key]="0"
+        data["stock"]["1".zfill(48)] = 32270000000
         self.send(2,data)
+        self.assertEqual(self.read()[0]["stock"]["items"]["1".zfill(48)],"32270000000")
         self.assertEqual(self.read(previous=before)[0]["changes"][key],"-"+"9"*30)
         for v in ("-1","01","1e5","1"*31,2**53,False):
             self.assertRaises(Error,self.send,3,dict(stock=dict(Treat=v)))

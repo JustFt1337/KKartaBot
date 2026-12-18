@@ -71,12 +71,12 @@ class W2SnapshotDiff(unittest.TestCase):
         cases = [row(kind="hive"),row(pid="other"),row(sid="not-a-sid"),row(expires=NOW),
                  row(NOW+121),row(NOW+1,expires=NOW+1),row(items={"01":1}),row(items={"1000000":1}),
                  row(items={"0":0}),row(items={"-1":0}),row(items={"1":-2}),
-                 row(items={"1":True}),row(items={"1":2**31}),row(items={"1":None}),
+                 row(items={"1":True}),row(items={"1":2**53}),row(items={"1":None}),
                  row(items={str(i):i for i in range(1,130)}),row(untrusted=True)]
         for bad in cases:
             with self.subTest(case=repr(bad)[:175]), self.assertRaises(Incomparable):
                 snap(bad)
-        self.assertEqual(snap(row(items={"999999":2**31-1})).items,(("999999",2**31-1),))
+        self.assertEqual(snap(row(items={"999999":2**53-1})).items,(("999999",2**53-1),))
         with self.assertRaises(Incomparable):
             snap(row(),row())
 
@@ -86,7 +86,7 @@ class W2SnapshotDiff(unittest.TestCase):
         obj = spec["components"]["schemas"]["Snapshot"]["properties"]
         self.assertEqual(set(obj["kind"]["enum"]), {"inventory","collections"})
         self.assertEqual(obj["items"]["maxProperties"], 128)
-        self.assertEqual(obj["items"]["additionalProperties"]["oneOf"][0]["maximum"], 2**31-1)
+        self.assertEqual(obj["items"]["additionalProperties"]["oneOf"][0]["maximum"], 2**53-1)
         self.assertEqual(obj["items"]["propertyNames"]["pattern"],"^[1-9][0-9]{0,5}$")
         with sqlite3.connect(":memory:") as db:
             db.execute("pragma foreign_keys=on")
