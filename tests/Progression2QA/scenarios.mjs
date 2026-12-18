@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {solve} from '../../WebsiteW1/src/progression2/solver.ts';
+const goal=(id,tree,props={})=>({id,title:id,priority:0,tree,...props}), link=goal=>({goal});
+const goals=[goal('wand','equipment',{cost:{Honey:'10'},priority:2}),goal('belt','equipment',{cost:{Honey:'10'}}),goal('mask','equipment',{depends:{all:[link('wand'),link('belt')]}}),goal('quest','quest',{depends:link('belt')}),goal('early','hive',{supersededBy:['later']}),goal('later','hive',{depends:link('ssa'),achieved:{fact:'lateHive',equals:true}}),goal('ssa','amulet',{achieved:{fact:'ownedSSA',equals:true}})];
+const sim=(facts={},stock={},completed=[],more=[])=>solve({version:2,goals:goals.concat(more)}, {facts,stock,reserve:{},completed});
+assert.equal(sim().wand.status,'unknown');assert.equal(sim({}, {Honey:'0'}).wand.status,'blocked');
+assert.equal(sim({}, {Honey:'10'}).wand.status,'ready');assert.equal(sim({}, {Honey:'10'}).belt.status,'conflict');
+assert.equal(sim({}, {}, ['wand']).mask.status,'blocked');assert.equal(sim({}, {}, ['wand','belt']).mask.status,'ready');
+assert.equal(sim({}, {}, ['belt']).quest.status,'ready');assert.equal(sim().quest.status,'blocked');
+assert.equal(sim({lateHive:true}).early.status,'skipped');assert.equal(sim({ownedSSA:true}).later.status,'ready');
+const extra=[goal('one','resource',{depends:link('two')}),goal('two','quest',{depends:link('one')})];
+assert.equal(sim({}, {}, [],extra).one.status,'cycle');assert.equal(sim({}, {}, [],extra).two.status,'cycle');
+const or=[goal('choice','custom',{depends:{any:[link('belt'),link('wand')]}})];
+assert.equal(sim({}, {}, ['wand'],or).choice.status,'ready');
+console.log('PASS: shared cross-tree goal, parallel/alternative stages, quest pause, supersession, SSA gate, conflict, unknown stock and cycles. Synthetic states only.');
