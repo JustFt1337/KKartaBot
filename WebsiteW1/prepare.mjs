@@ -96,8 +96,9 @@ const pack = JSON.parse(
     "Object.freeze(".length,
   ),
 );
-const images = {};
+const images = await (await import("./web-art.mjs")).webArt(registry);
 for (const [key, a] of Object.entries(pack)) {
+  if (Object.hasOwn(images, key)) throw Error("Duplicate web asset: " + key);
   const entry = registry.entries.find((e) => e.key === key);
   if (
     !entry ||

@@ -3,6 +3,7 @@ import argparse
 import base64
 import binascii
 from collections import Counter
+import csv
 import hashlib
 import json
 from pathlib import Path
@@ -70,6 +71,23 @@ def policy(repo):
     pack = PACK.fullmatch((w0 / "asset-pack.js").read_text(encoding="utf-8"))
     require(pack is not None, "invalid asset-pack snapshot")
     eligible = set(BASELINE)
+    manifest = repo / "WebsiteW1/web-art-pins.json"
+    if manifest.exists():
+        scope = repo / "docs/W212/source-scope.csv"
+        require(digest(scope.read_bytes()) == "ab0c2435ba120e4ef216ef61f46b0e8c87b3dd5525e2ca54ea9940e7b26bb4d9",
+                "unexpected owner scope")
+        outputs = parse(manifest.read_text(encoding="utf-8"))
+        with scope.open(encoding="utf-8-sig", newline="") as src:
+            rows = {r["key"]: r for r in csv.DictReader(src)}
+        require(len(rows) == 372 and rows.keys() == outputs.keys(), "incomplete art manifest")
+        for key, record in outputs.items():
+            source = known[key]
+            require(rows[key]["publication"] == "approved-web"
+                    and source["rights"] != "blocked" and source["visualStatus"] in ("verified", "screened")
+                    and record["sourceSha256"] == rows[key]["source_sha256"] == source["sha256"]
+                    and is_hash(record["sha256"]) and record["sha256"] not in blocked,
+                    "invalid approved web derivative: " + key)
+            eligible.add(record["sha256"])
     for k, a in parse(pack.group(1)).items():
         e = known.get(k)
         require(isinstance(e, dict) and isinstance(a, dict), "unknown asset")
@@ -90,11 +108,13 @@ def audit(repo, bundle):
     require(bundle.is_dir() and not bundle.is_symlink(), "invalid bundle path")
     require((bundle / "index.html").is_file(), "missing built index.html")
     counts, total = Counter(), 0
+    observed = set()
 
     def check_bytes(blob, name):
         h = digest(blob)
         require(h not in blocked, f"private review artwork: {name}")
         require(h in allowed, f"unapproved image bytes: {name}")
+        observed.add(h)
         counts["image occurrences"] += 1
 
     for p in sorted(bundle.rglob("*")):
@@ -124,6 +144,8 @@ def audit(repo, bundle):
             except (ValueError, binascii.Error) as err:
                 raise AuditError("malformed image data URI in " + name) from err
             check_bytes(raw, name + " (embedded)")
+    if (repo / "WebsiteW1/web-art-pins.json").exists():
+        require(allowed - BASELINE <= observed, "missing approved artwork in W1 bundle")
     return counts
 
 

@@ -124,7 +124,12 @@ async def run(folder):
             assert await p.locator("form button[type=submit]").first.is_disabled()
             await p.click(".pickerbtn")
             await p.wait_for_selector("#candidates button")
-            assert await p.locator("#candidates button").count() == 46
+            for group, expected in ((0, 46), (1, 13), (2, 12), (0, 46)):
+                await p.locator("#avatar-tabs button").nth(group).click()
+                await p.wait_for_function("(n) => document.querySelectorAll('#candidates img').length === n", arg=expected)
+                await p.locator("#candidates img").evaluate_all(
+                    "nodes => Promise.all(nodes.map(img => {img.loading='eager';return img.decode()}))"
+                )
             if os.getenv("W211_REVIEW"):
                 await shot(p, "Catalog-" + str(p.viewport_size["width"]))
             await p.click("#candidates button:first-child")
@@ -336,7 +341,7 @@ async def run(folder):
             assert await p.input_value("textarea") == "Pine Tree Forest"
             assert await p.get_attribute("body", "data-skin") == "Native"
             assert (
-                await p.locator(".monogram").first.get_attribute("title") == "Baby Bee"
+                await p.locator('.avatar img[alt="Baby Bee"]').first.evaluate("(img) => img.decode().then(() => img.naturalWidth > 0)")
             )
             await shot(p, "Account")
             await goto(p, "/account")

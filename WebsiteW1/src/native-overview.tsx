@@ -567,7 +567,7 @@ export function NativeOverview({
                   <Art size={48} id={"planter:" + pot(p.name)} />
                   <div>
                     <b>{pot(p.name)}</b>
-                    <div>{entries.has(canonical("field:" + p.field)) && <Art id={"field:" + p.field} size={16} />} {p.field}</div>
+                    <div className="field-name">{entries.has(canonical("field:" + p.field)) && <Art id={"field:" + p.field} size={16} />} {p.field}</div>
                     {p.growth != null &&
                       bar(p.growth, nectar[p.nectar || ""] || "var(--accent)")}
                     <div className="pair">

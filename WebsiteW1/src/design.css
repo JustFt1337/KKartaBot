@@ -198,3 +198,14 @@ main pre {
     gap: 36px;
   }
 }
+
+/* The thin brown silhouette otherwise disappears against Amethyst. */
+.avatar img[alt="Stick Bug"],
+img.game-raster[alt="Stick Bug"] {
+  filter: brightness(2.1);
+}
+.w24 .ov .pots .field-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
