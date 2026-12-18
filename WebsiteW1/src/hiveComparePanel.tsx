@@ -1,3 +1,5 @@
+import {MiniComb} from "./hiveAtlas";
+import {useState} from "react";
 import "./hiveCompare.css";
 import { bees, coordinates, mutations } from "../generated/rules";
 import { t } from "./ui";
@@ -26,6 +28,7 @@ export function HiveCompare({cells,baseline,save,inspect,train}:{
   cells:HiveCell[];baseline:HiveCell[]|null;save:(base:HiveCell[]|null)=>void;
   inspect:(index:number)=>void;train:(groups:BondGroup[])=>void;
 }) {
+  const [side,setSide]=useState(0);
   const diff=baseline && compareManualDrafts(baseline,cells,bees.length);
   return <section className="draft-compare" aria-label={t("Сравнение черновиков","Draft comparison")}>
     <h2>{t("Сравнение черновиков", "Draft comparison")}</h2>
@@ -35,6 +38,7 @@ export function HiveCompare({cells,baseline,save,inspect,train}:{
       {baseline && <button onClick={()=>save(null)}>{t("Очистить сравнение","Clear comparison")}</button>}
     </div>
     {!diff? null:!diff.ok?<p>{t("Для сравнения нужны два полных черновика одного каталога.", "Comparison requires two complete drafts from the same catalog.")}</p>:<>
+      <div className="atlas-switch">{[t("Текущий","Current"),t("Желаемый","Target")].map((s,i)=><button key={s} aria-pressed={side===i} onClick={()=>setSide(i)}>{s}</button>)}</div><div className="atlas-boards">{[baseline!,cells].map((h,i)=><figure key={i} className={side===i?"active":""}><figcaption>{i?t("Желаемый улей","Target hive"):t("Текущий улей","Current hive")}</figcaption><MiniComb cells={h} changed={diff.slots.map(s=>s.index)} choose={inspect}/></figure>)}</div>
       <p role="status">{t("Изменено ячеек: ","Changed slots: ")}{diff.slots.length} / 50</p>
       {diff.slots.length>0&&<>
         <p>{t("Gifted до и после: ","Gifted before and after: ")}{diff.giftedBefore} → {diff.giftedAfter}</p>

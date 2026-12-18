@@ -1,3 +1,4 @@
+import { HiveOverview } from "./hiveAtlas";
 import { HiveTransfer } from "./hiveTransfer";
 import { AdvisorSources } from "./advisorPanel";
 import { Picture } from "./picture";
@@ -117,6 +118,7 @@ export function Games({ page, user }: { page: string; user: User | null }) {
     <Picture id={"bee3d:" + x + " Bee"} size={size} />
   );
   const builder = page === "builder";
+  if(!builder) return <HiveOverview cells={cells}/>;
   return (
     <>
       <svg width="0" height="0" aria-hidden style={{ position: "absolute" }}>
