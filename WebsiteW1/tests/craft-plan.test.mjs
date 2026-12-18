@@ -69,7 +69,7 @@ test("stock and time conservation across 150 small manual scenarios",()=>{
 import {blenderCatalog} from "../src/blenderCatalog.ts";
 test("reviewed extension: twenty Blender formulas and six shop goals; shared-stock Petal Wand oracle",()=>{
   const all=blenderCatalog(catalog);
-  assert.equal(all.size,26);
+  assert.equal(all.size,28);
   assert.equal([...all.values()].filter(r=>r.minutes===5).length,20);
   const r=ok(planCraft(all,[g("Petal Wand")],new Map(),new Map()));
   for(const [k,n] of Object.entries({"Honey":1500000000,"Pineapple":31250,"Strawberry":20625,"Blueberry":20625,"Magic Bean":55,"Royal Jelly":3125,"Spirit Petal":1}))
