@@ -19,7 +19,7 @@ async def run(url, output=None):
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(executable_path=os.getenv("W1_BROWSER") or None, args=["--no-sandbox"])
         try:
-            for width, lang, theme in [(390, "ru", "dark"), (1440, "en", "light")]:
+            for width, lang, theme in [(390, "ru", "dark"), (1440, "en", "dark")]:
                 ctx = await browser.new_context(viewport={"width": width, "height": 900}, color_scheme=theme, service_workers="block")
                 api_requests, errors = [], []
                 async def guard(route):
@@ -34,6 +34,7 @@ async def run(url, output=None):
                 page.on("pageerror", lambda e: errors.append(str(e)))
                 await page.goto(url)
                 await page.evaluate("theme=>{document.body.dataset.theme=theme}",theme)
+                if await page.locator(".sg").count(): await page.locator(".sg details").first.locator("summary").first.click()
                 panel = page.locator(".progression-preview")
                 await panel.wait_for()
                 if output: await panel.screenshot(path=output / f"progression-{width}-{lang}-{theme}-empty.png")
