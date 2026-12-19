@@ -62,6 +62,27 @@ class Rights(unittest.TestCase):
         self.call(None, "device", token=token)
         return token
 
+    def test_native_device_login(self):
+        from kk.accounts import Accounts
+        app = Accounts(self.db, None)
+        self.grant(days=120, slots=2)
+        with self.db.tx() as c:
+            c.execute("INSERT INTO credentials VALUES(?,?)", ("a", app.ph.hash("demo-only-2026")))
+        data = dict(mode="device_login", login="a", password="demo-only-2026", approve=True)
+        self.assertRaises(Error, app.request, "", "pair", data)
+        self.call("a", "profiles", name="One")
+        self.assertRaises(Error, app.request, "", "pair", dict(data, password="wrong"))
+        result = app.request("", "pair", data)
+        self.assertEqual(set(result), {"token"})
+        self.call(None, "device", **result)
+        for _ in range(3):
+            self.now += 20 * DAY
+            self.call(None, "device", **result)
+        self.call(None, "device/logout", **result)
+        self.assertRaises(Error, self.call, None, "device", **result)
+        self.call("a", "profiles", name="Two")
+        self.assertRaises(Error, app.request, "", "pair", data)
+
     def race(self, fn):
         def attempt(n):
             try:
@@ -251,6 +272,39 @@ class Rights(unittest.TestCase):
         for grant in (fresh, sibling):
             self.assertEqual(self.call(None, "device", **grant)["used"], 1)
         self.assertEqual(len(self.call("a", "me")["devices"]), 2)
+
+    def test_explicit_replacement_preserves_only_active_consented_run(self):
+        from unittest.mock import patch
+        from kk import telemetry
+        from tests.test_telemetry import opening, batch, prefs
+
+        def connect(replace=None):
+            pair=self.call(None,"pair",username="Bee10",roblox="10",kind="Desktop")
+            code=dict(user_code=pair["user_code"])
+            view=self.call("a","pair/inspect",**code)
+            self.call("a","pair/decision",**code,approve=True,target=view["target"]["name"],replace=replace)
+            token=self.call(None,"pair/poll",device_code=pair["device_code"])["token"]
+            self.call(None,"device",token=token)
+            return token
+
+        with patch.dict("os.environ",KK_MODE="local",KK_W2_LAB="1"):
+            self.grant()
+            old=connect()
+            did=self.call("a","me")["devices"][0]["did"]
+            with self.db.tx() as c:
+                pid=c.execute("SELECT pid FROM devices WHERE did=?",(did,)).fetchone()[0]
+                telemetry.owner(c,"a","consent",prefs(pid,diagnostics=False,inventory=False),self.now)
+                sid=telemetry.ingest(c,old,"sessions",opening(),self.now)["sid"]
+                d=batch(sid,1,(0,"12"))
+                telemetry.ingest(c,old,"batches",d,self.now)
+            fresh=connect(did)
+            with self.db.tx() as c:
+                self.assertEqual(telemetry.ingest(c,fresh,"sessions",opening(),self.now)["sid"],sid)
+                self.assertTrue(telemetry.ingest(c,fresh,"batches",d,self.now)["duplicate"])
+                with self.assertRaises(Error):
+                    telemetry.ingest(c,old,"permissions",dict(schema=1),self.now)
+                c.execute("DELETE FROM devices WHERE pid=?",(pid,))
+                self.assertIsNotNone(c.execute("SELECT ended FROM w_session WHERE sid=?",(sid,)).fetchone()[0])
 
     def test_session_groups_and_identity(self):
         self.grant(slots=4)

@@ -1,3 +1,9 @@
+# W2.4–6 · закрытый кандидат
+
+[Инструкция, каталог источников, ограничения и результаты](docs/W2/W26.md). Связанные черновики [KKartaBot #14](https://github.com/JustFt1337/KKartaBot/pull/14) и [KonturnayaKarta #57](https://github.com/JustFt1337/KonturnayaKarta/pull/57). Ранее записанные ограничения W2.1 относятся к прежней сборке. Новый клиент запускается отдельной сборкой. Production, том и публичный release не менялись.
+
+---
+
 # KK Account W2.1.2 • передача владельцу
 
 Кандидаты [KKartaBot #12](https://github.com/JustFt1337/KKartaBot/pull/12) и [KonturnayaKarta #56](https://github.com/JustFt1337/KonturnayaKarta/pull/56). Сервер основан на integration/w242-owner 56e4d70, клиент на main 48a09fb. Не включать #54, новые сборщики или флаги телеметрии. Кабинет сохраняет оболочку W1. Не сливать клиент до нативной приёмки.

@@ -1,4 +1,4 @@
-"""W2.5 manual Classic reports. Opt-in lab; never opens a Telegram connection."""
+"""W2.5 manual Classic reports. Local lab or explicitly enabled owner pilot."""
 
 import asyncio
 import contextvars
@@ -13,13 +13,13 @@ from kk_classic.presentation import caption
 from kk_classic.render import LAYOUT, render
 
 from . import account_stats, rights, telemetry
-from .pipeline import Local
+from .pipeline import Local, Telegram
 from .protocol import PANELS, require
 from .telemetry_classic import window
 
 
 def enabled():
-    return os.getenv("KK_MODE") == "local" and telemetry.enabled() and os.getenv("KK_W25_REPORTS") == "1"
+    return (os.getenv("KK_MODE") == "local" or telemetry.delivery_pilot()) and telemetry.enabled() and os.getenv("KK_W25_REPORTS") == "1"
 
 
 # The Local server has one AccountStats instance for its exclusively locked DB.
@@ -91,6 +91,8 @@ def _source(c, chat, pid, now, pref_rev=None, pinned=None):
     )
     require(user, 403, "binding")
     uid = user["uid"]
+    if telemetry.delivery_pilot():
+        require(telemetry.permitted(c, uid, pid), 403, "private")
     row, prefs = account_stats._prefs(c, uid, pid, now, initialize=False)
     # A profile with no S1 settings uses its account defaults, not a side-effecting
     # S1 opt-in. The public initial S1 revision is 1.
@@ -143,7 +145,7 @@ def _source(c, chat, pid, now, pref_rev=None, pinned=None):
     return identity, dict(session), max(session["started"], end - 3600), end, prefs
 
 
-def _snapshot(db, chat, pid, pref_rev, *, claim=None, expected=None, pinned=None):
+def _snapshot(db, chat, pid, pref_rev, *, claim=None, expected=None, pinned=None, hours=1):
     """No image, external call or unbounded query inside the SQLite transaction."""
     require(enabled(), 404, "lab_disabled")
     with db.tx() as c:
@@ -151,6 +153,8 @@ def _snapshot(db, chat, pid, pref_rev, *, claim=None, expected=None, pinned=None
         identity, session, start, end, prefs = _source(
             c, chat, pid, now, pref_rev, pinned
         )
+        require(type(hours) is int and hours in (0,1,3,6,12,24,48))
+        start=max(session["started"],end-(hours or 48)*3600,now-telemetry.P.detail+1)
         if expected is not None:
             prior, valid_until = expected
             require(identity == prior and now < valid_until, 409, "source_changed")
@@ -159,13 +163,20 @@ def _snapshot(db, chat, pid, pref_rev, *, claim=None, expected=None, pinned=None
             dict(r)
             for r in c.execute(
                 """
-            SELECT sid,at,honey,pollen,capacity,expires FROM w_point
-            WHERE sid=? AND at BETWEEN ? AND ? AND expires>? ORDER BY at LIMIT 3601
+            SELECT sid,at,honey,pollen,capacity,expires,kind,phase,buffs FROM w_point LEFT JOIN w_marker USING(sid,at) LEFT JOIN w_activity USING(sid,at)
+            WHERE sid=? AND at BETWEEN ? AND ? AND expires>? ORDER BY at LIMIT 172801
         """,
                 (session["sid"], start, end, now),
             )
         ]
         require(rows and rows[-1]["at"] == end, 404, "no_history")
+        if telemetry.preferences(c,pid)["inventory"]:
+            import json
+            snap=c.execute("""SELECT items FROM w_snapshot WHERE pid=? AND sid=?
+                AND kind='overview' AND at BETWEEN ? AND ? AND expires>?""",
+                (pid,session["sid"],max(start,end-300),end,now)).fetchone()
+            if snap:
+                session["overview"]=json.loads(snap[0])
         if pinned is None:
             require(type(claim) is int and claim >= 0)
             require(
@@ -192,7 +203,7 @@ def build(rows, session, start, end, prefs):
     layout = dict(
         LAYOUT, widgets=[w for w in LAYOUT["widgets"] if w["type"] not in hide]
     )
-    # This route is strictly a local lab. Keep Classic's synthetic/partial labels.
+    model["live_report"]=telemetry.delivery_pilot()
     message = "\n".join(
         line
         for line in caption(model, prefs["lang"]).splitlines()
@@ -215,14 +226,14 @@ class ManualReports:
         self.pending = None
         self.next_at = 0.0
 
-    async def send(self, chat, pid, rev, update_id):
+    async def send(self, chat, pid, rev, update_id, hours=1):
         # Even a misconfigured caller cannot select the Telegram transport in the lab.
-        require(enabled() and isinstance(self.transport, Local), 404, "lab_disabled")
+        require(enabled() and isinstance(self.transport, Telegram if telemetry.delivery_pilot() else Local), 404, "lab_disabled")
         require(self.pending is None or self.pending.done(), 429, "busy")
         require(time.monotonic() >= self.next_at, 429, "cooldown")
         abandoned = asyncio.Event()
         self.pending = asyncio.create_task(
-            self._run(chat, pid, rev, update_id, abandoned)
+            self._run(chat, pid, rev, update_id, abandoned, hours)
         )
         # If the caller disappears, don't dispatch the result. Uncancelled background
         # rendering stays bounded by this task, which still owns the render slot.
@@ -232,9 +243,9 @@ class ManualReports:
             abandoned.set()
             raise
 
-    async def _run(self, chat, pid, rev, update_id, abandoned):
+    async def _run(self, chat, pid, rev, update_id, abandoned, hours):
         identity, *data = await asyncio.to_thread(
-            _snapshot, self.db, chat, pid, rev, claim=update_id
+            _snapshot, self.db, chat, pid, rev, claim=update_id, hours=hours
         )
         self.next_at = time.monotonic() + 10
         result = await _prepare_local(self.db, self.renderer, *data)

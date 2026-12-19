@@ -9,7 +9,7 @@ from collections import OrderedDict
 from dataclasses import dataclass
 
 from . import rights, telemetry
-from .pipeline import Local
+from .pipeline import Local, Telegram
 from .protocol import Error, require
 
 FILENAME = "KK-Disconnect.json"
@@ -17,7 +17,7 @@ MEDIA = "application/json"
 
 
 def enabled():
-    return os.getenv("KK_MODE") == "local" and telemetry.enabled() and os.getenv("KK_W26_REPORTS") == "1"
+    return (os.getenv("KK_MODE") == "local" or telemetry.delivery_pilot()) and telemetry.enabled() and os.getenv("KK_W26_REPORTS") == "1"
 
 
 @dataclass(frozen=True)
@@ -126,6 +126,8 @@ def _gate(c, chat, pid, now):
     )
     require(ident, 403, "binding")
     uid = ident["uid"]
+    if telemetry.delivery_pilot():
+        require(telemetry.permitted(c, uid, pid), 403, "private")
     rights.authorize(c, uid, pid, now, "diagnostics")
     prefs = telemetry.preferences(c, pid)
     require(prefs["diagnostics"], 403, "consent")
@@ -230,7 +232,7 @@ class Documents:
         self.lock = asyncio.Lock()
 
     async def send(self, chat, ref, update_id):
-        require(enabled() and isinstance(self.transport, Local), 404, "lab_disabled")
+        require(enabled() and isinstance(self.transport, Telegram if telemetry.delivery_pilot() else Local), 404, "lab_disabled")
         require(not self.lock.locked(), 429, "busy")
         async with self.lock:
             snapshot = await asyncio.to_thread(
@@ -238,4 +240,10 @@ class Documents:
             )
             data = await asyncio.to_thread(self.formatter, snapshot[1])
             await asyncio.to_thread(_claim, self.db, chat, ref, prior=snapshot)
+            if isinstance(self.transport,Telegram):
+                with self.db.tx() as c:
+                    ru=rights.one(c,"SELECT lang FROM users WHERE uid=?",snapshot[2].uid)[0]=="ru"
+                caption=("Диагностика подключения. В JSON указано время получения. Причина не подтверждена."
+                         if ru else "Connection diagnostics. JSON shows receipt time. Cause unconfirmed.")
+                return await self.transport.document(chat,FILENAME,MEDIA,data,caption=caption)
             return await self.transport.document(chat, FILENAME, MEDIA, data)

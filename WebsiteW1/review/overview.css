@@ -209,3 +209,5 @@ body.still .ov .action button:disabled svg{animation:none}
  .ov .fields{font-size:9px!important}
  .ov .metrics-strip .bag .track{display:none}
 }
+
+.ov .guiding-name{display:grid;align-items:center;min-height:2.5em;line-height:1.2;overflow-wrap:anywhere;padding-inline:2px}

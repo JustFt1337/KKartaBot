@@ -57,6 +57,8 @@ def migrate(db, *, w25_lab=False):
             c.execute(
                 "INSERT INTO schema_versions VALUES(?,?,?)", (v, checksum, db.now())
             )
+        from .graph import install
+        install(c)
         require(
             not c.execute("PRAGMA foreign_key_check").fetchone(), 503, "foreign_key"
         )
@@ -258,6 +260,22 @@ class Accounts:
         return uid, old, new
 
     def request(self, cookie, op, d):
+        if op == "pair" and d.get("mode") == "device_login":
+            # An explicit device grant, never a browser session. Only an unambiguous
+            # existing profile can be selected without the browser profile chooser.
+            from .rights import pairing
+            require(d.get("approve") is True)
+            uid, version, _ = self.passwords(None, "login", d)
+            with self.db.tx() as c:
+                now = self.db.now()
+                require(get(c, "SELECT 1 FROM credentials JOIN users USING(uid) WHERE uid=? AND phc=? AND state='active'",
+                            uid, version), 401, "invalid_credentials")
+                profiles = c.execute("SELECT pid FROM profiles WHERE uid=? AND active=1 LIMIT 2", (uid,)).fetchall()
+                require(len(profiles) == 1, 409, "select_profile")
+                pair = pairing(c, None, "pair", {"name": "Karta native"}, now)
+                pairing(c, uid, "pair/decision", dict(user_code=pair["user_code"],
+                        approve=True, pid=profiles[0][0]), now)
+                return pairing(c, None, "pair/poll", {"device_code": pair["device_code"]}, now)
         browser = hashed(cookie)
         proof = None
         if op in (

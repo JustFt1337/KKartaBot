@@ -107,11 +107,14 @@ def w25_status(info, translate):
         "cancelled": ("отменено", "cancelled"),
         "expired": ("срок истёк", "expired"),
     }
+    from .telemetry import delivery_pilot
+    if delivery_pilot():
+        state_names.update(sending=("Отправка","Sending"),sent=("PNG отправлен","PNG sent"),text=("Текст отправлен","Text sent"))
     last = info["last"]
     return "\n".join(
         [
-            "W2.5 / " + t("Локальная доставка", "Local delivery"),
-            t("Только стенд: без отправки в Telegram.", "Lab only: no Telegram sends."),
+            "KK Classic" if delivery_pilot() else "W2.5 / " + t("Локальная доставка", "Local delivery"),
+            "Telegram" if delivery_pilot() else t("Только стенд: без отправки в Telegram.", "Lab only: no Telegram sends."),
             t("Язык подписи: ", "Caption language: ")
             + {"en": "English", "ru": "Русский"}[p["lang"]],
             t("Доп. панели: ", "Optional panels: ")
@@ -244,12 +247,12 @@ class Cabinet:
             self.add((t("Открыть кабинет", "Open dashboard"), "/account"))
             if not row:
                 return t(
-                    "Нет доступного отчёта, принятого после запуска этого стенда.",
-                    "No eligible report received since this lab started.",
+                    "Нет доступного отчёта, принятого после запуска сервиса.",
+                    "No eligible report received since the service started.",
                 )
             self.add(
                 (
-                    t("Получить JSON · стенд", "Get JSON · local lab"),
+                    t("Получить JSON", "Get JSON"),
                     "w26:" + row["ref"],
                 )
             )
@@ -315,7 +318,7 @@ class Cabinet:
             from .telegram_w26 import registry as w26_registry
             if (w26_registry(self.accounts.db) is not None and
                     "diagnostics" in ((me.get("license") or {}).get("features") or [])):
-                self.add((t("Диагностика · стенд", "Diagnostics · local lab"), "w2d"))
+                self.add((t("Диагностика", "Diagnostics"), "w2d"))
             if admin:
                 self.add((t("Управление", "Administration"), "admin"))
             return "KARTA    /    " + name
@@ -457,7 +460,7 @@ class Cabinet:
         require(key in ("stats", "auto", "upload", "off", "options", *options))
         pid, _, rev = arg.partition(":")
         data = await self.call("stats", pid=pid)
-        if key in ("options", *options):
+        if key in ("options", *options) and (key != "stats" or rev):
             require(int(rev) == data["rev"], 409)
             if key != "options":
                 new = change(data, key)
@@ -515,6 +518,16 @@ class Cabinet:
             )
             data = await self.call("stats", pid=pid)
         callback = f"{pid}:{data['rev']}"
+        from .telegram_w2 import enabled as w25_enabled
+        from .telemetry import delivery_pilot
+        if w25_enabled() and delivery_pilot():
+            for group in ((1,3,6),(12,24,48),(0,)):
+                self.add(*[((str(h)+t(" ч"," h") if h else t("Сессия","Session")),f"w25:{callback}:{h}") for h in group])
+            self.add((t("Расписание","Schedule"),"w2p:"+pid),
+                     (t("Состав отчёта","Report panels"),"options:"+callback))
+            self.add((t("Все профили","All profiles"),"stats"),(t("Разрешения","Permissions"),"/stats"))
+            return "KK Classic\n"+t("Выберите период. Отчёт заканчивается на последнем измерении сессии. Изменение баланса учитывает расходы.",
+                                    "Choose a period ending at the latest session sample. Balance change includes spending.")
         self.add(
             (
                 t("Отключить загрузку", "Disable upload")
@@ -540,8 +553,6 @@ class Cabinet:
             (t("Настройки", "Preferences"), "options:" + callback),
             (t("Тестовый отчёт", "Test report"), "test:" + callback),
         )
-        from .telegram_w2 import enabled as w25_enabled
-
         if w25_enabled():
             self.add((t("Отчёт W2 · стенд", "W2 report · local lab"), "w25:" + callback))
             self.add((t("Расписание W2 · стенд", "W2 schedule · local lab"), "w2p:" + pid))
@@ -594,12 +605,12 @@ def dispatcher(accounts, transport):
         try:
             if query and route.startswith("w26:"):
                 await documents.send(sender.id,route[4:],update.update_id)
-                await query.answer(ui.tr("JSON готов на стенде", "JSON ready in the local lab"))
+                await query.answer(ui.tr("JSON готов", "JSON ready"))
                 return
             if query and route.startswith("w25:"):
-                _, pid, rev = route.split(":")
-                await reports.send(sender.id, pid, int(rev), update.update_id)
-                await query.answer(ui.tr("Готово на стенде", "Ready in the local lab"))
+                _, pid, rev, *period = route.split(":")
+                await reports.send(sender.id, pid, int(rev), update.update_id, int(period[0]) if period else 1)
+                await query.answer(ui.tr("Готово", "Ready"))
                 return
             if query and route.startswith("test:"):
                 from kk_classic.preview import Result, build

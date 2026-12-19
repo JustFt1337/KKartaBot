@@ -73,7 +73,7 @@ def measurement_phases(v):
 
 @widget("line_area")
 def honey(im, d, v):
-    title(im, d, "HONEY/SEC")
+    title(im, d, "BALANCE Δ/SEC" if v.get("live_report") else "HONEY/SEC")
     values = [float(n) for a, b, n in v["rates"]] + [0]
     lo, hi = min(values), max(values)
     if lo == hi:
@@ -95,7 +95,7 @@ def backpack(im, d, v):
     if v["partial"] and not v["bag"]:
         unavailable(im, d, "No backpack observations", "Fill percentage is unknown.")
         return
-    raw = v.get("unclassified_observations")
+    raw = "markers" in v or v.get("unclassified_observations")
     # Discrete W2 samples have no measured hold interval. Do not join them,
     # extend them into the next second, or hide observed zeros.
     high = (
@@ -319,10 +319,10 @@ def planters(im, d, v):
         return
     for j, p in v["pots"].items():
         x = 84 + (j - 1) * 150
-        kind = ["Petal", "Hydroponic", "HeatTreated", "Pesticide", "Tacky"][
+        kind = ["Petal", "Hydroponic", "HeatTreated", "Pesticide", "Tacky","BlueClay","RedClay","Paper","Plastic","Candy","Ticket","Festive","PlanterOfPlenty"][
             p["type_id"] - 1
         ]
-        if not stamp(im, x, 78, kind.lower() + "planter", 75):
+        if not stamp(im, x, 78, kind.lower() + ("" if kind=="PlanterOfPlenty" else "planter"), 75):
             label(d, (x, 78), kind, 17, DIM, True, "mm")
         field = [
             DASH,
@@ -333,13 +333,16 @@ def planters(im, d, v):
             "Pineapple",
             "Sunflower",
         ][p["field_id"] or 0]
+        field=p.get("field_name",field).removesuffix(" Field")
         width = font(18, True).getlength(field)
         label(d, (x - 10, 134), field, 18, TEXT, True, "mm")
         stamp(im, x + width / 2 + 3, 134, p["nectar"] or "unknown", 20)
         t = p["remaining_s"]
         timer = duration(t) if t is not None and t >= 3600 else elapsed(t)
+        if t is None and p.get("growth") is not None: timer=str(p["growth"])+"%"
         label(d, (x + 9, 155), timer, 16, DIM, True, "mm")
-        stamp(im, x - font(16, True).getlength(timer) / 2 - 3, 155, "timer", 18)
+        if t is not None or "growth" not in p:
+            stamp(im, x - font(16, True).getlength(timer) / 2 - 3, 155, "timer", 18)
 
 
 @widget("events_card")
@@ -386,7 +389,7 @@ def events(im, d, v):
     label(
         d,
         (233, 365),
-        "Synthetic report" if not v["partial"] else "Partial synthetic report",
+        "KK Classic · measured" if v.get("live_report") else "Synthetic report" if not v["partial"] else "Partial synthetic report",
         17,
         DIM,
         True,
@@ -406,6 +409,23 @@ def render(view, layout=LAYOUT):
         tile = Image.new("RGB", (w, h), "#2C2A2C" if inner else "#201E20")
         draw = ImageDraw.Draw(tile)
         WIDGETS[item["type"]](tile, draw, view)
+        if item["type"] in ("line_area","gradient") and view.get("markers"):
+            bottom=317 if item["type"]=="line_area" else 181
+            def xx(t):
+                return 109+round(t*1229/view["width"])
+            overlay=ImageDraw.Draw(tile,"RGBA")
+            last_label=-1
+            for a,kind,b in view["markers"]:
+                if kind=="unknown_gap":
+                    overlay.rectangle((xx(a),44,xx(b),bottom),fill=(238,148,128,45))
+                else:
+                    color="#72e4b7" if kind=="reconnect" else "#ff9d8b"
+                    overlay.line((xx(a),44,xx(a),bottom),color,2)
+                    if xx(a)>last_label:
+                        text=kind.replace("_"," ").title()
+                        x0=min(1210,xx(a)+4)
+                        label(draw,(x0,56),text,15,color,True)
+                        last_label=x0+font(15,True).getlength(text)
         draw.rounded_rectangle(
             (0, 0, w - 1, h - 1), 7, outline="#353335" if inner else "#282628", width=2
         )

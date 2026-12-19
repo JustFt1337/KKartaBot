@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from aiohttp.web import AppKey
 
 from kk_classic.metrics import delta, ratio, segments
-from . import rights, overview, snapshot_diff
+from . import rights, overview, snapshot_diff, graph
 from .protocol import Error, require
 
 
@@ -44,6 +44,7 @@ DEVICE = (
     "incidents",
 )
 WEB = (
+    "graph",
     "preferences",
     "consent",
     "latest",
@@ -59,6 +60,10 @@ WEB = (
 def pilot():
     return (os.getenv("KK_MODE") == "telegram" and os.getenv("KK_W2_PILOT") == "1"
             and bool(os.getenv("KK_W2_OWNER_UID") or os.getenv("KK_OWNER_KKID")) and bool(os.getenv("KK_W2_PROFILES")))
+
+
+def delivery_pilot():
+    return pilot() and os.getenv("KK_W26_DELIVERY") == "1"
 
 
 def permitted(c, uid, pid=None):
@@ -151,7 +156,9 @@ def owner(c, uid, op, d, now):
     )
     section = d["section"] if op == "export" else op
     fields = {"pid"}
-    if op == "consent":
+    if op == "graph":
+        fields.update(("hours","known"))
+    elif op == "consent":
         fields.update(("rev", *FLAGS))
     elif op == "erase":
         fields.update(("rev", "password"))
@@ -202,6 +209,9 @@ def owner(c, uid, op, d, now):
         rights.authorize(
             c, uid, pid, now, "diagnostics" if op == "reports" else "stats"
         )
+    if op == "graph":
+        result=graph.history(c, pid, old, now, d["hours"])
+        return graph.compact(result,d["known"]) if "known" in d else result
     limit = integer(d.get("limit", 200), 1, 500)
     cursor = integer(d.get("cursor", 0), 0, 10000000)
     params = [pid, now]
@@ -286,6 +296,9 @@ def _before_boundary(c, sid, boundary):
         ORDER BY at LIMIT 1""", sid, boundary, boundary + 60)
     if not left or not right:
         return 0
+    markers=dict(c.execute("SELECT at,kind FROM w_marker WHERE sid=? AND at BETWEEN ? AND ?",(sid,left[0],right[0])).fetchall())
+    if graph.split_edge(markers.get(left[0]),markers.get(right[0])):
+        return 0
     return sum(boundary - a for a, _, _, _ in segments([tuple(left), tuple(right)], 60))
 
 
@@ -300,8 +313,10 @@ def aggregate(c, sid, h):
     ]
     inside = [(t, v) for t, v in points if h <= t < h + 3600]
     known = [(t, v) for t, v in inside if v is not None]
+    markers=dict(c.execute("SELECT at,kind FROM w_marker WHERE sid=? AND at BETWEEN ? AND ?",(sid,h-60,h+3659)).fetchall())
     covered = sum(
         max(0, min(h + 3600, b) - max(h, a)) for a, b, _, _ in segments(points, 60)
+        if not markers or not graph.split_edge(markers.get(a), markers.get(b))
     )
     if not inside and not covered:
         return
@@ -426,7 +441,12 @@ def ingest(c, token, op, d, now, *, accepted=None):
     require(s, 403, "session")
     require(integer(d["rev"]) == s["rev"] == prefs["rev"], 409, "revision")
     if op == "end":
-        require(set(d) == common | {"sid"})
+        require(set(d) == common | {"sid"} or
+                (set(d)==common|{"sid","event"} and d["event"]=="manual_stop"))
+        if "event" in d and s["history"] and s["last_at"] is not None:
+            c.execute("""INSERT OR IGNORE INTO w_marker
+                SELECT sid,at,'manual_stop' FROM w_point WHERE sid=? AND at=?""",
+                (sid,s["last_at"]))
         c.execute(
             "UPDATE w_session SET ended=coalesce(ended,?) WHERE sid=?", (now, sid)
         )
@@ -458,7 +478,7 @@ def ingest(c, token, op, d, now, *, accepted=None):
         require(
             type(p) is dict
             and "t" in p
-            and set(p) <= {"t", "honey", "pollen", "capacity"}
+            and set(p) <= {"t", "honey", "pollen", "capacity", "event", "phase", "buffs"}
         )
         require(s["bag"] or not {"pollen", "capacity"}.intersection(p), 403, "bag")
         t = s["started"] + integer(p["t"])
@@ -494,6 +514,12 @@ def ingest(c, token, op, d, now, *, accepted=None):
             c.execute(
                 "INSERT INTO w_point VALUES(?,?,?,?,?,?)", (sid, t, *values, t + ttl)
             )
+            if "phase" in p or "buffs" in p:
+                levels=graph.attributes(p)
+                c.execute("INSERT INTO w_activity VALUES(?,?,?,?)",(sid,t,p.get("phase"),levels))
+            if "event" in p:
+                require(p["event"] in graph.EVENTS)
+                c.execute("INSERT INTO w_marker VALUES(?,?,?)",(sid,t,p["event"]))
         if t == s["started"]:
             c.execute("UPDATE w_session SET base=? WHERE sid=?", (values[0], sid))
     if not history:
@@ -506,10 +532,10 @@ def ingest(c, token, op, d, now, *, accepted=None):
     if "sync" in d:
         require(history and prefs["inventory"] and not {"native","snapshot"}.intersection(d), 403, "inventory")
         payload = overview.reconstruct(c,pid,sid,s["started"],last,now,d["sync"])
-        overview.store(c,pid,sid,last,payload,P.snapshots)
+        overview.store(c,pid,sid,last,payload,P.snapshots,allow_pollen=bool(s["bag"] and prefs["bag"]))
     if "native" in d:
         require(history and prefs["inventory"] and "snapshot" not in d, 403, "inventory")
-        overview.store(c,pid,sid,last,d["native"],P.snapshots)
+        overview.store(c,pid,sid,last,d["native"],P.snapshots,allow_pollen=bool(s["bag"] and prefs["bag"]))
     if "snapshot" in d:
         require(prefs["inventory"] and history, 403, "inventory")
         snap = d["snapshot"]
