@@ -28,7 +28,7 @@ export default {
     }
     const path = url.pathname;
     const native = /^\/kk\/v2\/(diagnostic-permissions|permissions|sessions|batches|end|incidents)$/.test(path);
-    const owner = /^\/kk\/v2\/(preferences|consent|latest|sessions-list|range|snapshots|reports|erase|export)$/.test(path);
+    const owner = /^\/kk\/v2\/(preferences|consent|latest|graph|sessions-list|range|snapshots|reports|erase|export)$/.test(path);
     const art = /^\/w1\/art-[A-Za-z0-9_-]{16}\.js$/.test(path);
     const allow =
       (request.method === "POST" && (env.KK_W2_LAB === "1" || env.KK_W2_PILOT === "1") && (native || owner)) ||

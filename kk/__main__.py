@@ -36,7 +36,9 @@ def runtime_mode(env):
 
 
 def w25_schema(env, mode):
-    """Only an explicitly enabled, tokenless local account process opts in to 008."""
+    """Schema 008 is used only for explicitly selected reporting modes."""
+    if mode=="telegram" and env.get("KK_W2_PILOT")=="1" and env.get("KK_W26_DELIVERY")=="1":
+        return env.get("KK_W25_REPORTS")=="1"
     return (
         mode == "local"
         and env.get("KK_MODE") == "local"
@@ -132,7 +134,7 @@ def main():
             with db.tx() as c:
                 owner_check(c, env, db.now())
         from . import telegram_w26
-        telegram_w26.install(db, local_diagnostics=(mode == "local" and not token and telegram_w26.enabled()))
+        telegram_w26.install(db, local_diagnostics=(((mode == "local" and not token) or telegram_w26.telemetry.delivery_pilot()) and telegram_w26.enabled()))
         accounts = Accounts(
             db, mail,
             origin=public_origin,
@@ -171,6 +173,9 @@ def main():
 
     app = application(db, transport, readiness=polling_ok)
     if phase:
+        if bot and env.get("KK_W2_PILOT") == "1" and env.get("KK_OWNER_TELEGRAM"):
+            from .farm_reports import FarmReports
+            db.farm_reports = FarmReports(db, bot, path)
         install(app, accounts, edge)
         from .telegram_w2_schedule import install as install_w25
 
@@ -193,7 +198,13 @@ def main():
                         else dispatcher(db, transport)
                     ).start_polling(bot, handle_signals=False, close_bot_session=False)
                 )
+                check = None
+                if getattr(db, "farm_reports", None):
+                    check = asyncio.create_task(db.farm_reports.smoke())
                 yield
+                if check:
+                    check.cancel()
+                    await asyncio.gather(check, return_exceptions=True)
                 polling_task.cancel()
                 await asyncio.gather(polling_task, return_exceptions=True)
             finally:

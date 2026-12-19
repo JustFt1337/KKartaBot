@@ -1,0 +1,60 @@
+.kkgraph {
+  min-width: 0;
+  font: inherit;
+}
+.kkgraph > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.kkgraph strong {
+  margin-right: auto;
+}
+.kkgraph button {
+  background: #85809616;
+  border: 1px solid #9690ad30;
+  border-radius: 9px;
+  color: inherit;
+  padding: 7px 10px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.kkgraph button:hover,
+.kkgraph button[aria-pressed="true"] {
+  background: #ab84ee38;
+  border-color: #ac8bda;
+}
+.kkgraph canvas {
+  width: 100%;
+  display: block;
+  border-radius: 12px;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+.kkgraph input {
+  accent-color: #c49dfb;
+}
+.kkgraph input[type="range"] {
+  flex: 1;
+  min-width: 80px;
+}
+.kkgraph small {
+  opacity: 0.8;
+  margin-right: auto;
+}
+.kkgraph .marks {
+  display: flex;
+  gap: 10px 20px;
+  flex-wrap: wrap;
+  max-height: 120px;
+  overflow: auto;
+  font-size: 12px;
+  padding: 8px 0;
+}
+.kkgraph .marks span {
+  border-left: 2px solid #ec9b84;
+  padding-left: 7px;
+}

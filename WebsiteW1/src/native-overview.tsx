@@ -1,3 +1,4 @@
+import {Graph} from "./graph";
 import { Avatar } from "./settings";
 import { useId, useState, type ReactNode } from "react";
 import { type User, api } from "./api";
@@ -5,7 +6,7 @@ import { useNative, type Profile } from "./native-data";
 import { amount, compactDecimal, exactDecimal } from "./live-format";
 import { observedCoverage } from "./observed-coverage";
 import { Picture as Art } from "./picture";
-import { canonical, entries } from "./assets";
+import { canonical, entries, imageFor } from "./assets";
 import { t, Icon } from "./ui";
 import "../generated/overview.css";
 const paths = {
@@ -267,6 +268,7 @@ export function NativeOverview({
   const [selected, choose] = useState(""),
     [editing, edit] = useState(false),
     [error, fail] = useState("");
+  const [graph,openGraph]=useState(false);
   const s = r?.session,
     d = { ...r?.overview?.items, ...r?.gear?.items },
     b = d?.blender,
@@ -289,6 +291,11 @@ export function NativeOverview({
       ? when(update)
       : undefined;
   const stock = Object.entries(r?.stock?.items || {});
+  if(graph) return <Graph pid={profile.pid} name={profile.name} u={u} back={()=>openGraph(false)}>
+    {(d?.nectar || d?.planters) && <><small>{t("Последнее наблюдение","Latest observation")} · {time}</small>
+    <div>{Object.entries(d.nectar||{}).map(([k,v])=><span key={k}><Art size={23} id={"nectar:"+k}/> {k} {clock(Number(v))}</span>)}</div>
+    <div>{d.planters?.map((p,i)=><span key={i}><Art size={27} id={"planter:"+pot(p.name)}/> {pot(p.name)} · {p.field} {p.growth==null?"—":p.growth+"%"}</span>)}</div></>}
+  </Graph>;
   return (
     <div className="w24">
       <div className="ov" data-live="native">
@@ -297,6 +304,7 @@ export function NativeOverview({
             <Mark i="back" />
             {t("Аккаунты", "Accounts")}
           </button>
+          <button className="bare back" onClick={()=>openGraph(true)}><Mark i="rate"/>{t("График","Graph")}</button>
         </div>
         <div className="ov-head heading">
           <Avatar id={u.avatar} fallback={profile.name} size={52} />
@@ -382,7 +390,7 @@ export function NativeOverview({
           <div>
             <span className="metric-name">
               <Mark i="rate" />
-              {t("Баланс Δ/ч", "Net / hour")}
+              {t("Баланс Δ/ч", "Balance Δ/h")}
             </span>
             <Exact value={s?.honey_hour} u={u} />
           </div>
@@ -582,9 +590,21 @@ export function NativeOverview({
         </Block>
         <div className="duo lower">
           <Block title="Guiding Star" icon="star">
-            <div className={d?.quests ? "fields unavailable" : "absent"}>
-              {t("Вероятности недоступны", "Probabilities unavailable")}
-            </div>
+            {d.guiding?.length === 5 ? (
+              <div className="fields" title={when(r?.gear?.at)}>
+                {d.guiding.map(({field, percent}) => (
+                  <div key={field}>
+                    {imageFor("field:" + field) && <Art id={"field:" + field} size={32} />}
+                    <div className="guiding-name">{field}</div>
+                    <strong>{percent}%</strong>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className={d?.quests ? "fields unavailable" : "absent"}>
+                {t("Вероятности недоступны", "Probabilities unavailable")}
+              </div>
+            )}
           </Block>
           <Block title={t("Счётчики квестов", "Quest counters")} icon="check">
             {!d?.quests ? (

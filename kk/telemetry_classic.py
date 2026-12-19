@@ -1,3 +1,4 @@
+import json
 """Translate one server-selected session window into Classic's normalized view."""
 
 from kk_classic.metrics import PHASES, calculate, ratio, delta
@@ -8,10 +9,14 @@ from .telemetry import number
 def window(rows, session, start, end):
     width = end - start
     duration = end - session["started"]
-    if not 0 < width <= min(duration, 3600):
+    if not 0 < width <= min(duration, 172800):
         raise ValueError("window")
     honey = []
     bag = []
+    markers=[]
+    prior=None
+    tracks={}
+    phases={0:"unknown"}
     for row in rows:
         t = row["at"] - start
         if (
@@ -21,6 +26,18 @@ def window(rows, session, start, end):
             and t <= honey[-1][0]
         ):
             raise ValueError("session or order")
+        kind=dict(row).get("kind")
+        if honey and (t-honey[-1][0]>60 or kind=="reconnect" or prior in ("disconnect","manual_stop","server_hop","teleport")):
+            phases[honey[-1][0]]="unknown"
+            markers.append((honey[-1][0],"unknown_gap",t))
+            honey.append((t,None))
+        if kind:
+            markers.append((t,kind,t))
+        if t<width:
+            phases[t]=dict(row).get("phase") or "unknown"
+            for key,level in json.loads(dict(row).get("buffs") or "{}").items():
+                tracks.setdefault(key,[]).append((t,level))
+        prior=kind
         honey.append((t, number(row["honey"])))
         pollen, capacity = number(row["pollen"]), number(row["capacity"])
         if t < width:
@@ -35,21 +52,34 @@ def window(rows, session, start, end):
                 )
             )
     net = delta(session["base"], dict(honey).get(width))
+    state=dict(session).get("overview",{})
+    pots={}
+    for i,p in enumerate(state.get("planters",[]),1):
+        key=p["name"].lower().replace(" ","").removesuffix("planter")
+        names=["petal","hydroponic","heattreated","pesticide","tacky"]
+        if key in names:
+            pots[i]=dict(type_id=names.index(key)+1,field_id=None,field_name=p["field"],
+                         nectar=p.get("nectar","").lower(),remaining_s=None,growth=p.get("growth"))
+    events=[]
+    for at,phase in phases.items():
+        if not events or events[-1]["phase"]!=phase:
+            events.append(dict(at_s=at,phase=phase))
     data = dict(
+        markers=markers,
         width=width,
         start=start,
         duration=duration,
         partial=True,
         # W2 has direct observations but no verified activity-phase channel.
         # Keep true metric gaps while drawing available measurements neutrally.
-        unclassified_observations=True,
+        unclassified_observations=not any(p!="unknown" for p in phases.values()),
         honey=honey,
         bag=bag,
-        panel=[],
-        tracks={},
-        events=[dict(at_s=0, phase="unknown")],
-        effects={},
-        pots={},
+        panel=[(t-width,v) for t,v in honey if t>=width-43200],
+        tracks=tracks,
+        events=events,
+        effects={k.lower():round(v/864) for k,v in state.get("nectar",{}).items()},
+        pots=pots,
         counters=dict.fromkeys(
             "tickets_net disconnects quests boss bug planters sprouts vicious windy".split()
         ),
@@ -59,4 +89,7 @@ def window(rows, session, start, end):
             phase_s={k: duration if k == "unknown" else 0 for k in PHASES},
         ),
     )
-    return view(data, calculate(data))
+    metrics=calculate(data)
+    if start==session["started"]:
+        data["session"]["phase_s"]=metrics["phases"]
+    return view(data,metrics)

@@ -62,6 +62,27 @@ class Rights(unittest.TestCase):
         self.call(None, "device", token=token)
         return token
 
+    def test_native_device_login(self):
+        from kk.accounts import Accounts
+        app = Accounts(self.db, None)
+        self.grant(days=120, slots=2)
+        with self.db.tx() as c:
+            c.execute("INSERT INTO credentials VALUES(?,?)", ("a", app.ph.hash("demo-only-2026")))
+        data = dict(mode="device_login", login="a", password="demo-only-2026", approve=True)
+        self.assertRaises(Error, app.request, "", "pair", data)
+        self.call("a", "profiles", name="One")
+        self.assertRaises(Error, app.request, "", "pair", dict(data, password="wrong"))
+        result = app.request("", "pair", data)
+        self.assertEqual(set(result), {"token"})
+        self.call(None, "device", **result)
+        for _ in range(3):
+            self.now += 20 * DAY
+            self.call(None, "device", **result)
+        self.call(None, "device/logout", **result)
+        self.assertRaises(Error, self.call, None, "device", **result)
+        self.call("a", "profiles", name="Two")
+        self.assertRaises(Error, app.request, "", "pair", data)
+
     def race(self, fn):
         def attempt(n):
             try:

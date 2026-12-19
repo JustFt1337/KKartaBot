@@ -28,6 +28,12 @@ class Telegram:
         return msg.document.file_id
 
 
+    async def document(self, chat, name, mime, body):
+        if name!="KK-Disconnect.json" or mime!="application/json" or type(body) is not bytes or len(body)>1024:
+            raise ValueError("invalid diagnostics")
+        return await self.bot.send_document(chat,BufferedInputFile(body,filename=name))
+
+
 class Local:
     def __init__(self):
         self.count = 0
