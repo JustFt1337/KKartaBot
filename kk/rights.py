@@ -325,7 +325,9 @@ def device(c, token, now):
             )
         raise Error(401, "device_revoked")
     authorize(c, row["uid"], row["pid"], now, None)
-    c.execute("UPDATE devices SET seen=? WHERE did=?", (now, row["did"]))
+    # Renew only an active, authorized device. Never restore revoked rows.
+    c.execute("UPDATE devices SET seen=?, expires=MAX(expires, ?) WHERE did=?",
+              (now, now + 30 * DAY, row["did"]))
     c.execute("UPDATE profiles SET seen=? WHERE pid=?", (now, row["pid"]))
     return row
 
@@ -1018,7 +1020,7 @@ def dispatch(c, uid, op, d, now):
             profile_id=row["pid"],
             device=row["name"],
             seen=now,
-            expires=row["expires"],
+            expires=max(row["expires"], now + 30 * DAY),
         )
     user = account(c, uid)
     if op == "me":

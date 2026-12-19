@@ -95,7 +95,8 @@ class FarmReports:
 
     async def send(self, chat, ident, data):
         body = json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
-        doc = BufferedInputFile(body, filename=f"KK-{data['kind']}-{ident}.json")
+        label = "MAIN-" if data.get("meta", {}).get("source") == "MAIN" else ""
+        doc = BufferedInputFile(body, filename=f"KK-{label}{data['kind']}-{ident}.json")
         async with asyncio.timeout(18):
             result = await self.bot.send_document(chat, doc, disable_notification=data["kind"] != "disconnect")
         require(result.chat.id == chat and result.message_id > 0, 503, "delivery")
@@ -140,6 +141,7 @@ class FarmReports:
             else:
                 data = json.loads(raw)
                 validate(data)
+                require(data["meta"].get("source") == "MAIN", 403, "source")
                 data.update(columns=COLUMNS, eventColumns=["seconds","action","walkSpeed","pingMs"],
                             actions=ACTIONS, report_id=ident, version=1)
                 await self.send(chat, ident, data)

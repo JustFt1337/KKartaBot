@@ -276,6 +276,11 @@ def install(app, accounts, edge=None):
                 auth = req.headers.get("Authorization", "")
                 require(auth.startswith("Bearer "), 401, "device")
                 d["token"] = auth[7:]
+            if op == "pair" and d.get("mode") == "device_login":
+                require(set(d) == {"mode", "login", "password", "approve"} and d["approve"] is True)
+                require(type(d["login"]) is str and 0 < len(d["login"].strip()) <= 254)
+                require(type(d["password"]) is str and 0 < len(d["password"]) <= 128)
+                limits.check(("login", ip, hashed(d["login"].strip().lower())), 5, 900)
             if op == "login":
                 limits.check(("login", ip, hashed(d["login"].strip().lower())), 5, 900)
                 remember = d.get("remember") is True

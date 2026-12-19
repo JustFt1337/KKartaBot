@@ -26,7 +26,7 @@ class Delivery(unittest.IsolatedAsyncioTestCase):
                 await server.smoke()
                 await server.smoke()
                 self.assertEqual(bot.send_document.await_count, 1)
-                payload = dict(kind="interval", run="a"*32, at=NOW, rows=[], events=[], stars=[], meta={})
+                payload = dict(kind="interval", run="a"*32, at=NOW, rows=[], events=[], stars=[], meta={"source":"MAIN"})
                 raw = json.dumps(payload)
                 d = dict(schema=2, rev=1, id="c"*32, index=1, count=2, farm=raw[:12])
                 with self.assertRaises(Error):
@@ -37,6 +37,11 @@ class Delivery(unittest.IsolatedAsyncioTestCase):
                     self.assertTrue((await instance.accept(token(0), dict(d,index=2,farm=raw[12:])))["delivered"])
                 self.assertEqual(bot.send_document.await_count, 2)
                 self.assertEqual(bot.send_document.await_args.args[0], 1234)
+                self.assertTrue(bot.send_document.await_args.args[1].filename.startswith("KK-MAIN-"))
+                for meta in ({}, {"source":"ALT"}):
+                    with self.assertRaises(Error):
+                        await server.accept(token(0), dict(d,id="d"*32,count=1,farm=json.dumps(dict(payload,meta=meta))))
+                self.assertEqual(bot.send_document.await_count, 2)
                 with self.assertRaises(Error):
                     await server.accept(token(0), dict(d,id="b"*32,count=1,farm=json.dumps(dict(payload,chat=1))))
                 with db.tx() as c:
