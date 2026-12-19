@@ -157,7 +157,7 @@ def owner(c, uid, op, d, now):
     section = d["section"] if op == "export" else op
     fields = {"pid"}
     if op == "graph":
-        fields.add("hours")
+        fields.update(("hours","known"))
     elif op == "consent":
         fields.update(("rev", *FLAGS))
     elif op == "erase":
@@ -210,7 +210,8 @@ def owner(c, uid, op, d, now):
             c, uid, pid, now, "diagnostics" if op == "reports" else "stats"
         )
     if op == "graph":
-        return graph.history(c, pid, old, now, d["hours"])
+        result=graph.history(c, pid, old, now, d["hours"])
+        return graph.compact(result,d["known"]) if "known" in d else result
     limit = integer(d.get("limit", 200), 1, 500)
     cursor = integer(d.get("cursor", 0), 0, 10000000)
     params = [pid, now]
@@ -295,6 +296,9 @@ def _before_boundary(c, sid, boundary):
         ORDER BY at LIMIT 1""", sid, boundary, boundary + 60)
     if not left or not right:
         return 0
+    markers=dict(c.execute("SELECT at,kind FROM w_marker WHERE sid=? AND at BETWEEN ? AND ?",(sid,left[0],right[0])).fetchall())
+    if graph.split_edge(markers.get(left[0]),markers.get(right[0])):
+        return 0
     return sum(boundary - a for a, _, _, _ in segments([tuple(left), tuple(right)], 60))
 
 
@@ -309,8 +313,10 @@ def aggregate(c, sid, h):
     ]
     inside = [(t, v) for t, v in points if h <= t < h + 3600]
     known = [(t, v) for t, v in inside if v is not None]
+    markers=dict(c.execute("SELECT at,kind FROM w_marker WHERE sid=? AND at BETWEEN ? AND ?",(sid,h-60,h+3659)).fetchall())
     covered = sum(
         max(0, min(h + 3600, b) - max(h, a)) for a, b, _, _ in segments(points, 60)
+        if not markers or not graph.split_edge(markers.get(a), markers.get(b))
     )
     if not inside and not covered:
         return

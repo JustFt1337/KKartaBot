@@ -2,6 +2,7 @@
 import json
 import re
 from . import snapshot_diff as diff
+from .graph import split_edge
 from .protocol import require
 from .guiding import AmbiguousRank, ranking
 
@@ -128,9 +129,9 @@ def project(c, uid, latest, prefs, request, now):
         return True
     if summary:
         points = c.execute(
-            "SELECT at,honey FROM w_point WHERE sid=? AND expires>? ORDER BY at DESC LIMIT 38",(sid,now)).fetchall()[::-1]
-        latest["plot"] = [None if i and at-points[i-1][0]>60 else honey
-                          for i,(at,honey) in enumerate(points)]
+            "SELECT at,honey,kind FROM w_point LEFT JOIN w_marker USING(sid,at) WHERE sid=? AND expires>? ORDER BY at DESC LIMIT 38",(sid,now)).fetchall()[::-1]
+        latest["plot"] = [None if i and (at-points[i-1][0]>60 or split_edge(points[i-1][2],kind)) else honey
+                          for i,(at,honey,kind) in enumerate(points)]
     if prefs["inventory"]:
         for row in c.execute("""SELECT * FROM w_snapshot WHERE pid=? AND sid=? AND expires>?
               AND kind IN ('overview','gear','stock') AND (kind='overview' OR ?=0)""",(pid,sid,now,summary)):

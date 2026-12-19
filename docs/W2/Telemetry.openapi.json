@@ -1122,6 +1122,15 @@
                       24,
                       48
                     ]
+                  },
+                  "known": {
+                    "type": "array",
+                    "maxItems": 49,
+                    "items": {
+                      "type": "string",
+                      "minLength": 32,
+                      "maxLength": 32
+                    }
                   }
                 }
               }

@@ -17,6 +17,7 @@ type History = {
   events: [number, string, number][];
   coverage: number | null;
   phases?: Record<string, number>;
+  icons?: Record<string, string>;
 };
 const colors = ["#9ee080", "#efc071", "#c9aaff", "#63cdbd"];
 export function Graph({
@@ -41,6 +42,7 @@ export function Graph({
   const [zoom, scale] = useState(1),
     [pos, move] = useState(1),
     [visible, show] = useState([true, false, true, true]);
+  const drag = useRef<number | undefined>(undefined);
   const canvas = useRef<HTMLCanvasElement>(null);
   const labels = [
     t("Баланс Δ/с", "Balance Δ/s"),
@@ -83,17 +85,34 @@ export function Graph({
   useEffect(() => {
     const c = new AbortController();
     let timer: number;
+    let icons: Record<string, string> = {};
+    let cache: Record<string, Sample[]> = {};
     async function fetchHistory() {
       if (!document.hidden) {
         loading(true);
         try {
-          const h = await api<History>("w2/graph", { pid, hours }, c.signal);
+          const h = await api<
+            History & { manifest?: string[]; chunks?: Record<string, Sample[]> }
+          >("w2/graph", { pid, hours, known: Object.keys(cache) }, c.signal);
+          if (h.manifest && h.chunks) {
+            const next: Record<string, Sample[]> = {};
+            for (const key of h.manifest) {
+              const points = h.chunks[key] ?? cache[key];
+              if (!Array.isArray(points)) throw Error("incomplete_history");
+              next[key] = points;
+            }
+            h.points = h.manifest.flatMap((key) => next[key]);
+            cache = next;
+          }
           if (!c.signal.aborted) {
+            icons = h.icons ?? icons;
+            h.icons = icons;
             set(h);
             fail(false);
           }
         } catch {
           if (!c.signal.aborted) {
+            cache = {};
             fail(true);
             set(undefined);
           }
@@ -145,9 +164,9 @@ export function Graph({
           new Set(rows.flatMap((r) => Object.keys(r.levels ?? {}))),
         ).sort()
       : [];
+    const images: Record<string, HTMLImageElement> = {};
     let w = 0,
-      h = 0,
-      drag: number | undefined;
+      h = 0;
     const x = (time: number) => 58 + ((w - 72) * (time - start)) / span;
     function paint(cursor?: number) {
       if (!el) return;
@@ -214,9 +233,14 @@ export function Graph({
         const top = channels.length * 161 + 38 * i;
         ctx.fillStyle = "#d1c5f8";
         ctx.font = "12px Inter,sans-serif";
+        const icon = images[name];
+        if (icon?.naturalWidth) ctx.drawImage(icon, 12, top + 3, 28, 28);
+        const level = near?.levels?.[name];
         ctx.fillText(
-          name + "   ×" + (near?.levels?.[name] ?? "—"),
-          10,
+          name[0].toUpperCase() +
+            name.slice(1) +
+            (near ? "   ×" + (level ?? "—") : ""),
+          58,
           top + 14,
         );
         const max = rows.reduce(
@@ -311,25 +335,33 @@ export function Graph({
         );
       }
     }
+    for (const name of names) {
+      const src = data.icons?.[name];
+      if (!src?.startsWith("data:image/png;base64,")) continue;
+      const img = (images[name] = new Image());
+      img.onload = () => paint();
+      img.src = src;
+    }
     const obs = new ResizeObserver(() => paint());
     obs.observe(el);
     el.onpointerdown = (e) => {
-      drag = e.clientX;
+      drag.current = e.clientX;
       el.setPointerCapture(e.pointerId);
     };
     el.onpointerup = el.onpointercancel = () => {
-      drag = undefined;
+      drag.current = undefined;
     };
     el.onpointermove = (e) => {
-      if (drag != null && zoom > 1) {
-        const dx = e.clientX - drag;
-        drag = e.clientX;
+      if (drag.current != null && zoom > 1) {
+        const dx = e.clientX - drag.current;
+        drag.current = e.clientX;
         move((p) => Math.max(0, Math.min(1, p - dx / (w - 72) / (zoom - 1))));
       } else paint(e.offsetX);
     };
     el.onpointerleave = () => paint();
     return () => {
       obs.disconnect();
+      for (const img of Object.values(images)) img.onload = null;
       el.onpointermove =
         el.onpointerdown =
         el.onpointerleave =

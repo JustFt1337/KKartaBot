@@ -319,10 +319,10 @@ def planters(im, d, v):
         return
     for j, p in v["pots"].items():
         x = 84 + (j - 1) * 150
-        kind = ["Petal", "Hydroponic", "HeatTreated", "Pesticide", "Tacky"][
+        kind = ["Petal", "Hydroponic", "HeatTreated", "Pesticide", "Tacky","BlueClay","RedClay","Paper","Plastic","Candy","Ticket","Festive","PlanterOfPlenty"][
             p["type_id"] - 1
         ]
-        if not stamp(im, x, 78, kind.lower() + "planter", 75):
+        if not stamp(im, x, 78, kind.lower() + ("" if kind=="PlanterOfPlenty" else "planter"), 75):
             label(d, (x, 78), kind, 17, DIM, True, "mm")
         field = [
             DASH,
@@ -341,7 +341,8 @@ def planters(im, d, v):
         timer = duration(t) if t is not None and t >= 3600 else elapsed(t)
         if t is None and p.get("growth") is not None: timer=str(p["growth"])+"%"
         label(d, (x + 9, 155), timer, 16, DIM, True, "mm")
-        stamp(im, x - font(16, True).getlength(timer) / 2 - 3, 155, "timer", 18)
+        if t is not None or "growth" not in p:
+            stamp(im, x - font(16, True).getlength(timer) / 2 - 3, 155, "timer", 18)
 
 
 @widget("events_card")

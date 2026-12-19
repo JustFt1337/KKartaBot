@@ -58,4 +58,7 @@
   border-left: 2px solid #ec9b84;
   padding-left: 7px;
 }
-.w24 .ov-return .open-graph{padding:0;color:var(--accent)}
+.w24 .ov-return .open-graph {
+  padding: 0;
+  color: var(--accent);
+}
