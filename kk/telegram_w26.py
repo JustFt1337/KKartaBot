@@ -240,4 +240,10 @@ class Documents:
             )
             data = await asyncio.to_thread(self.formatter, snapshot[1])
             await asyncio.to_thread(_claim, self.db, chat, ref, prior=snapshot)
+            if isinstance(self.transport,Telegram):
+                with self.db.tx() as c:
+                    ru=rights.one(c,"SELECT lang FROM users WHERE uid=?",snapshot[2].uid)[0]=="ru"
+                caption=("Диагностика подключения. В JSON указано время получения. Причина не подтверждена."
+                         if ru else "Connection diagnostics. JSON shows receipt time. Cause unconfirmed.")
+                return await self.transport.document(chat,FILENAME,MEDIA,data,caption=caption)
             return await self.transport.document(chat, FILENAME, MEDIA, data)

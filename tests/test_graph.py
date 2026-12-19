@@ -54,3 +54,16 @@ class Pilot(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("Synthetic",args.kwargs["caption"])
         self.assertEqual(args.args[0],101)
         self.assertTrue(args.args[1].data.startswith(b"\x89PNG"))
+
+    @patch.dict("os.environ",KK_MODE="telegram",KK_W2_PILOT="1",KK_W2_OWNER_UID="u0",KK_W2_PROFILES="p0",KK_W26_DELIVERY="1",KK_W25_REPORTS="1")
+    async def test_stats_route_is_not_the_stats_panel_toggle(self):
+        from kk.account_bot import Cabinet
+        from kk.account_stats import snapshot
+        from types import SimpleNamespace
+        with self.db.tx() as c:
+            prefs=snapshot(c,"u0","p0",self.now)
+        ui=Cabinet(SimpleNamespace(origin="https://fixture.invalid"),SimpleNamespace(id=101,language_code="en"),1)
+        ui.call=AsyncMock(return_value=prefs)
+        self.assertIn("KK Classic",await ui.statistics("stats","p0"))
+        self.assertEqual(len([b for row in ui.rows for b in row if (b.callback_data or "").startswith("a:w25:")]),7)
+        ui.call.assert_awaited_once_with("stats",pid="p0")

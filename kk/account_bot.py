@@ -460,7 +460,7 @@ class Cabinet:
         require(key in ("stats", "auto", "upload", "off", "options", *options))
         pid, _, rev = arg.partition(":")
         data = await self.call("stats", pid=pid)
-        if key in ("options", *options):
+        if key in ("options", *options) and (key != "stats" or rev):
             require(int(rev) == data["rev"], 409)
             if key != "options":
                 new = change(data, key)
@@ -518,6 +518,16 @@ class Cabinet:
             )
             data = await self.call("stats", pid=pid)
         callback = f"{pid}:{data['rev']}"
+        from .telegram_w2 import enabled as w25_enabled
+        from .telemetry import delivery_pilot
+        if w25_enabled() and delivery_pilot():
+            for group in ((1,3,6),(12,24,48),(0,)):
+                self.add(*[((str(h)+t(" ч"," h") if h else t("Сессия","Session")),f"w25:{callback}:{h}") for h in group])
+            self.add((t("Расписание","Schedule"),"w2p:"+pid),
+                     (t("Состав отчёта","Report panels"),"options:"+callback))
+            self.add((t("Все профили","All profiles"),"stats"),(t("Разрешения","Permissions"),"/stats"))
+            return "KK Classic\n"+t("Выберите период. Отчёт заканчивается на последнем измерении сессии. Изменение баланса учитывает расходы.",
+                                    "Choose a period ending at the latest session sample. Balance change includes spending.")
         self.add(
             (
                 t("Отключить загрузку", "Disable upload")
@@ -543,17 +553,9 @@ class Cabinet:
             (t("Настройки", "Preferences"), "options:" + callback),
             (t("Тестовый отчёт", "Test report"), "test:" + callback),
         )
-        from .telegram_w2 import enabled as w25_enabled
-
         if w25_enabled():
-            from .telemetry import delivery_pilot
-            if delivery_pilot():
-                for group in ((1,3,6),(12,24,48),(0,)):
-                    self.add(*[((str(h)+t(" ч"," h") if h else t("Сессия","Session")),f"w25:{callback}:{h}") for h in group])
-                self.add((t("Расписание KK Classic","KK Classic schedule"),"w2p:"+pid))
-            else:
-                self.add((t("Отчёт W2 · стенд", "W2 report · local lab"), "w25:" + callback))
-                self.add((t("Расписание W2 · стенд", "W2 schedule · local lab"), "w2p:" + pid))
+            self.add((t("Отчёт W2 · стенд", "W2 report · local lab"), "w25:" + callback))
+            self.add((t("Расписание W2 · стенд", "W2 schedule · local lab"), "w2p:" + pid))
         status = data["status"] or "—"
         title = (
             "Statistics  /  "

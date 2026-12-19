@@ -1,6 +1,6 @@
-import json
 """Translate one server-selected session window into Classic's normalized view."""
 
+import json
 from kk_classic.metrics import PHASES, calculate, ratio, delta
 from kk_classic.presentation import view
 from .telemetry import number
@@ -70,7 +70,7 @@ def window(rows, session, start, end):
         start=start,
         duration=duration,
         partial=True,
-        # W2 has direct observations but no verified activity-phase channel.
+        # Earlier clients may only have direct balance observations.
         # Keep true metric gaps while drawing available measurements neutrally.
         unclassified_observations=not any(p!="unknown" for p in phases.values()),
         honey=honey,
@@ -89,6 +89,9 @@ def window(rows, session, start, end):
             phase_s={k: duration if k == "unknown" else 0 for k in PHASES},
         ),
     )
+    disconnects=sum(kind=="disconnect" for _,kind,_ in markers)
+    if disconnects:
+        data["counters"]["disconnects"]=disconnects
     metrics=calculate(data)
     if start==session["started"]:
         data["session"]["phase_s"]=metrics["phases"]

@@ -28,7 +28,7 @@ def owner(c):
     require(telemetry.pilot() and re.fullmatch(r"[1-9]\d{0,18}", chat), 403, "owner")
     row = rights.one(c, """SELECT u.uid FROM users u JOIN identities t ON t.uid=u.uid
         WHERE u.role='owner' AND u.state='active' AND u.kkid=?
-        AND t.kind='telegram' AND t.value=?""", os.environ["KK_OWNER_KKID"], chat)
+        AND t.kind='telegram' AND t.verified>0 AND t.value=?""", os.environ["KK_OWNER_KKID"], chat)
     require(row and telemetry.permitted(c, row["uid"]), 403, "owner")
     return row["uid"], int(chat)
 
@@ -98,7 +98,17 @@ class FarmReports:
         label = "MAIN-" if data.get("meta", {}).get("source") == "MAIN" else ""
         doc = BufferedInputFile(body, filename=f"KK-{label}{data['kind']}-{ident}.json")
         async with asyncio.timeout(18):
-            result = await self.bot.send_document(chat, doc, disable_notification=data["kind"] != "disconnect")
+            caption=None
+            if data["kind"] in ("disconnect","recovered"):
+                with self.db.tx() as c:
+                    uid,current=owner(c)
+                    require(current==chat,403,"binding")
+                    ru=rights.one(c,"SELECT lang FROM users WHERE uid=?",uid)[0]=="ru"
+                if data["kind"]=="disconnect":
+                    caption="Клиент сообщил об отключении. Причина не подтверждена." if ru else "Client reported a disconnect. Cause unconfirmed."
+                else:
+                    caption="Восстановлен незавершённый отчёт. Причина остановки неизвестна." if ru else "Recovered an unfinished report. Cause unknown."
+            result = await self.bot.send_document(chat, doc, caption=caption, disable_notification=data["kind"] != "disconnect")
         require(result.chat.id == chat and result.message_id > 0, 503, "delivery")
         LOG.warning("KK owner report delivered: %s", data["kind"])
 

@@ -304,7 +304,7 @@ export function NativeOverview({
             <Mark i="back" />
             {t("Аккаунты", "Accounts")}
           </button>
-          <button className="bare back" onClick={()=>openGraph(true)}><Mark i="rate"/>{t("График","Graph")}</button>
+          <button className="bare open-graph" onClick={()=>openGraph(true)}><Mark i="rate"/>{t("График","Graph")}</button>
         </div>
         <div className="ov-head heading">
           <Avatar id={u.avatar} fallback={profile.name} size={52} />
