@@ -258,6 +258,10 @@ def install(app, accounts, edge=None):
                 require(re.fullmatch(r"Bearer kkd_[a-zA-Z0-9_-]{43}", auth), 401, "device")
                 key = hashed(auth)
                 limits.check(("w2", key), 30)
+                if op == "incidents" and d.get("schema") == 2:
+                    receiver = getattr(accounts.db, "farm_reports", None)
+                    require(receiver is not None, 404, "private")
+                    return web.json_response(await receiver.accept(auth[7:], d))
                 require(not live_slots.locked() and pending.get(key, 0) < 3, 503, "busy")
                 async with live_slots:
                     pending[key] = pending.get(key, 0) + 1
@@ -276,6 +280,13 @@ def install(app, accounts, edge=None):
                 auth = req.headers.get("Authorization", "")
                 require(auth.startswith("Bearer "), 401, "device")
                 d["token"] = auth[7:]
+            if op == "pair" and d.get("mode") == "device_login":
+                required = {"mode", "login", "password", "approve"}
+                optional = {"roblox", "username", "display", "kind", "name"}
+                require(required <= set(d) <= required | optional and d["approve"] is True)
+                require(type(d["login"]) is str and 0 < len(d["login"].strip()) <= 254)
+                require(type(d["password"]) is str and 0 < len(d["password"]) <= 128)
+                limits.check(("login", ip, hashed(d["login"].strip().lower())), 5, 900)
             if op == "login":
                 limits.check(("login", ip, hashed(d["login"].strip().lower())), 5, 900)
                 remember = d.get("remember") is True

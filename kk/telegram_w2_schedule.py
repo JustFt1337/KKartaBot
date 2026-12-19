@@ -12,7 +12,7 @@ from aiogram.exceptions import (
 )
 
 from . import account_stats, rights, telemetry
-from .pipeline import Local
+from .pipeline import Local, Telegram
 from .protocol import Error, require
 from .storage import quiet
 from .telegram_w2 import (
@@ -43,6 +43,8 @@ def _binding(c, chat, pid, now):
     )
     require(row, 403, "binding")
     uid = row["uid"]
+    if telemetry.delivery_pilot():
+        require(telemetry.permitted(c,uid,pid),403,"private")
     license = rights.authorize(c, uid, pid, now, "stats")
     # Digest ties enrollment to this verified identity; it is not an authentication credential.
     binding = hashlib.sha256(f"{uid}:{chat}:{row['verified']}".encode()).hexdigest()
@@ -309,7 +311,7 @@ def _forbidden(db, job):
 
 class Scheduler:
     def __init__(self, db, transport, renderer=build):
-        require(enabled() and isinstance(transport, Local), 404, "lab_disabled")
+        require(enabled() and isinstance(transport, Telegram if telemetry.delivery_pilot() else Local), 404, "lab_disabled")
         self.db, self.transport, self.renderer = db, transport, renderer
         self.lock = asyncio.Lock()
 
@@ -367,7 +369,7 @@ class Scheduler:
 
 
 def install(app, db, transport):
-    if not enabled() or not isinstance(transport, Local):
+    if not enabled() or not isinstance(transport, Telegram if telemetry.delivery_pilot() else Local):
         return
 
     async def background(_app):

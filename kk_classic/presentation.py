@@ -64,7 +64,7 @@ def caption(v, lang="ru"):
         return a if ru else b
 
     c = v["counters"]
-    label = tr("ДЕМО", "DEMO")
+    label = "KK Classic" if v.get("live_report") else tr("ДЕМО", "DEMO")
     if v["partial"]:
         label += tr(" · неполное окно", " · partial window")
     return "\n".join(
@@ -94,6 +94,6 @@ def caption(v, lang="ru"):
                 )
             ),
             f"🎟 {tr('Билеты', 'Tickets')} {num(c['tickets_net'], plus=True)}   ·   {tr('Боссы', 'Bosses')} {num(c['boss'])}   ·   {tr('Мобы', 'Bugs')} {num(c['bug'])}",
-            tr("Синтетические данные · KK Classic", "Synthetic data · KK Classic"),
+            tr("Изменение баланса с учётом расходов", "Balance includes spending") if v.get("live_report") else tr("Синтетические данные · KK Classic", "Synthetic data · KK Classic"),
         ]
     )

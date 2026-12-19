@@ -342,6 +342,58 @@ class Http(unittest.IsolatedAsyncioTestCase):
                 )
                 self.assertEqual(res.status, 413)
 
+    async def test_direct_login_accepts_identity_hint(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = AccountStats(Path(tmp) / "test")
+            a = Accounts(db, MemoryMail())
+            app = application(db, Local(), False)
+            install(app, a)
+            now = db.now()
+            with db.tx() as c:
+                c.execute(
+                    "INSERT INTO users(uid,kkid,username,state,role,created) "
+                    "VALUES('a',100000001,'direct','active','user',?)",
+                    (now,),
+                )
+                c.execute(
+                    "INSERT INTO credentials VALUES('a',?)",
+                    (a.ph.hash("demo-only-2026"),),
+                )
+                c.execute(
+                    "INSERT INTO licenses(uid,license_id,status,issued,activated,"
+                    "slots,features,source,comment) "
+                    "VALUES('a','direct-license','active',?,?,3,'[\"stats\"]','manual','')",
+                    (now, now),
+                )
+            identity = {
+                "mode": "device_login",
+                "login": "direct",
+                "password": "demo-only-2026",
+                "approve": True,
+                "roblox": "111",
+                "username": "BeeOne",
+                "display": "Bee One",
+                "kind": "Desktop",
+                "name": "KARTA Desktop",
+            }
+            async with TestClient(TestServer(app)) as client:
+                res = await client.post("/kk/v1/pair", json=identity)
+                self.assertEqual(res.status, 200)
+                self.assertTrue((await res.json())["token"].startswith("kkd_"))
+                with db.tx() as c:
+                    row = c.execute(
+                        "SELECT roblox FROM profiles WHERE uid='a'"
+                    ).fetchone()
+                    self.assertEqual(row[0], "111")
+                # Older native clients omit the hint and must keep working.
+                legacy = {
+                    key: identity[key]
+                    for key in ("mode", "login", "password", "approve")
+                }
+                res = await client.post("/kk/v1/pair", json=legacy)
+                self.assertEqual(res.status, 200)
+                self.assertTrue((await res.json())["token"].startswith("kkd_"))
+
     async def test_browser(self):
         with tempfile.TemporaryDirectory() as tmp:
             db = AccountStats(Path(tmp) / "test")

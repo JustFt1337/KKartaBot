@@ -2,7 +2,9 @@
 import json
 import re
 from . import snapshot_diff as diff
+from .graph import split_edge
 from .protocol import require
+from .guiding import AmbiguousRank, ranking
 
 NECTAR = ("Comforting", "Motivating", "Satisfying", "Refreshing", "Invigorating")
 SLOTS = ("King Beetle", "Moon", "Ant", "Shell", "Stick Bug", "Cog", "Star")
@@ -24,7 +26,16 @@ def validate(kind, data):
             require(re.fullmatch(r"[A-Za-z0-9_-]{1,48}", k) and diff.quantity_ok(v))
         return
     require((kind == "overview" and set(data) <= {"field","nectar","planters","blender"})
-            or (kind == "gear" and set(data) <= {"quests","amulets","shop"}))
+            or (kind == "gear" and set(data) <= {"quests","amulets","shop","fieldPollen"}))
+    if "fieldPollen" in data:
+        sample = data["fieldPollen"]
+        require(type(sample) is dict and set(sample) == {"roster", "amounts"})
+        try:
+            ranking(sample["roster"], sample["amounts"])
+        except AmbiguousRank:
+            pass  # Keep the rest of the snapshot.
+        except ValueError:
+            require(False)
     if "field" in data:
         require(label(data["field"]))
     for key, limit in (("nectar",5),("quests",48),("amulets",7)):
@@ -63,12 +74,14 @@ def validate(kind, data):
         require(b.get("estimate",0) <= b["count"])
 
 
-def store(c, pid, sid, at, payload, ttl):
+def store(c, pid, sid, at, payload, ttl, *, allow_pollen=False):
     require(type(payload) is dict and payload and set(payload) <= {"overview","gear","stock"})
     encoded = json.dumps(payload, ensure_ascii=False, separators=(",",":"))
     require(len(encoded.encode()) <= 120 * 1024)
     for kind, data in payload.items():
         validate(kind, data)
+        if kind == "gear" and "fieldPollen" in data:
+            require(allow_pollen, 403, "bag")
         if kind == "stock":
             data = {k:str(v) for k,v in data.items()}
         c.execute("""INSERT INTO w_snapshot VALUES(?,?,?,?,?,?)
@@ -116,14 +129,21 @@ def project(c, uid, latest, prefs, request, now):
         return True
     if summary:
         points = c.execute(
-            "SELECT at,honey FROM w_point WHERE sid=? AND expires>? ORDER BY at DESC LIMIT 38",(sid,now)).fetchall()[::-1]
-        latest["plot"] = [None if i and at-points[i-1][0]>60 else honey
-                          for i,(at,honey) in enumerate(points)]
+            "SELECT at,honey,kind FROM w_point LEFT JOIN w_marker USING(sid,at) WHERE sid=? AND expires>? ORDER BY at DESC LIMIT 38",(sid,now)).fetchall()[::-1]
+        latest["plot"] = [None if i and (at-points[i-1][0]>60 or split_edge(points[i-1][2],kind)) else honey
+                          for i,(at,honey,kind) in enumerate(points)]
     if prefs["inventory"]:
         for row in c.execute("""SELECT * FROM w_snapshot WHERE pid=? AND sid=? AND expires>?
               AND kind IN ('overview','gear','stock') AND (kind='overview' OR ?=0)""",(pid,sid,now,summary)):
             obj = dict(row)
             items = obj["items"] = json.loads(row["items"])
+            if row["kind"] == "gear" and "fieldPollen" in items:
+                sample = items.pop("fieldPollen")
+                if prefs["bag"]:
+                    try:
+                        items["guiding"] = ranking(sample["roster"], sample["amounts"])
+                    except AmbiguousRank:
+                        pass
             if row["kind"] == "stock":
                 items = obj["items"] = {k:str(v) for k,v in items.items()}
             if summary:
