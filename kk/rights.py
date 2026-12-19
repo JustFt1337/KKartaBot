@@ -421,6 +421,7 @@ def pairing(c, uid, op, d, now):
         lic = authorize(c, uid, pid, now, None)
         rev = one(c, "SELECT rev FROM profiles WHERE pid=?", pid)[0]
         hint = native_hint(c, pair)
+        continuation = None
         did, name = ident(), pair["name"]
         if hint:
             require(native_profile(c, uid, hint).get("pid") == pid, 409, "profile")
@@ -433,6 +434,16 @@ def pairing(c, uid, op, d, now):
                 # Rotate only the session explicitly selected in the browser.
                 # Roll back revocation if any part of issuance fails.
                 if hint.get("replace"):
+                    # Only the explicitly selected active history may continue.
+                    # Ordinary logout, expiry and device revocation remain terminal.
+                    continuation = one(c, """SELECT s.sid FROM w_session s
+                        JOIN devices d ON d.did=s.did AND d.pid=s.pid
+                        JOIN w_scope old ON old.did=d.did AND old.stats=1
+                        JOIN w_consent p ON p.pid=s.pid AND p.uid=d.uid AND p.rev=s.rev
+                        WHERE s.did=? AND s.pid=? AND d.uid=? AND d.profile_rev=?
+                        AND d.generation=? AND s.ended IS NULL AND s.expires>?
+                        AND p.stats=1 AND p.history=1 AND s.history=1
+                        ORDER BY s.started DESC LIMIT 1""",hint["replace"],pid,uid,rev,lic["generation"],now)
                     require(c.execute(
                         "DELETE FROM devices WHERE uid=? AND pid=? AND did=? AND expires>? AND seen IS NOT NULL",
                         (uid, pid, hint["replace"], now),
@@ -462,6 +473,9 @@ def pairing(c, uid, op, d, now):
                 FROM devices d CROSS JOIN w_pair p WHERE d.digest=? AND p.secret=?""",
                 (digest(token), secret),
             )
+            if continuation and one(c,"SELECT 1 FROM w_scope WHERE did=? AND stats=1",did):
+                c.execute("UPDATE w_session SET did=?,ended=NULL WHERE sid=? AND pid=? AND did=?",
+                          (did,continuation[0],pid,hint["replace"]))
         c.execute("DELETE FROM pairs WHERE secret=?", (secret,))
         return {"token": token}
     account(c, uid)
