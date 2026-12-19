@@ -83,6 +83,45 @@ class Rights(unittest.TestCase):
         self.call("a", "profiles", name="Two")
         self.assertRaises(Error, app.request, "", "pair", data)
 
+    def test_native_device_login_creates_roblox_profiles(self):
+        from kk.accounts import Accounts
+        app = Accounts(self.db, None)
+        self.grant(days=120, slots=3)
+        with self.db.tx() as c:
+            c.execute(
+                "INSERT INTO credentials VALUES(?,?)",
+                ("a", app.ph.hash("demo-only-2026")),
+            )
+        base = dict(
+            mode="device_login", login="a", password="demo-only-2026",
+            approve=True, username="BeeOne", display="Bee One", kind="Desktop",
+            roblox="111",
+        )
+        first = app.request("", "pair", base)
+        first_device = self.call(None, "device", **first)
+        profiles = self.call("a", "me")["profiles"]
+        self.assertEqual(len(profiles), 1)
+        self.assertEqual(profiles[0]["roblox"], "111")
+        self.assertEqual(first_device["profile_id"], profiles[0]["pid"])
+
+        second = app.request("", "pair", dict(base, username="BeeTwo", display="Bee Two", roblox="222"))
+        second_device = self.call(None, "device", **second)
+        profiles = self.call("a", "me")["profiles"]
+        self.assertEqual(len(profiles), 2)
+        self.assertNotEqual(first_device["profile_id"], second_device["profile_id"])
+        self.assertEqual(
+            {p["roblox"] for p in profiles}, {"111", "222"}
+        )
+
+        # The same Roblox account selects its existing profile instead of taking
+        # another license slot.
+        again = app.request("", "pair", base)
+        self.assertEqual(
+            self.call(None, "device", **again)["profile_id"],
+            first_device["profile_id"],
+        )
+        self.assertEqual(len(self.call("a", "me")["profiles"]), 2)
+
     def race(self, fn):
         def attempt(n):
             try:
