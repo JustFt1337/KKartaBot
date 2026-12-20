@@ -1,3 +1,4 @@
+import { Releases } from "./releases";
 import { Menu, Navigation, titleOf, AccountLinks } from "./navigation";
 import { Controls } from "./public";
 import { Dashboard } from "./dashboard";
@@ -10,6 +11,7 @@ import { Email, Flow } from "./auth";
 function Administration({ u, flow }: { u: User; flow: Flow }) {
   return allowed(u) ? (
     <div className="admin">
+      {u.role === "owner" && <Releases />}
       <Island create={flow.administration} />
     </div>
   ) : (

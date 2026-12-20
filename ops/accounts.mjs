@@ -5,7 +5,7 @@ const pages = new Set(
   ),
 );
 const actions = new Set(
-  "login logout logout-all me sessions/revoke password profile/card email/start email/finish deletion settings register/start register/finish recover/start recover/finish telegram/login/start telegram/login/finish telegram/link/start telegram/link/finish telegram/unlink profiles profiles/edit profiles/delete assign devices/edit revoke activate trial pair pair/poll pair/inspect pair/decision device device/logout stats stats/configure admin admin/preview pilot/import".split(
+  "login logout logout-all me sessions/revoke password profile/card email/start email/finish deletion settings register/start register/finish recover/start recover/finish telegram/login/start telegram/login/finish telegram/link/start telegram/link/finish telegram/unlink profiles profiles/edit profiles/delete assign devices/edit revoke activate trial pair pair/poll pair/inspect pair/decision device device/logout stats stats/configure admin admin/preview pilot/import scripts/list scripts/write".split(
     " ",
   ),
 );
@@ -30,9 +30,10 @@ export default {
     const native = /^\/kk\/v2\/(diagnostic-permissions|permissions|sessions|batches|end|incidents)$/.test(path);
     const owner = /^\/kk\/v2\/(preferences|consent|latest|sessions-list|range|snapshots|reports|erase|export)$/.test(path);
     const art = /^\/w1\/art-[A-Za-z0-9_-]{16}\.js$/.test(path);
+    const release = /^\/kk\/releases\/[0-9a-f]{32}\.lua$/.test(path);
     const allow =
       (request.method === "POST" && (env.KK_W2_LAB === "1" || env.KK_W2_PILOT === "1") && (native || owner)) ||
-      (request.method === "GET" && (pages.has(path) || art)) ||
+      (request.method === "GET" && (pages.has(path) || art || release)) ||
       (request.method === "POST" &&
         (path === "/kk/stats" ||
           (path.startsWith("/kk/v1/") && actions.has(path.slice(7)))));
@@ -65,7 +66,8 @@ export default {
       return new Response(null, { status: 415 });
     let body;
     if (request.method === "POST") {
-      const limit = path === "/kk/stats" ? 524288 :
+      const limit = path === "/kk/v1/scripts/write" ? 6291456 :
+        path === "/kk/stats" ? 524288 :
         path === "/kk/v2/batches" ? 131072 : path === "/kk/v2/latest" ? 65536 : 16384;
       const declaredHeader = request.headers.get("content-length");
       const declared = declaredHeader === null ? null : Number(declaredHeader);
@@ -106,11 +108,11 @@ export default {
       "X-KK-IP": request.headers.get("cf-connecting-ip") || "unknown",
     });
     for (const k of ["origin", "x-csrf", "authorization", "content-type"])
-      if ((!native || k === "authorization" || k === "content-type") && (!owner || k !== "authorization") && request.headers.has(k)) headers.set(k, request.headers.get(k));
+      if (!release && (!native || k === "authorization" || k === "content-type") && (!owner || k !== "authorization") && request.headers.has(k)) headers.set(k, request.headers.get(k));
     const cookie = (request.headers.get("cookie") || "")
       .split(/;\s*/)
       .find((x) => /^__Host-kk=[\w-]{43}$/.test(x));
-    if (cookie && !native && !art) headers.set("cookie", cookie);
+    if (!release && cookie && !native && !art) headers.set("cookie", cookie);
     let r;
     try {
       r = await fetch(new URL(path, origin), {
@@ -135,8 +137,10 @@ export default {
       "content-security-policy",
       "strict-transport-security",
       "x-content-type-options",
+      "x-robots-tag",
     ])
       if (r.headers.has(k)) out.set(k, r.headers.get(k));
+    if (release) out.delete("set-cookie");
     if (art) {
       out.delete("set-cookie");
       if (r.status === 200 && /^text\/javascript(?:;|$)/i.test(out.get("content-type") || ""))

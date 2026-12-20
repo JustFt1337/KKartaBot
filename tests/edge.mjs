@@ -160,3 +160,18 @@ const chunk = await worker.fetch(artRequest,env);
 assert.equal(chunk.headers.has("set-cookie"), false);
 assert.match(chunk.headers.get("cache-control"), /immutable/);
 assert.equal((await worker.fetch(new Request(artRequest.url+"?x=1"),env)).status,404);
+
+const releaseUrl = env.KK_PUBLIC_ORIGIN + "/kk/releases/" + "a".repeat(32) + ".lua";
+global.fetch = async (_, {headers}) => {
+  assert.equal(headers.has("cookie"), false);
+  assert.equal(headers.has("authorization"), false);
+  return new Response("return 1", {headers:{"content-type":"text/plain","set-cookie":"bad"}});
+};
+const release = await worker.fetch(new Request(releaseUrl, {
+  headers:{cookie:"__Host-kk="+"a".repeat(43), authorization:"Bearer test"}
+}),env);
+assert.equal(await release.text(), "return 1");
+assert.equal(release.headers.has("set-cookie"), false);
+assert.equal(release.headers.get("cache-control"), "no-store");
+assert.equal((await worker.fetch(new Request(releaseUrl+"?raw"),env)).status,404);
+assert.equal((await worker.fetch(new Request(releaseUrl+".js"),env)).status,404);

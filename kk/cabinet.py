@@ -123,8 +123,22 @@ def install(app, accounts, edge=None):
     dist = WEB.parent / "w1"
     if w1 and not (dist / "index.html").is_file():
         raise RuntimeError("Missing WebsiteW1 build")
-    from . import telemetry
+    from . import telemetry, releases
     from kk_classic.contract import unique
+
+    if w1:
+        releases.install(accounts.db)
+
+        async def download(req):
+            limits.check(("release", req.headers.get("X-KK-IP") if edge else req.remote), 60)
+            require(not req.query_string, 404, "missing")
+            require(not slots.locked(), 503, "busy")
+            async with slots:
+                body = await asyncio.to_thread(releases.read, accounts.db, req.match_info["key"])
+            return web.Response(body=body, content_type="text/plain", charset="utf-8",
+                                headers={"X-Robots-Tag": "noindex, nofollow"})
+
+        app.router.add_get(r"/kk/releases/{key:[0-9a-f]{32}}.lua", download, allow_head=False)
 
     if telemetry.enabled():
         app[telemetry.DATABASE] = accounts.db
@@ -206,7 +220,7 @@ def install(app, accounts, edge=None):
             require(telemetry.enabled() and not req.query_string and (native or op in telemetry.WEB), 404, "private")
             if not native:
                 op = "w2/" + op
-        if op == "profile/card":
+        if op in ("profile/card", "scripts/list", "scripts/write"):
             require(w1, 404, "private")
         cookie = req.cookies.get(COOKIE, "")
         ip = req.headers.get("X-KK-IP") if edge else req.remote
@@ -228,7 +242,7 @@ def install(app, accounts, edge=None):
                 415,
                 "media",
             )
-            max_body = {"/kk/v2/batches": 131072, "/kk/v2/latest": 65536}.get(req.path, 16384)
+            max_body = {"/kk/v1/scripts/write": releases.MAX_BODY, "/kk/v2/batches": 131072, "/kk/v2/latest": 65536}.get(req.path, 16384)
             if req.content_length is not None:
                 require(0 < req.content_length <= max_body, 413, "size")
             if not native and op not in ("pair", "pair/poll", "device", "device/logout"):
@@ -290,7 +304,7 @@ def install(app, accounts, edge=None):
                 "pilot/import",
             ):
                 limits.check((op, hashed(cookie)), 5, 300)
-            if op == "admin":
+            if op in ("admin", "scripts/write"):
                 limits.check(("admin", hashed(cookie)), 30, 300)
             if op in ("profiles", "profiles/edit", "profiles/delete", "devices/edit", "assign"):
                 limits.check((op, hashed(cookie)), 30, 300)

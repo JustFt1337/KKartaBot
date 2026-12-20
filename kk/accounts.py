@@ -271,6 +271,7 @@ class Accounts:
             "logout-all",
             "deletion",
             "admin",
+            "scripts/write",
             "pilot/import",
             "w2/export",
             "w2/erase",
@@ -760,6 +761,10 @@ class Accounts:
                 )
                 or {}
             )
+        if op in ("scripts/list", "scripts/write"):
+            from . import releases
+
+            return releases.manage(self, c, u, op, d, now, s, proof)
         if op == "pilot/import":
             require(u["role"] == "owner" and d.get("confirm") is True, 403, "denied")
             self.factor(c, uid, d, now)
