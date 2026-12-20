@@ -4,6 +4,7 @@
     "@types/react-dom": "^19.3.0",
     "@xyflow/react": "^12.12.1",
     "csv-parse": "7.0.3",
+    "darklua-wasm": "0.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sharp": "0.35.6",
@@ -13,7 +14,7 @@
   "scripts": {
     "build": "node prepare.mjs && tsc && vite build",
     "demo": "node prepare.mjs demo",
-    "test": "cd ../WebsiteW0 && node tests/gear.cjs && node tests/cells.cjs && node tests/mutations.cjs"
+    "test": "node tests/lua-worker.mjs && cd ../WebsiteW0 && node tests/gear.cjs && node tests/cells.cjs && node tests/mutations.cjs"
   },
   "devDependencies": {
     "luau-web": "^1.5.1"

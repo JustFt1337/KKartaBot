@@ -1,8 +1,14 @@
+import { workerSource } from "./lua-worker.mjs";
 import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
 export default defineConfig(({mode}) => ({
   // Pilot bundles cannot resolve either experimental entry or their transitive imports.
-  plugins: mode === "pilot" ? [{
+  plugins: [{
+    name: "local-lua-build",
+    generateBundle() {
+      this.emitFile({type:"asset", fileName:"lua-worker.js", source:workerSource()});
+    }
+  }, mode === "pilot" && {
     name: "account-only",
     enforce: "pre",
     resolveId(id, importer) {
@@ -17,7 +23,7 @@ export default defineConfig(({mode}) => ({
         if (item.type === "chunk" && Object.keys(item.modules).some(m=>/\/(games|hive[^/]*|progression[^/]*)\.tsx?$|@xyflow/.test(m)))
           throw Error("Experimental dependency in pilot");
     }
-  }] : [],
+  }],
   base: "/w1/",
   build: {
     outDir: "../kk/w1",

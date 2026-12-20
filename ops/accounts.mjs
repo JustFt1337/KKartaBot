@@ -1,6 +1,6 @@
 // Separate disabled Worker for the Phase A staging origin. Never forward a client edge credential.
 const pages = new Set(
-  "/ /health /login /register /verify /recover /account /license /activate /profiles /devices /pair /security /stats /settings /admin /terms /privacy /style.css /app.js /w1/app.js /w1/app.css /w1/Appearance.jpg /w1/Modal.jpg /w1/Palette.jpg /kk/stats/registry /kk/stats/preferences /kk/v1/csrf".split(
+  "/ /health /login /register /verify /recover /account /license /activate /profiles /devices /pair /security /stats /settings /admin /terms /privacy /style.css /app.js /w1/app.js /w1/lua-worker.js /w1/app.css /w1/Appearance.jpg /w1/Modal.jpg /w1/Palette.jpg /kk/stats/registry /kk/stats/preferences /kk/v1/csrf".split(
     " ",
   ),
 );
@@ -108,11 +108,11 @@ export default {
       "X-KK-IP": request.headers.get("cf-connecting-ip") || "unknown",
     });
     for (const k of ["origin", "x-csrf", "authorization", "content-type"])
-      if (!release && (!native || k === "authorization" || k === "content-type") && (!owner || k !== "authorization") && request.headers.has(k)) headers.set(k, request.headers.get(k));
+      if (path !== "/w1/lua-worker.js" && !release && (!native || k === "authorization" || k === "content-type") && (!owner || k !== "authorization") && request.headers.has(k)) headers.set(k, request.headers.get(k));
     const cookie = (request.headers.get("cookie") || "")
       .split(/;\s*/)
       .find((x) => /^__Host-kk=[\w-]{43}$/.test(x));
-    if (!release && cookie && !native && !art) headers.set("cookie", cookie);
+    if (path !== "/w1/lua-worker.js" && !release && cookie && !native && !art) headers.set("cookie", cookie);
     let r;
     try {
       r = await fetch(new URL(path, origin), {
@@ -140,7 +140,7 @@ export default {
       "x-robots-tag",
     ])
       if (r.headers.has(k)) out.set(k, r.headers.get(k));
-    if (release) out.delete("set-cookie");
+    if (release || path === "/w1/lua-worker.js") out.delete("set-cookie");
     if (art) {
       out.delete("set-cookie");
       if (r.status === 200 && /^text\/javascript(?:;|$)/i.test(out.get("content-type") || ""))

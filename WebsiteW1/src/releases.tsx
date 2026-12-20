@@ -5,6 +5,23 @@ import { t } from "./ui";
 type Item = { id: string; label: string; revision: string; bytes: number };
 type Listing = { items: Item[] };
 
+function minify(source: string): Promise<string> {
+  const worker = new Worker("/w1/lua-worker.js");
+  return new Promise<string>((resolve, reject) => {
+    const fail = () => reject(new Error(t(
+      "Не удалось обработать Lua. Файл не отправлен.",
+      "Lua processing failed. Nothing uploaded.")));
+    const timer = setTimeout(fail, 15000);
+    worker.onerror = () => { clearTimeout(timer); fail(); };
+    worker.onmessage = ({ data }) => {
+      clearTimeout(timer);
+      if (typeof data === "string" && data.length) resolve(data);
+      else fail();
+    };
+    worker.postMessage(source);
+  }).finally(() => worker.terminate());
+}
+
 export function Releases() {
   const [items, setItems] = useState<Item[]>([]);
   const [editing, edit] = useState<Item>();
@@ -61,8 +78,12 @@ export function Releases() {
       }
       setBusy(true);
       try {
-        const release = !remove && file instanceof File
+        let release = !remove && file instanceof File
           ? new TextDecoder("utf-8", {fatal:true}).decode(await file.arrayBuffer()) : undefined;
+        if (release !== undefined && data.has("minify")) {
+          status(t("Обработка в браузере…", "Processing locally…"));
+          release = await minify(release);
+        }
         const result = await api<Listing>("scripts/write", {
           action: remove ? "delete" : editing ? "replace" : "create",
           id: editing?.id, revision: editing?.revision, label: data.get("label"),
@@ -82,7 +103,10 @@ export function Releases() {
           : editing ? t("Заменить по прежней ссылке", "Replace at same URL") : t("Новая сборка", "New build")} {editing?.label}</legend>
         {!remove && <>
           <label>{t("Название", "Name")}<input name="label" required maxLength={80} defaultValue={editing?.label} /></label>
-          <label>{t("Публичная сборка", "Public build")}<input name="file" type="file" required accept=".lua,.luau" /></label>
+          <label><input type="checkbox" name="minify" defaultChecked />{t(
+            "Минификация в браузере · переименовать локальные переменные и функции, убрать комментарии. Строки и логика останутся читаемыми.",
+            "Minify locally · rename locals and functions, remove comments. Strings and logic stay readable.")}</label>
+          <label>{t("Файл Lua / Luau", "Lua / Luau file")}<input name="file" type="file" required accept=".lua,.luau" /></label>
         </>}
         <label>{t("Пароль", "Password")}<input name="password" type="password" required autoComplete="current-password" /></label>
         <label>TOTP<input name="otp" required pattern="[0-9]{6}" inputMode="numeric" autoComplete="one-time-code" /></label>

@@ -185,6 +185,10 @@ def install(app, accounts, edge=None):
             logging.error("KK cabinet unhandled type=%s", type(exc).__name__)
             res = web.json_response({"error": "unavailable"}, status=500)
         res.headers.update(HEADERS)
+        if req.path == "/w1/lua-worker.js":
+            res.headers["Content-Security-Policy"] = (
+                "default-src 'none'; script-src 'wasm-unsafe-eval'; connect-src 'none'"
+            )
         if res.status == 429:
             res.headers.setdefault("Retry-After", "60")
         if w1 and req.path in PAGES:
@@ -348,7 +352,7 @@ def install(app, accounts, edge=None):
             name = req.match_info["file"]
             if re.fullmatch(r"art-[A-Za-z0-9_-]{16}\.js", name) and (dist / name).is_file():
                 return web.Response(body=(dist / name).read_bytes(), content_type="text/javascript")
-            if name not in ("app.js", "app.css", "Appearance.jpg", "Modal.jpg", "Palette.jpg"):
+            if name not in ("lua-worker.js", "app.js", "app.css", "Appearance.jpg", "Modal.jpg", "Palette.jpg"):
                 raise web.HTTPNotFound()
             mime = {"js": "text/javascript", "css": "text/css", "jpg": "image/jpeg"}[name.split(".")[-1]]
             return web.Response(body=(dist / name).read_bytes(), content_type=mime)
